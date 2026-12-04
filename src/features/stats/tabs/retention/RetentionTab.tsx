@@ -3,10 +3,13 @@ import { StatsNote } from "@/components/StatsNote";
 import { useLanguage } from "@/lib/i18n";
 import { useRetentionStats } from "../../api/useRetentionStats";
 import { ChartCard } from "../../components/ChartCard";
+import { DrillCard } from "../../components/segment/DrillCard";
 import { HeadlineStat } from "../../components/HeadlineStat";
 import { StatsEmptyState } from "../../components/StatsEmptyState";
 import { StatsTabGate } from "../../components/StatsTabGate";
 import { useComparisonLine } from "../../hooks/useComparisonLine";
+import { StatsScopeContext } from "../../hooks/useStatsScope";
+import { useGroupLabels } from "../../lib/groupLabels";
 import { headlineGrid } from "../../lib/headlineGrid";
 import {
   formatCount,
@@ -17,10 +20,11 @@ import {
 import type { StatsPeriodChoice } from "../../lib/statsPeriod";
 import type { StatsTabProps } from "../../lib/statsTab";
 import { CohortTable } from "./CohortTable";
-import { FrequencyChart } from "./FrequencyChart";
+import { FirstTimersByEvent } from "./FirstTimersByEvent";
 import { LapsedList } from "./LapsedList";
 import { NewReturningChart } from "./NewReturningChart";
 import { NightCharts } from "./NightCharts";
+import { PeriodCrowd } from "./PeriodCrowd";
 import { isRegular } from "./nightCrowd";
 
 type Retention = components["schemas"]["RetentionStatsPublic"];
@@ -34,11 +38,14 @@ function RetentionContent({
   allTime,
   period,
   meetupId,
+  onShowEvent,
 }: {
   data: Retention;
   single: boolean;
   period: StatsPeriodChoice;
   meetupId: string | undefined;
+  /** Selects one event: what a bar of a per-event chart does. */
+  onShowEvent: (meetupId: string) => void;
   /**
    * Every guest's first time falls inside "all time", so "First time" would
    * always read 100%; the card shows who came only once instead.
@@ -46,6 +53,7 @@ function RetentionContent({
   allTime: boolean;
 }) {
   const { t, lang } = useLanguage();
+  const labels = useGroupLabels();
   const {
     summary,
     meetups,
@@ -56,6 +64,7 @@ function RetentionContent({
     comparison,
     comparison_kind,
     night,
+    crowd,
   } = data;
   const line = useComparisonLine(comparison_kind, period);
 
@@ -160,14 +169,37 @@ function RetentionContent({
         <>
           <ChartCard title={t("statsNewReturning")}>
             {(headingId) => (
-              <NewReturningChart meetups={meetups} labelledBy={headingId} />
+              <NewReturningChart
+                meetups={meetups}
+                labelledBy={headingId}
+                onOpenEvent={onShowEvent}
+              />
             )}
           </ChartCard>
-          <ChartCard title={t("statsFrequency")}>
+          <ChartCard title={t("statsFirstTimersByEvent")}>
             {(headingId) => (
-              <FrequencyChart rows={frequency} labelledBy={headingId} />
+              <FirstTimersByEvent meetups={meetups} labelledBy={headingId} />
             )}
           </ChartCard>
+          <DrillCard
+            title={t("statsPeriodCrowd")}
+            kind="VISITS"
+            options={frequency.map((r) => ({
+              value: r.bucket,
+              label: labels.visits(r.bucket),
+            }))}
+          >
+            {(headingId, { selected, toggle }) => (
+              <PeriodCrowd
+                crowd={crowd}
+                frequency={frequency}
+                labelledBy={headingId}
+                onMore={(bucket) => {
+                  if (selected !== bucket) toggle(bucket);
+                }}
+              />
+            )}
+          </DrillCard>
           {cohorts.length > 0 && (
             <>
               <ChartCard title={t("statsCohorts")}>
@@ -203,27 +235,31 @@ export function RetentionTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useRetentionStats(orgId, query);
   const single = !!query?.meetupId;
 
   return (
-    <StatsTabGate
-      statsQ={statsQ}
-      single={single}
-      cards={HEADLINE_CARDS}
-      tab="retention"
-      onShowAll={onShowAll}
-    >
-      {(data) => (
-        <RetentionContent
-          data={data}
-          single={single}
-          allTime={!single && !query?.from && !query?.to}
-          period={period}
-          meetupId={query?.meetupId}
-        />
-      )}
-    </StatsTabGate>
+    <StatsScopeContext value={{ orgId, query, onShowEvent }}>
+      <StatsTabGate
+        statsQ={statsQ}
+        single={single}
+        cards={HEADLINE_CARDS}
+        tab="retention"
+        onShowAll={onShowAll}
+      >
+        {(data) => (
+          <RetentionContent
+            data={data}
+            single={single}
+            allTime={!single && !query?.from && !query?.to}
+            period={period}
+            meetupId={query?.meetupId}
+            onShowEvent={onShowEvent}
+          />
+        )}
+      </StatsTabGate>
+    </StatsScopeContext>
   );
 }

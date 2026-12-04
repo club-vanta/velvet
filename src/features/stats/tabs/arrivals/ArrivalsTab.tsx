@@ -2,15 +2,18 @@ import type { components } from "@/api/types";
 import { StatsNote } from "@/components/StatsNote";
 import { useLanguage } from "@/lib/i18n";
 import { useArrivalsStats } from "../../api/useArrivalsStats";
-import { ChartCard } from "../../components/ChartCard";
+import { DrillCard } from "../../components/segment/DrillCard";
 import { ChartEmptyNote } from "../../components/ChartEmptyNote";
 import { HeadlineStat } from "../../components/HeadlineStat";
 import { StatsEmptyState } from "../../components/StatsEmptyState";
 import { StatsTabGate } from "../../components/StatsTabGate";
 import { ViewToggle } from "../../components/ViewToggle";
 import { useComparisonLine } from "../../hooks/useComparisonLine";
+import { StatsScopeContext } from "../../hooks/useStatsScope";
 import { useUrlView } from "../../hooks/useUrlView";
+import { useGroupLabels } from "../../lib/groupLabels";
 import { headlineGrid } from "../../lib/headlineGrid";
+import { ARRIVAL_BANDS, type ArrivalBand } from "../../lib/segment";
 import {
   formatClockWindow,
   formatCount,
@@ -42,6 +45,7 @@ function ArrivalsContent({
   period: StatsPeriodChoice;
 }) {
   const { t, lang } = useLanguage();
+  const labels = useGroupLabels();
   const { summary, lead_time, comparison, comparison_kind } = data;
   const line = useComparisonLine(comparison_kind, period);
   const [curveView, setCurveView] = useUrlView(
@@ -50,7 +54,8 @@ function ArrivalsContent({
     "clock",
   );
 
-  if (summary.arrivals === 0 && lead_time.every((r) => r.signed_up === 0)) {
+  const noSignups = lead_time.every((r) => r.signed_up === 0);
+  if (summary.arrivals === 0 && noSignups) {
     return <StatsEmptyState />;
   }
 
@@ -142,17 +147,35 @@ function ArrivalsContent({
           onChange={setCurveView}
         />
       )}
-      <ChartCard title={t("statsArrivalCurve")}>
-        {(headingId) =>
+      <DrillCard
+        title={t("statsArrivalCurve")}
+        kind="ARRIVAL"
+        barsToggle={curveView === "offset"}
+        options={
+          summary.arrivals === 0
+            ? []
+            : ARRIVAL_BANDS.map((band) => ({
+                value: band,
+                label: labels.arrival(band),
+              }))
+        }
+      >
+        {(headingId, { selected, toggle }) =>
           summary.arrivals === 0 ? (
             <ChartEmptyNote data-cy="stats-no-arrivals">
               {t("statsNoArrivals")}
             </ChartEmptyNote>
           ) : (
-            <ArrivalCurve data={data} view={curveView} labelledBy={headingId} />
+            <ArrivalCurve
+              data={data}
+              view={curveView}
+              labelledBy={headingId}
+              selectedBand={selected as ArrivalBand | null}
+              onSelectBand={toggle}
+            />
           )
         }
-      </ChartCard>
+      </DrillCard>
       <StatsNote>{t("statsNoteArrivals")}</StatsNote>
       {!single && <StatsNote>{t("statsNoteArrivalClock")}</StatsNote>}
       {summary.excluded_arrivals > 0 && (
@@ -163,20 +186,36 @@ function ArrivalsContent({
           )}
         </StatsNote>
       )}
-      <ChartCard title={t("statsLeadTime")}>
-        {(headingId) =>
-          lead_time.every((r) => r.signed_up === 0) ? (
+      <DrillCard
+        title={t("statsLeadTime")}
+        kind="LEAD_TIME"
+        barsToggle
+        options={
+          noSignups
+            ? []
+            : lead_time.map((r) => ({
+                value: r.bucket,
+                label: labels.leadTime(r.bucket),
+              }))
+        }
+      >
+        {(headingId, { selected, toggle }) =>
+          noSignups ? (
             <ChartEmptyNote data-cy="stats-no-signups">
               {t("statsNoSignups")}
             </ChartEmptyNote>
           ) : (
             <>
-              <LeadTimeChart rows={lead_time} />
+              <LeadTimeChart
+                rows={lead_time}
+                selected={lead_time.findIndex((r) => r.bucket === selected)}
+                onSelect={(i) => toggle(lead_time[i].bucket)}
+              />
               <LeadTimeTable rows={lead_time} labelledBy={headingId} />
             </>
           )
         }
-      </ChartCard>
+      </DrillCard>
       <StatsNote>{t("statsNoteLeadTime")}</StatsNote>
     </div>
   );
@@ -187,21 +226,24 @@ export function ArrivalsTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useArrivalsStats(orgId, query);
   const single = !!query?.meetupId;
 
   return (
-    <StatsTabGate
-      statsQ={statsQ}
-      single={single}
-      cards={HEADLINE_CARDS}
-      tab="arrivals"
-      onShowAll={onShowAll}
-    >
-      {(data) => (
-        <ArrivalsContent data={data} single={single} period={period} />
-      )}
-    </StatsTabGate>
+    <StatsScopeContext value={{ orgId, query, onShowEvent }}>
+      <StatsTabGate
+        statsQ={statsQ}
+        single={single}
+        cards={HEADLINE_CARDS}
+        tab="arrivals"
+        onShowAll={onShowAll}
+      >
+        {(data) => (
+          <ArrivalsContent data={data} single={single} period={period} />
+        )}
+      </StatsTabGate>
+    </StatsScopeContext>
   );
 }

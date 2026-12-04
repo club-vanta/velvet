@@ -13,6 +13,8 @@ import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
 import { eventNameLabel } from "../../lib/chartLabels";
 import { BAR_END_UP, BAR_GAP } from "../../lib/chartMarks";
+import { openEventBar } from "../../lib/openEvent";
+import { OpenEventHint } from "../../components/OpenEventHint";
 import { formatCount, withEventDays } from "../../lib/statsFormat";
 
 type Retention = components["schemas"]["RetentionStatsPublic"];
@@ -21,9 +23,12 @@ type Retention = components["schemas"]["RetentionStatsPublic"];
 export function NewReturningChart({
   meetups,
   labelledBy,
+  onOpenEvent,
 }: {
   meetups: Retention["meetups"];
   labelledBy: string;
+  /** Given, a bar opens its event. */
+  onOpenEvent?: (meetupId: string) => void;
 }) {
   const { t, lang } = useLanguage();
   const config: ChartConfig = {
@@ -59,6 +64,7 @@ export function NewReturningChart({
             stackId="people"
             fill="var(--color-new)"
             {...BAR_GAP}
+            {...openEventBar(data, onOpenEvent)}
           />
           <Bar
             dataKey="returning"
@@ -66,9 +72,11 @@ export function NewReturningChart({
             fill="var(--color-returning)"
             radius={BAR_END_UP}
             {...BAR_GAP}
+            {...openEventBar(data, onOpenEvent)}
           />
         </BarChart>
       </ChartContainer>
+      {onOpenEvent && <OpenEventHint />}
       <ChartTextTable
         labelledBy={labelledBy}
         headers={[

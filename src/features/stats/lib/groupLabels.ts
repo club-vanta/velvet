@@ -5,6 +5,8 @@ import { MAZMO_GENDER_LABEL, mazmoLabel } from "@/domain/guest";
 type AgeBucket = components["schemas"]["StatsAgeBucket"];
 type LeadTimeBucket = components["schemas"]["StatsLeadTimeBucket"];
 type VisitHistory = components["schemas"]["StatsVisitHistory"];
+type FrequencyBucket = components["schemas"]["StatsFrequencyBucket"];
+type ArrivalBand = components["schemas"]["StatsArrivalBand"];
 
 const AGE_LABELS: Record<AgeBucket, TranslationKey> = {
   AGE_18_24: "statsAge18to24",
@@ -25,6 +27,20 @@ const LEAD_LABELS: Record<LeadTimeBucket, TranslationKey> = {
   FIFTEEN_PLUS: "statsLeadFifteenPlus",
 };
 
+const VISITS_LABELS: Record<FrequencyBucket, TranslationKey> = {
+  ONE: "statsFreqOne",
+  TWO: "statsFreqTwo",
+  THREE_FIVE: "statsFreqThreeFive",
+  SIX_PLUS: "statsFreqSixPlus",
+};
+
+const ARRIVAL_LABELS: Record<ArrivalBand, TranslationKey> = {
+  EARLY: "statsArrivalEarly",
+  FIRST_HOUR: "statsArrivalFirstHour",
+  SECOND_HOUR: "statsArrivalSecondHour",
+  LATER: "statsArrivalLater",
+};
+
 const HISTORY_LABELS: Record<VisitHistory, TranslationKey> = {
   FIRST_TIME: "statsFirstTime",
   RETURNING: "statsHadComeBefore",
@@ -40,5 +56,7 @@ export function useGroupLabels() {
     age: (key: AgeBucket) => t(AGE_LABELS[key]),
     leadTime: (key: LeadTimeBucket) => t(LEAD_LABELS[key]),
     history: (key: VisitHistory) => t(HISTORY_LABELS[key]),
+    visits: (key: FrequencyBucket) => t(VISITS_LABELS[key]),
+    arrival: (key: ArrivalBand) => t(ARRIVAL_LABELS[key]),
   };
 }

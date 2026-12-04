@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -9,7 +9,7 @@ import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
 import { percentFormatter } from "../../components/percentTooltip";
-import { BAR_END_RIGHT, BAR_END_UP } from "../../lib/chartMarks";
+import { BAR_END_RIGHT, BAR_END_UP, dimmed } from "../../lib/chartMarks";
 import { formatRate, shareTicks } from "../../lib/statsFormat";
 
 type Group =
@@ -20,18 +20,25 @@ type Group =
 const ROW_HEIGHT = 40;
 const CHART_CHROME = 40;
 
-/** Each group's share of the attendances. */
+/**
+ * Each group's share of the attendances. With `onSelect`, a bar opens its
+ * group in detail, and the others dim while `selected` (an index) is open.
+ */
 export function ShareChart<G extends Group>({
   groups,
   label,
   bars,
   labelledBy,
+  selected,
+  onSelect,
 }: {
   groups: G[];
   label: (key: G["key"]) => string;
   /** The direction the bars grow: sideways for long labels, upward otherwise. */
   bars: "horizontal" | "vertical";
   labelledBy: string;
+  selected?: number;
+  onSelect?: (index: number) => void;
 }) {
   const { t, lang } = useLanguage();
   const horizontal = bars === "horizontal";
@@ -105,7 +112,13 @@ export function ShareChart<G extends Group>({
             dataKey="attended"
             fill="var(--color-attended)"
             radius={horizontal ? BAR_END_RIGHT : BAR_END_UP}
-          />
+            className={onSelect && "cursor-pointer"}
+            onClick={onSelect && ((_, index) => onSelect(index))}
+          >
+            {data.map((d, i) => (
+              <Cell key={d.label} fillOpacity={dimmed(selected, i)} />
+            ))}
+          </Bar>
         </BarChart>
       </ChartContainer>
       <ChartTextTable

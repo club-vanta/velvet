@@ -2,14 +2,20 @@ import { skipToken, useQuery, type QueryKey } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { paths } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
-import type { StatsQuery } from "@/api/statsQuery";
+import { statsQueryParams, type StatsQuery } from "@/api/statsQuery";
 
-/** Every org stats endpoint: they all take the same period filters. */
-type OrgStatsPath = {
-  [P in keyof paths]: P extends `/organizations/{org_id}/stats/${string}`
-    ? P
-    : never;
-}[keyof paths];
+/**
+ * Every org stats endpoint that takes only the period filters. The segment
+ * endpoint also needs the group; useSegmentStats calls it.
+ */
+type OrgStatsPath = Exclude<
+  {
+    [P in keyof paths]: P extends `/organizations/{org_id}/stats/${string}`
+      ? P
+      : never;
+  }[keyof paths],
+  "/organizations/{org_id}/stats/segment"
+>;
 
 type OrgStats<P extends OrgStatsPath> =
   paths[P]["get"]["responses"][200]["content"]["application/json"];
@@ -37,11 +43,7 @@ export function useOrgStatsQuery<P extends OrgStatsPath>(
             const { data, error } = await api.GET(path as OrgStatsPath, {
               params: {
                 path: { org_id: orgId },
-                query: {
-                  from: query.from,
-                  to: query.to,
-                  meetup_id: query.meetupId,
-                },
+                query: statsQueryParams(query),
               },
             });
             if (error) throw new Error(t("failedLoadOrgStats"));

@@ -17,6 +17,8 @@ export function makeMeetup(overrides: Partial<Meetup> = {}): Meetup {
     location_label: null,
     latitude: null,
     longitude: null,
+    cover_url: null,
+    excerpt: null,
     ...overrides,
   };
 }

@@ -35,6 +35,7 @@ export function StatsPage() {
     query: filters.query,
     period: filters.period,
     onShowAll: () => filters.setMeetupId(undefined),
+    onShowEvent: (meetupId) => filters.setMeetupId(meetupId),
   };
   // Without the events, a selected event cannot be checked, so no tab can
   // load; the error offers a retry or all events.

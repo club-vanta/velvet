@@ -2,8 +2,10 @@ import type { components } from "@/api/types";
 import { formatApiDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
-import { Face } from "./Face";
-import { useFaceCard } from "./useFaceCard";
+import { Face } from "../../components/faces/Face";
+import { useFaceCard } from "../../components/faces/useFaceCard";
+import { visitBand } from "../../lib/visitBands";
+import { NightFaceDetails } from "./NightFaceDetails";
 import { formatCount, NO_VALUE } from "../../lib/statsFormat";
 
 type Night = components["schemas"]["RetentionNightPublic"];
@@ -25,7 +27,11 @@ export function NightAfterwards({
   labelledBy: string;
 }) {
   const { t, lang } = useLanguage();
-  const { show, card, containerProps } = useFaceCard({ showBack: false });
+  const { show, card, containerProps } = useFaceCard(
+    (guest: Night["guests"][number]) => (
+      <NightFaceDetails guest={guest} showBack={false} />
+    ),
+  );
   const byId = new Map(night.guests.map((g) => [g.guest_id, g]));
   const total = night.guests.length;
   const rows = night.afterwards.map((meetup) => ({
@@ -92,7 +98,8 @@ export function NightAfterwards({
                   {faces.map((guest, i) => (
                     <Face
                       key={guest.guest_id}
-                      guest={guest}
+                      person={guest}
+                      band={visitBand(guest.visit)}
                       faded={false}
                       delayMs={row * ROW_DELAY_MS + i * FACE_DELAY_MS}
                       onShow={show}

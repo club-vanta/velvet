@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/api/types";
 import { translations, type TranslationKey } from "@/lib/i18n";
-import { formatGap, groupByVisits, isRegular, visitBand } from "./nightCrowd";
+import { visitBand } from "../../lib/visitBands";
+import { formatGap, groupByVisits, isRegular } from "./nightCrowd";
 
 type NightGuest = components["schemas"]["NightGuestPublic"];
 

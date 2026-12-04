@@ -1401,6 +1401,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{org_id}/stats/segment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Everything about one group of people in finalized meetups, next to everyone */
+    get: operations["get_segment_stats_organizations__org_id__stats_segment_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users/": {
     parameters: {
       query?: never;
@@ -1471,6 +1488,29 @@ export interface paths {
      *     200 if healthy, 503 if any critical service is down.
      */
     head: operations["health_head_health_head"];
+    patch?: never;
+    trace?: never;
+  };
+  "/public/alters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the public alters
+     * @description List the alters of the one organization named in `PUBLIC_ALTERS_ORG_SLUG`.
+     *
+     *     No authentication. Newest first. Never includes venue or attendee data.
+     *     The response carries `Cache-Control: public, max-age=300`.
+     */
+    get: operations["list_alters_public_alters_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
     patch?: never;
     trace?: never;
   };
@@ -1841,6 +1881,31 @@ export interface components {
       instagram_username?: string | null;
     };
     /**
+     * CrowdGuestPublic
+     * @description An attendee of the period, with their Mazmo avatar: attendances in the period, the
+     *     last one, and recent when they attended one of the org's last 3 meetups.
+     */
+    CrowdGuestPublic: {
+      /**
+       * Guest Id
+       * Format: uuid
+       */
+      guest_id: string;
+      /** Displayname */
+      displayname: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Attended */
+      attended: number;
+      /**
+       * Last Attended
+       * Format: date-time
+       */
+      last_attended: string;
+      /** Recent */
+      recent: boolean;
+    };
+    /**
      * DemographicStatsPublic
      * @description Gender and age of the people who attend, with the figures to compare against. One RSVP counts once.
      */
@@ -1960,6 +2025,23 @@ export interface components {
       meetup_id?: string | null;
       /** Reason */
       reason?: string | null;
+    };
+    /**
+     * FirstTimerPublic
+     * @description A guest whose first time was at a meetup, with their Mazmo avatar, and whether they attended a later one.
+     */
+    FirstTimerPublic: {
+      /**
+       * Guest Id
+       * Format: uuid
+       */
+      guest_id: string;
+      /** Displayname */
+      displayname: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Came Back */
+      came_back: boolean;
     };
     /**
      * FrequencyRowPublic
@@ -2305,6 +2387,8 @@ export interface components {
       guest_id: string;
       /** Displayname */
       displayname: string;
+      /** Avatar Url */
+      avatar_url: string | null;
       /** Attended Before */
       attended_before: number;
       /**
@@ -2446,6 +2530,7 @@ export interface components {
     /**
      * MeetupNewReturningPublic
      * @description Unique attendees of one finalized meetup: new ones had their first time there.
+     *     first_timers are the new ones, those who came back first, then by name.
      */
     MeetupNewReturningPublic: {
       /**
@@ -2464,6 +2549,8 @@ export interface components {
       new: number;
       /** Returning */
       returning: number;
+      /** First Timers */
+      first_timers: components["schemas"]["FirstTimerPublic"][];
     };
     /**
      * MeetupPublic
@@ -2493,6 +2580,10 @@ export interface components {
       finalized_at: string | null;
       /** Requires Payment */
       requires_payment: boolean;
+      /** Cover Url */
+      cover_url: string | null;
+      /** Excerpt */
+      excerpt: string | null;
       /** Location Label */
       location_label: string | null;
       /** Latitude */
@@ -2899,6 +2990,32 @@ export interface components {
      * @enum {string}
      */
     PossibleRoles: "USER" | "SITE_ADMIN";
+    /**
+     * PublicAlter
+     * @description One alter as shown on the public site. Never includes venue or attendee data.
+     */
+    PublicAlter: {
+      /** Short Name */
+      short_name: string;
+      /** Title */
+      title: string;
+      /**
+       * Date
+       * Format: date-time
+       */
+      date: string;
+      /** Mazmo Url */
+      mazmo_url: string;
+      /** Cover Url */
+      cover_url: string | null;
+      /** Excerpt */
+      excerpt: string | null;
+    };
+    /** PublicAltersResponse */
+    PublicAltersResponse: {
+      /** Alters */
+      alters: components["schemas"]["PublicAlter"][];
+    };
     /** RecoveryCodeResponse */
     RecoveryCodeResponse: {
       /** Username */
@@ -2952,6 +3069,8 @@ export interface components {
       comparison_kind: components["schemas"]["StatsComparisonKind"] | null;
       comparison: components["schemas"]["RetentionSummaryPublic"] | null;
       night: components["schemas"]["RetentionNightPublic"] | null;
+      /** Crowd */
+      crowd: components["schemas"]["CrowdGuestPublic"][];
     };
     /**
      * RetentionSummaryPublic
@@ -3035,6 +3154,170 @@ export interface components {
       guest_type: string;
     };
     /**
+     * SegmentAgeRowPublic
+     * @description People of one age bucket in the segment (count) and in the scope (overall).
+     */
+    SegmentAgeRowPublic: {
+      key: components["schemas"]["StatsAgeBucket"];
+      /** Count */
+      count: number;
+      /** Overall */
+      overall: number;
+    };
+    /**
+     * SegmentArrivalRowPublic
+     * @description Arrivals in one band from the start, of the segment (count) and of everyone (overall).
+     */
+    SegmentArrivalRowPublic: {
+      key: components["schemas"]["StatsArrivalBand"];
+      /** Count */
+      count: number;
+      /** Overall */
+      overall: number;
+    };
+    /**
+     * SegmentFrequencyRowPublic
+     * @description People with a number of attendances in the scope, in the segment (count) and overall.
+     */
+    SegmentFrequencyRowPublic: {
+      key: components["schemas"]["StatsFrequencyBucket"];
+      /** Count */
+      count: number;
+      /** Overall */
+      overall: number;
+    };
+    /**
+     * SegmentGenderRowPublic
+     * @description People of one Mazmo gender (null: unknown) in the segment (count) and in the scope (overall).
+     */
+    SegmentGenderRowPublic: {
+      /** Key */
+      key: string | null;
+      /** Count */
+      count: number;
+      /** Overall */
+      overall: number;
+    };
+    /**
+     * SegmentGuestPublic
+     * @description A person of the segment, with their Mazmo avatar, attendances and no-shows in the scope.
+     */
+    SegmentGuestPublic: {
+      /**
+       * Guest Id
+       * Format: uuid
+       */
+      guest_id: string;
+      /** Displayname */
+      displayname: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** Attended */
+      attended: number;
+      /** No Show */
+      no_show: number;
+      /** Last Attended */
+      last_attended: string | null;
+    };
+    /**
+     * SegmentLeadTimeRowPublic
+     * @description Sign-ups made a number of days ahead, by the segment (count) and by everyone (overall).
+     */
+    SegmentLeadTimeRowPublic: {
+      key: components["schemas"]["StatsLeadTimeBucket"];
+      /** Count */
+      count: number;
+      /** Overall */
+      overall: number;
+    };
+    /**
+     * SegmentMeetupPublic
+     * @description One finalized meetup of the period: attendances of the segment and of everyone.
+     */
+    SegmentMeetupPublic: {
+      /**
+       * Meetup Id
+       * Format: uuid
+       */
+      meetup_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Date
+       * Format: date-time
+       */
+      date: string;
+      /** Attended */
+      attended: number;
+      /** Total Attended */
+      total_attended: number;
+    };
+    /**
+     * SegmentStatsPublic
+     * @description One group of people (kind and value) next to everyone in the scope. Splits count
+     *     people, except lead_time (sign-ups) and arrival (arrivals). For one meetup, frequency
+     *     and meetups are empty. guests holds the first 60 people, most attendances first;
+     *     guests_total counts them all.
+     */
+    SegmentStatsPublic: {
+      kind: components["schemas"]["StatsSegmentKind"];
+      /** Value */
+      value: string;
+      summary: components["schemas"]["SegmentSummaryPublic"];
+      overall: components["schemas"]["SegmentSummaryPublic"];
+      /** Gender */
+      gender: components["schemas"]["SegmentGenderRowPublic"][];
+      /** Age */
+      age: components["schemas"]["SegmentAgeRowPublic"][];
+      /** Frequency */
+      frequency: components["schemas"]["SegmentFrequencyRowPublic"][];
+      /** Lead Time */
+      lead_time: components["schemas"]["SegmentLeadTimeRowPublic"][];
+      /** Arrival */
+      arrival: components["schemas"]["SegmentArrivalRowPublic"][];
+      /** Meetups */
+      meetups: components["schemas"]["SegmentMeetupPublic"][];
+      /** Guests */
+      guests: components["schemas"]["SegmentGuestPublic"][];
+      /** Guests Total */
+      guests_total: number;
+    };
+    /**
+     * SegmentSummaryPublic
+     * @description Figures for a set of people. people came at least once; attended counts attendances
+     *     (walk-ins included) and expected the sign-ups that were not cancelled. first_timers
+     *     are people whose first attendance ever is in the scope, first_timer_return_rate the
+     *     share of them who came again. Medians: plausible ages, arrival minutes from the start
+     *     (inside the arrivals window) and Buenos Aires days between signing up and the meetup.
+     *     Rates and medians are null with nothing to measure.
+     */
+    SegmentSummaryPublic: {
+      /** People */
+      people: number;
+      /** Attended */
+      attended: number;
+      /** Walkin */
+      walkin: number;
+      /** Expected */
+      expected: number;
+      /** No Show */
+      no_show: number;
+      /** No Show Rate */
+      no_show_rate: number | null;
+      /** Avg Visits */
+      avg_visits: number | null;
+      /** Median Age */
+      median_age: number | null;
+      /** First Timers */
+      first_timers: number;
+      /** First Timer Return Rate */
+      first_timer_return_rate: number | null;
+      /** Median Arrival Minutes */
+      median_arrival_minutes: number | null;
+      /** Median Lead Days */
+      median_lead_days: number | null;
+    };
+    /**
      * ServiceCheck
      * @description Result of a single service health check.
      */
@@ -3090,6 +3373,17 @@ export interface components {
       | "AGE_50_PLUS"
       | "UNKNOWN";
     /**
+     * StatsArrivalBand
+     * @description When an attendee got in, relative to the meetup start.
+     *
+     *     EARLY:       before the start.
+     *     FIRST_HOUR:  in the first hour.
+     *     SECOND_HOUR: in the second hour.
+     *     LATER:       two hours or more after the start.
+     * @enum {string}
+     */
+    StatsArrivalBand: "EARLY" | "FIRST_HOUR" | "SECOND_HOUR" | "LATER";
+    /**
      * StatsComparisonKind
      * @description What an org statistics block is compared against.
      *
@@ -3116,6 +3410,19 @@ export interface components {
       | "FOUR_SEVEN"
       | "EIGHT_FOURTEEN"
       | "FIFTEEN_PLUS";
+    /**
+     * StatsSegmentKind
+     * @description What a stats segment groups people by. The segment value is a member of
+     *     the matching enum, or a Mazmo gender code for GENDER.
+     *
+     *     GENDER:    Mazmo gender code, UNKNOWN when missing.
+     *     AGE:       StatsAgeBucket of the Mazmo age.
+     *     VISITS:    StatsFrequencyBucket of the attendances in the scope.
+     *     LEAD_TIME: StatsLeadTimeBucket of at least one sign-up in the scope.
+     *     ARRIVAL:   StatsArrivalBand of at least one arrival in the scope.
+     * @enum {string}
+     */
+    StatsSegmentKind: "GENDER" | "AGE" | "VISITS" | "LEAD_TIME" | "ARRIVAL";
     /**
      * StatsTemperatureBand
      * @description Band of an average temperature in degrees Celsius: a meetup's first 6 hours, or the 3 hours before it.
@@ -7511,6 +7818,75 @@ export interface operations {
       };
     };
   };
+  get_segment_stats_organizations__org_id__stats_segment_get: {
+    parameters: {
+      query: {
+        /** @description What the group shares. */
+        kind: components["schemas"]["StatsSegmentKind"];
+        /** @description The shared value: a member of the enum for the kind, or a Mazmo gender code (UNKNOWN for no gender) for GENDER. */
+        value: string;
+        /** @description First local date to include. Omit for no lower bound. */
+        from?: string | null;
+        /** @description Local date the period ends before. Omit for no upper bound. */
+        to?: string | null;
+        /** @description Focus on one finalized meetup instead of the whole period. */
+        meetup_id?: string | null;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One group of people next to everyone in finalized meetups */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SegmentStatsPublic"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Meetup not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
   search_users_users__get: {
     parameters: {
       query?: {
@@ -7616,6 +7992,35 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  list_alters_public_alters_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Alters of the configured organization, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicAltersResponse"];
+        };
+      };
+      /** @description Public alters org not configured or not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
       };
     };
   };

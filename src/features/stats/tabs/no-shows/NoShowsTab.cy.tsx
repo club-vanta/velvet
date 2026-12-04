@@ -14,6 +14,7 @@ import {
   shouldHaveTable,
   shouldShowHeadline,
   stubNoShows,
+  stubSegment,
   waitForAnimations,
 } from "../../../../../cypress/support/routes/stats";
 
@@ -33,6 +34,7 @@ function mountTab(
       query={LAST_3_MONTHS}
       period={{ preset: "3m" }}
       onShowAll={cy.spy().as("onShowAll")}
+      onShowEvent={cy.spy().as("onShowEvent")}
       {...props}
     />,
     { lang, path },
@@ -460,5 +462,27 @@ describe("<NoShowsTab />", () => {
     cy.getBySel("stats-headline-no-show-rate").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens a gender, an age or a lead time in detail across the whole row", () => {
+    stubNoShows();
+    stubSegment();
+    mountTab();
+    cy.getBySel("stats-segment-option-LEAD_TIME-SAME_DAY").click();
+    requestQuery("@getSegment").should("include", {
+      kind: "LEAD_TIME",
+      value: "SAME_DAY",
+    });
+    cy.getBySel("stats-segment-panel").should("have.class", "col-span-full");
+  });
+
+  it("opens an event from its no-show bar", () => {
+    stubNoShows();
+    mountTab();
+    cy.getByRole("region", { name: "Los que no vinieron, evento por evento" })
+      .find(".recharts-bar-rectangle")
+      .last()
+      .click();
+    cy.get("@onShowEvent").should("have.been.calledOnceWith", "meetup-2");
   });
 });

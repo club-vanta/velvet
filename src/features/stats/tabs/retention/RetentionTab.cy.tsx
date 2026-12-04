@@ -23,7 +23,8 @@ const ONE_EVENT = { meetupId: "m1" };
 
 const PERIOD_HEADINGS = [
   "Nuevas y conocidas por evento",
-  "Cada cuánto vienen",
+  "Primera vez, evento por evento",
+  "Quiénes vinieron",
   "Cohortes",
   "Dejaron de venir",
 ];
@@ -40,6 +41,7 @@ function mountTab(props: Partial<StatsTabProps> = {}) {
       query={LAST_3_MONTHS}
       period={{ preset: "3m" }}
       onShowAll={cy.spy().as("onShowAll")}
+      onShowEvent={cy.spy().as("onShowEvent")}
       {...props}
     />,
     { lang: "es" },
@@ -224,15 +226,29 @@ describe("<RetentionTab />", () => {
     }
     shouldHaveTable("Nuevas y conocidas por evento", [
       ["Evento", "Fecha", "Nuevas", "Conocidas"],
-      ["Alter Marzo", "10 de mar de 2026", "20", "40"],
+      ["Alter Marzo", "10 de mar de 2026", "2", "40"],
       ["Alter Abril", "10 de abr de 2026", "0", "0"],
     ]);
-    shouldHaveTable("Cada cuánto vienen", [
-      ["Veces que vinieron", "Personas"],
-      ["1 vez", "70"],
-      ["2 veces", "30"],
-      ["3-5 veces", "15"],
-      ["6+ veces", "5"],
+    shouldHaveTable("Primera vez, evento por evento", [
+      ["Evento", "Fecha", "Primera vez", "Volvieron"],
+      ["Alter Abril", "10 de abr de 2026", "–", "0"],
+      ["Alter Marzo", "10 de mar de 2026", "Dani, Eli", "1"],
+    ]);
+    shouldHaveTable("Quiénes vinieron", [
+      ["Persona", "Vino", "Última vez", "Últimamente"],
+      [
+        "Ana",
+        "7",
+        "10 de mar de 2026",
+        "Vino a alguno de los últimos 3 eventos",
+      ],
+      ["Beto", "2", "10 de feb de 2026", "No viene hace un tiempo"],
+      [
+        "Caro",
+        "1",
+        "10 de mar de 2026",
+        "Vino a alguno de los últimos 3 eventos",
+      ],
     ]);
   });
 
@@ -405,26 +421,24 @@ describe("<RetentionTab />", () => {
       shouldShowHeadline("came-back", { subline: null });
     });
 
-    it("draws one face per person by visits, marking who came back", () => {
+    it("draws one face per person by visits, fading who has not come back", () => {
       mountTab({ query: ONE_EVENT });
       const band = (name: string, count: string, faces: [string, string][]) =>
         cy.getBySel(`stats-crowd-band-${name}`).within(() => {
           cy.getBySel("stats-crowd-count").should("have.text", count);
           cy.getBySelLike("stats-face-").should(($faces) => {
             expect(
-              $faces
-                .toArray()
-                .map((f) => [f.dataset.guest, f.dataset.cameBack]),
+              $faces.toArray().map((f) => [f.dataset.guest, f.dataset.faded]),
             ).to.deep.equal(faces);
           });
         });
       band("first", "2", [
-        ["g-dani", "true"],
-        ["g-eli", "false"],
+        ["g-dani", "false"],
+        ["g-eli", "true"],
       ]);
-      band("second", "1", [["g-caro", "false"]]);
-      band("few", "1", [["g-beto", "false"]]);
-      band("regular", "1", [["g-ana", "true"]]);
+      band("second", "1", [["g-caro", "true"]]);
+      band("few", "1", [["g-beto", "true"]]);
+      band("regular", "1", [["g-ana", "false"]]);
       shouldHaveTable("El público de esa noche", [
         ["Persona", "Visita", "Desde su visita anterior", "¿Volvió?"],
         ["Dani", "Primera vez", "–", "Volvió después"],
@@ -571,6 +585,7 @@ describe("<RetentionTab />", () => {
               query={{ meetupId }}
               period={{ preset: "3m" }}
               onShowAll={() => {}}
+              onShowEvent={() => {}}
             />
           </>
         );
@@ -640,5 +655,19 @@ describe("<RetentionTab />", () => {
     cy.getBySel("stats-headline-came-back").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens an event from its bar of new and returning people", () => {
+    stubRetention();
+    mountTab();
+    cy.getBySel("stats-open-event-hint").should(
+      "have.text",
+      "Tocá una barra para abrir ese evento.",
+    );
+    cy.getByRole("region", { name: "Nuevas y conocidas por evento" })
+      .find(".recharts-bar-rectangle")
+      .first()
+      .click();
+    cy.get("@onShowEvent").should("have.been.calledOnceWith", "meetup-1");
   });
 });

@@ -11,6 +11,8 @@ import { ChartTextTable } from "../../components/ChartTextTable";
 import { percentFormatter } from "../../components/percentTooltip";
 import { eventNameLabel } from "../../lib/chartLabels";
 import { BAR_END_UP } from "../../lib/chartMarks";
+import { openEventBar } from "../../lib/openEvent";
+import { OpenEventHint } from "../../components/OpenEventHint";
 import {
   formatCount,
   formatRate,
@@ -24,9 +26,12 @@ type NoShows = components["schemas"]["NoShowStatsPublic"];
 export function EventRateChart({
   meetups,
   labelledBy,
+  onOpenEvent,
 }: {
   meetups: NoShows["meetups"];
   labelledBy: string;
+  /** Given, a bar opens its event. */
+  onOpenEvent?: (meetupId: string) => void;
 }) {
   const { t, lang } = useLanguage();
   const config: ChartConfig = {
@@ -70,9 +75,18 @@ export function EventRateChart({
               />
             }
           />
-          <Bar dataKey="rate" fill="var(--color-rate)" radius={BAR_END_UP} />
+          <Bar
+            dataKey="rate"
+            fill="var(--color-rate)"
+            radius={BAR_END_UP}
+            {...openEventBar(
+              data.map((d) => d.m),
+              onOpenEvent,
+            )}
+          />
         </BarChart>
       </ChartContainer>
+      {onOpenEvent && <OpenEventHint />}
       <ChartTextTable
         labelledBy={labelledBy}
         headers={[

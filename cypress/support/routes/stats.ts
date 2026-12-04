@@ -9,6 +9,7 @@ import {
   makeNoShowStats,
   makeOperationsStats,
   makeRetentionStats,
+  makeSegmentStats,
   makeWeatherStats,
 } from "../../../src/tests/factories";
 import type { Schema } from "../../../src/tests/factories";
@@ -153,6 +154,18 @@ export function stubRetention(
       ...extras,
     })
     .as("getRetention");
+}
+
+export function stubSegment(
+  body: Schema<"SegmentStatsPublic"> = makeSegmentStats(),
+  extras: StubExtras = {},
+) {
+  return cy
+    .stubApi("GET", "/organizations/{org_id}/stats/segment", {
+      body,
+      ...extras,
+    })
+    .as("getSegment");
 }
 
 export function stubOperations(

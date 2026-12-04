@@ -10,4 +10,6 @@ export type StatsTabProps = {
   period: StatsPeriodChoice;
   /** Clears the selected event, the way out of an error about it. */
   onShowAll: () => void;
+  /** Selects one event, which a bar of a per-event chart offers. */
+  onShowEvent: (meetupId: string) => void;
 };

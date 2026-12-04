@@ -13,6 +13,8 @@ import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
 import { eventNameLabel } from "../../lib/chartLabels";
 import { BAR_GAP } from "../../lib/chartMarks";
+import { openEventBar } from "../../lib/openEvent";
+import { OpenEventHint } from "../../components/OpenEventHint";
 import { formatCount, withEventDays } from "../../lib/statsFormat";
 import { legendOrder, SERIES } from "./attendanceSeries";
 
@@ -26,10 +28,13 @@ export function AttendanceChart({
   meetups,
   single,
   labelledBy,
+  onOpenEvent,
 }: {
   meetups: Attendance["meetups"];
   single: boolean;
   labelledBy: string;
+  /** Given, a bar opens its event. */
+  onOpenEvent?: (meetupId: string) => void;
 }) {
   const { t, lang } = useLanguage();
 
@@ -45,6 +50,7 @@ export function AttendanceChart({
       stackId="attendance"
       fill={`var(--color-${key})`}
       {...BAR_GAP}
+      {...openEventBar(data, onOpenEvent)}
     />
   ));
   const tooltip = (
@@ -95,6 +101,7 @@ export function AttendanceChart({
           </BarChart>
         )}
       </ChartContainer>
+      {onOpenEvent && <OpenEventHint />}
       <ChartTextTable
         labelledBy={labelledBy}
         headers={[
