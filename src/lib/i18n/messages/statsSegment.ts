@@ -46,6 +46,7 @@ export const en = {
   statsArrivalFirstHour: "First hour",
   statsArrivalSecondHour: "Second hour",
   statsArrivalLater: "2 hours or later",
+  statsOpenEventHint: "Tap a bar to open that event.",
   // Trend and people
   statsSegmentTrend: "At each event",
   statsSegmentTrendSeries: "Of who came",
@@ -119,6 +120,7 @@ export const es: Record<keyof typeof en, string> = {
   statsArrivalFirstHour: "Primera hora",
   statsArrivalSecondHour: "Segunda hora",
   statsArrivalLater: "Después de 2 horas",
+  statsOpenEventHint: "Tocá una barra para abrir ese evento.",
   // Trend and people
   statsSegmentTrend: "En cada evento",
   statsSegmentTrendSeries: "De los que vinieron",

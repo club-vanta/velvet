@@ -88,6 +88,12 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 - Keep a correct heading hierarchy (h1, h2, h3), use `focus-visible` rings, and keep small text at 4.5:1 contrast or more.
 - Do not explain a disabled control with `title` alone; keyboard and screen-reader users cannot reach it. Use `aria-describedby`. Do not put `aria-label` on elements that do not support it, such as a bare `<dl>`.
 
+### Stats drill-down
+
+- **A chart whose groups open in detail uses `DrillCard`** (`features/stats/components/segment/`) with the group's `StatsSegmentKind`. It adds the group buttons (the keyboard and phone way in) and the detail panel under the card. Bars can toggle a group too, but never as the only way. A tab that has a `DrillCard` provides `StatsScopeContext` with its `orgId` and `query`.
+- **Faces come from `components/faces/`** (`Face`, `useFaceCard`) with a card body per list. Visit bands and their colours live in `lib/visitBands.ts`. Do not copy a face wall into a new component.
+- **A per-event chart in the all-events view opens the event on a bar click** with `openEventBar` and `OpenEventHint`. The tab gets `onShowEvent` from `StatsTabProps`.
+
 ### Performance
 
 - The React Compiler is on, so do not add `useMemo` or `useCallback` by default. Values that cross hook boundaries can still need a manual memo. Only keep one after measuring (4x CPU throttle on `/guests` with 1000+ guests) and add a comment saying why it is there.

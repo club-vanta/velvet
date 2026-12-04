@@ -36,10 +36,13 @@ function NoShowsContent({
   data,
   single,
   period,
+  onShowEvent,
 }: {
   data: NoShows;
   single: boolean;
   period: StatsPeriodChoice;
+  /** Selects one event: what a bar of a per-event chart does. */
+  onShowEvent: (meetupId: string) => void;
 }) {
   const { t, lang } = useLanguage();
   const labels = useGroupLabels();
@@ -108,7 +111,11 @@ function NoShowsContent({
       {!single && (
         <ChartCard title={t("statsNoShowByEvent")}>
           {(headingId) => (
-            <EventRateChart meetups={data.meetups} labelledBy={headingId} />
+            <EventRateChart
+              meetups={data.meetups}
+              labelledBy={headingId}
+              onOpenEvent={onShowEvent}
+            />
           )}
         </ChartCard>
       )}
@@ -180,7 +187,13 @@ function NoShowsContent({
   );
 }
 
-export function NoShowsTab({ orgId, query, period, onShowAll }: StatsTabProps) {
+export function NoShowsTab({
+  orgId,
+  query,
+  period,
+  onShowAll,
+  onShowEvent,
+}: StatsTabProps) {
   const statsQ = useNoShowStats(orgId, query);
   const single = !!query?.meetupId;
 
@@ -194,7 +207,12 @@ export function NoShowsTab({ orgId, query, period, onShowAll }: StatsTabProps) {
         onShowAll={onShowAll}
       >
         {(data) => (
-          <NoShowsContent data={data} single={single} period={period} />
+          <NoShowsContent
+            data={data}
+            single={single}
+            period={period}
+            onShowEvent={onShowEvent}
+          />
         )}
       </StatsTabGate>
     </StatsScopeContext>

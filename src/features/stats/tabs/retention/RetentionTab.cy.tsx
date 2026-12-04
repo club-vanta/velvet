@@ -41,6 +41,7 @@ function mountTab(props: Partial<StatsTabProps> = {}) {
       query={LAST_3_MONTHS}
       period={{ preset: "3m" }}
       onShowAll={cy.spy().as("onShowAll")}
+      onShowEvent={cy.spy().as("onShowEvent")}
       {...props}
     />,
     { lang: "es" },
@@ -586,6 +587,7 @@ describe("<RetentionTab />", () => {
               query={{ meetupId }}
               period={{ preset: "3m" }}
               onShowAll={() => {}}
+              onShowEvent={() => {}}
             />
           </>
         );
@@ -655,5 +657,19 @@ describe("<RetentionTab />", () => {
     cy.getBySel("stats-headline-came-back").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens an event from its bar of new and returning people", () => {
+    stubRetention();
+    mountTab();
+    cy.getBySel("stats-open-event-hint").should(
+      "have.text",
+      "Tocá una barra para abrir ese evento.",
+    );
+    cy.getByRole("region", { name: "Nuevas y conocidas por evento" })
+      .find(".recharts-bar-rectangle")
+      .first()
+      .click();
+    cy.get("@onShowEvent").should("have.been.calledOnceWith", "meetup-1");
   });
 });

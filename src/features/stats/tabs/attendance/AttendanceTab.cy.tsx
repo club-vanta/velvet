@@ -22,6 +22,7 @@ function mountTab(props: Partial<StatsTabProps> = {}) {
       query={LAST_3_MONTHS}
       period={{ preset: "3m" }}
       onShowAll={cy.spy().as("onShowAll")}
+      onShowEvent={cy.spy().as("onShowEvent")}
       {...props}
     />,
     { lang: "es" },
@@ -250,5 +251,15 @@ describe("<AttendanceTab />", () => {
     cy.getBySel("stats-headline-attended").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens an event from its bar", () => {
+    stubAttendance();
+    mountTab();
+    cy.getByRole("region", { name: "Asistencia por evento" })
+      .find(".recharts-bar-rectangle")
+      .first()
+      .click();
+    cy.get("@onShowEvent").should("have.been.calledOnceWith", "meetup-1");
   });
 });

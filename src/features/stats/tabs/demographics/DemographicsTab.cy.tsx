@@ -27,6 +27,7 @@ function mountTab(
       query={LAST_3_MONTHS}
       period={{ preset: "3m" }}
       onShowAll={cy.spy().as("onShowAll")}
+      onShowEvent={cy.spy().as("onShowEvent")}
       {...props}
     />,
     { lang },

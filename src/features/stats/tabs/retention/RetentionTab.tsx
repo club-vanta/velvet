@@ -38,11 +38,14 @@ function RetentionContent({
   allTime,
   period,
   meetupId,
+  onShowEvent,
 }: {
   data: Retention;
   single: boolean;
   period: StatsPeriodChoice;
   meetupId: string | undefined;
+  /** Selects one event: what a bar of a per-event chart does. */
+  onShowEvent: (meetupId: string) => void;
   /**
    * Every guest's first time falls inside "all time", so "First time" would
    * always read 100%; the card shows who came only once instead.
@@ -166,7 +169,11 @@ function RetentionContent({
         <>
           <ChartCard title={t("statsNewReturning")}>
             {(headingId) => (
-              <NewReturningChart meetups={meetups} labelledBy={headingId} />
+              <NewReturningChart
+                meetups={meetups}
+                labelledBy={headingId}
+                onOpenEvent={onShowEvent}
+              />
             )}
           </ChartCard>
           <ChartCard title={t("statsFirstTimersByEvent")}>
@@ -228,6 +235,7 @@ export function RetentionTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useRetentionStats(orgId, query);
   const single = !!query?.meetupId;
@@ -248,6 +256,7 @@ export function RetentionTab({
             allTime={!single && !query?.from && !query?.to}
             period={period}
             meetupId={query?.meetupId}
+            onShowEvent={onShowEvent}
           />
         )}
       </StatsTabGate>

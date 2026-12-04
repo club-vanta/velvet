@@ -27,10 +27,13 @@ function AttendanceContent({
   data,
   single,
   period,
+  onShowEvent,
 }: {
   data: Attendance;
   single: boolean;
   period: StatsPeriodChoice;
+  /** Selects one event: what a bar of a per-event chart does. */
+  onShowEvent: (meetupId: string) => void;
 }) {
   const { t, lang } = useLanguage();
   const { meetups, totals, comparison, comparison_kind } = data;
@@ -129,6 +132,7 @@ function AttendanceContent({
             meetups={meetups}
             single={single}
             labelledBy={headingId}
+            onOpenEvent={single ? undefined : onShowEvent}
           />
         )}
       </ChartCard>
@@ -142,6 +146,7 @@ export function AttendanceTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useAttendanceStats(orgId, query);
   const single = !!query?.meetupId;
@@ -155,7 +160,12 @@ export function AttendanceTab({
       onShowAll={onShowAll}
     >
       {(data) => (
-        <AttendanceContent data={data} single={single} period={period} />
+        <AttendanceContent
+          data={data}
+          single={single}
+          period={period}
+          onShowEvent={onShowEvent}
+        />
       )}
     </StatsTabGate>
   );
