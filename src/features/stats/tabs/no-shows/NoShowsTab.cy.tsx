@@ -14,6 +14,7 @@ import {
   shouldHaveTable,
   shouldShowHeadline,
   stubNoShows,
+  stubSegment,
   waitForAnimations,
 } from "../../../../../cypress/support/routes/stats";
 
@@ -460,5 +461,17 @@ describe("<NoShowsTab />", () => {
     cy.getBySel("stats-headline-no-show-rate").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens a gender, an age or a lead time in detail across the whole row", () => {
+    stubNoShows();
+    stubSegment();
+    mountTab();
+    cy.getBySel("stats-segment-option-SAME_DAY").click();
+    requestQuery("@getSegment").should("include", {
+      kind: "LEAD_TIME",
+      value: "SAME_DAY",
+    });
+    cy.getBySel("stats-segment-panel").should("have.class", "col-span-full");
   });
 });

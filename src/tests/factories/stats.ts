@@ -507,6 +507,50 @@ export function makeEmptyRetentionSummary(): Schema<"RetentionSummaryPublic"> {
   });
 }
 
+export function makeFirstTimer(
+  overrides: Partial<Schema<"FirstTimerPublic">> = {},
+): Schema<"FirstTimerPublic"> {
+  return {
+    guest_id: "guest-1",
+    displayname: "Ana",
+    avatar_url: null,
+    came_back: false,
+    ...overrides,
+  };
+}
+
+export function makeCrowdGuest(
+  overrides: Partial<Schema<"CrowdGuestPublic">> = {},
+): Schema<"CrowdGuestPublic"> {
+  return {
+    guest_id: "guest-1",
+    displayname: "Ana",
+    avatar_url: null,
+    attended: 1,
+    last_attended: "2026-03-10T22:00:00Z",
+    recent: true,
+    ...overrides,
+  };
+}
+
+/**
+ * Three faces of the period: Ana a regular still coming, Beto twice and
+ * gone, Caro once. The bands hold more people than the faces shown.
+ */
+export function makeCrowd(): Schema<"CrowdGuestPublic">[] {
+  return [
+    makeCrowdGuest({ guest_id: "g-ana", displayname: "Ana", attended: 7 }),
+    makeCrowdGuest({
+      guest_id: "g-beto",
+      displayname: "Beto",
+      attended: 2,
+      last_attended: "2026-02-10T22:00:00Z",
+      recent: false,
+    }),
+    makeCrowdGuest({ guest_id: "g-caro", displayname: "Caro" }),
+  ];
+}
+
 export function makeNewReturningRow(
   overrides: Partial<Schema<"MeetupNewReturningPublic">> = {},
 ): Schema<"MeetupNewReturningPublic"> {
@@ -514,9 +558,16 @@ export function makeNewReturningRow(
     meetup_id: "meetup-1",
     name: "Alter Marzo",
     date: "2026-03-10T22:00:00Z",
-    new: 20,
+    new: 2,
     returning: 40,
-    first_timers: [],
+    first_timers: [
+      makeFirstTimer({
+        guest_id: "g-dani",
+        displayname: "Dani",
+        came_back: true,
+      }),
+      makeFirstTimer({ guest_id: "g-eli", displayname: "Eli" }),
+    ],
     ...overrides,
   };
 }
@@ -649,6 +700,7 @@ export function makeRetentionStats(
         date: "2026-04-10T22:00:00Z",
         new: 0,
         returning: 0,
+        first_timers: [],
       }),
     ],
     cohorts: [
@@ -669,7 +721,7 @@ export function makeRetentionStats(
     comparison_kind: null,
     comparison: null,
     night: null,
-    crowd: [],
+    crowd: makeCrowd(),
     ...overrides,
   };
 }
@@ -894,4 +946,127 @@ export function makeEventWeatherStats(
     temperature_bands: [],
     temperature_bands_before: [],
   });
+}
+
+// Segment
+
+export function makeSegmentSummary(
+  overrides: Partial<Schema<"SegmentSummaryPublic">> = {},
+): Schema<"SegmentSummaryPublic"> {
+  return {
+    people: 8,
+    attended: 22,
+    walkin: 1,
+    expected: 24,
+    no_show: 3,
+    no_show_rate: 0.125,
+    avg_visits: 2.75,
+    median_age: 54,
+    first_timers: 2,
+    first_timer_return_rate: 0.5,
+    median_arrival_minutes: 35,
+    median_lead_days: 6,
+    ...overrides,
+  };
+}
+
+export function makeSegmentGuest(
+  overrides: Partial<Schema<"SegmentGuestPublic">> = {},
+): Schema<"SegmentGuestPublic"> {
+  return {
+    guest_id: "guest-1",
+    displayname: "Lucia",
+    avatar_url: null,
+    attended: 6,
+    no_show: 0,
+    last_attended: "2026-03-10T22:00:00Z",
+    ...overrides,
+  };
+}
+
+/** People of 50 or more in a period of two events, next to everyone. */
+export function makeSegmentStats(
+  overrides: Partial<Schema<"SegmentStatsPublic">> = {},
+): Schema<"SegmentStatsPublic"> {
+  return {
+    kind: "AGE",
+    value: "AGE_50_PLUS",
+    summary: makeSegmentSummary(),
+    overall: makeSegmentSummary({
+      people: 40,
+      attended: 88,
+      walkin: 6,
+      expected: 100,
+      no_show: 18,
+      no_show_rate: 0.18,
+      avg_visits: 2.2,
+      median_age: 38,
+      first_timers: 16,
+      first_timer_return_rate: 0.625,
+      median_arrival_minutes: 52,
+      median_lead_days: 3,
+    }),
+    gender: [
+      { key: "MALE", count: 6, overall: 24 },
+      { key: "FEMALE", count: 2, overall: 14 },
+      { key: null, count: 0, overall: 2 },
+    ],
+    age: [
+      { key: "AGE_18_24", count: 0, overall: 10 },
+      { key: "AGE_25_29", count: 0, overall: 0 },
+      { key: "AGE_30_34", count: 0, overall: 10 },
+      { key: "AGE_35_39", count: 0, overall: 6 },
+      { key: "AGE_40_49", count: 0, overall: 6 },
+      { key: "AGE_50_PLUS", count: 8, overall: 8 },
+      { key: "UNKNOWN", count: 0, overall: 0 },
+    ],
+    frequency: [
+      { key: "ONE", count: 2, overall: 16 },
+      { key: "TWO", count: 2, overall: 12 },
+      { key: "THREE_FIVE", count: 3, overall: 10 },
+      { key: "SIX_PLUS", count: 1, overall: 2 },
+    ],
+    lead_time: [
+      { key: "SAME_DAY", count: 1, overall: 20 },
+      { key: "ONE_DAY", count: 2, overall: 20 },
+      { key: "TWO_THREE", count: 4, overall: 20 },
+      { key: "FOUR_SEVEN", count: 9, overall: 20 },
+      { key: "EIGHT_FOURTEEN", count: 6, overall: 10 },
+      { key: "FIFTEEN_PLUS", count: 2, overall: 10 },
+    ],
+    arrival: [
+      { key: "EARLY", count: 2, overall: 8 },
+      { key: "FIRST_HOUR", count: 14, overall: 40 },
+      { key: "SECOND_HOUR", count: 4, overall: 30 },
+      { key: "LATER", count: 2, overall: 10 },
+    ],
+    meetups: [
+      {
+        meetup_id: "m-march",
+        name: "Alter Marzo",
+        date: "2026-03-10T22:00:00Z",
+        attended: 10,
+        total_attended: 40,
+      },
+      {
+        meetup_id: "m-april",
+        name: "Alter Abril",
+        date: "2026-04-04T22:00:00Z",
+        attended: 12,
+        total_attended: 48,
+      },
+    ],
+    guests: [
+      makeSegmentGuest(),
+      makeSegmentGuest({
+        guest_id: "guest-2",
+        displayname: "Tomas",
+        attended: 0,
+        no_show: 2,
+        last_attended: null,
+      }),
+    ],
+    guests_total: 8,
+    ...overrides,
+  };
 }

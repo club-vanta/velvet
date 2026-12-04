@@ -14,6 +14,7 @@ import {
   shouldHaveTable,
   shouldShowHeadline,
   stubArrivals,
+  stubSegment,
   waitForAnimations,
 } from "../../../../../cypress/support/routes/stats";
 
@@ -423,5 +424,21 @@ describe("<ArrivalsTab />", () => {
     cy.getBySel("stats-headline-mean-arrival").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens an arrival band or a lead time in detail", () => {
+    stubArrivals();
+    stubSegment();
+    mountTab();
+    cy.getBySel("stats-segment-option-FIRST_HOUR").click();
+    requestQuery("@getSegment").should("include", {
+      kind: "ARRIVAL",
+      value: "FIRST_HOUR",
+    });
+    cy.getBySel("stats-segment-option-FOUR_SEVEN").click();
+    requestQuery("@getSegment").should("include", {
+      kind: "LEAD_TIME",
+      value: "FOUR_SEVEN",
+    });
   });
 });

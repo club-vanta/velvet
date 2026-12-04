@@ -13,6 +13,7 @@ import {
   shouldHaveTable,
   shouldShowHeadline,
   stubDemographics,
+  stubSegment,
   waitForAnimations,
 } from "../../../../../cypress/support/routes/stats";
 
@@ -211,5 +212,32 @@ describe("<DemographicsTab />", () => {
     cy.getBySel("stats-headline-median-age").should("be.visible");
     waitForAnimations();
     cy.checkA11yAA();
+  });
+
+  it("opens a group in detail from its button or its bar", () => {
+    stubDemographics();
+    stubSegment();
+    mountTab();
+    cy.getBySel("stats-segment-option-UNKNOWN").click();
+    requestQuery("@getSegment").should("include", {
+      kind: "GENDER",
+      value: "UNKNOWN",
+    });
+    cy.getByRole("heading", { name: "En detalle: Sin dato" }).should(
+      "be.visible",
+    );
+    cy.getByRole("region", { name: "Edad" })
+      .find(".recharts-bar-rectangle")
+      .eq(5)
+      .click();
+    requestQuery("@getSegment").should("include", {
+      kind: "AGE",
+      value: "AGE_50_PLUS",
+    });
+    cy.getBySel("stats-segment-option-AGE_50_PLUS").should(
+      "have.attr",
+      "aria-pressed",
+      "true",
+    );
   });
 });

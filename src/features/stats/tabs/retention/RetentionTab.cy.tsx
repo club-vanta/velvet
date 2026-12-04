@@ -23,7 +23,8 @@ const ONE_EVENT = { meetupId: "m1" };
 
 const PERIOD_HEADINGS = [
   "Nuevas y conocidas por evento",
-  "Cada cuánto vienen",
+  "Primera vez, evento por evento",
+  "Quiénes vinieron",
   "Cohortes",
   "Dejaron de venir",
 ];
@@ -224,15 +225,29 @@ describe("<RetentionTab />", () => {
     }
     shouldHaveTable("Nuevas y conocidas por evento", [
       ["Evento", "Fecha", "Nuevas", "Conocidas"],
-      ["Alter Marzo", "10 de mar de 2026", "20", "40"],
+      ["Alter Marzo", "10 de mar de 2026", "2", "40"],
       ["Alter Abril", "10 de abr de 2026", "0", "0"],
     ]);
-    shouldHaveTable("Cada cuánto vienen", [
-      ["Veces que vinieron", "Personas"],
-      ["1 vez", "70"],
-      ["2 veces", "30"],
-      ["3-5 veces", "15"],
-      ["6+ veces", "5"],
+    shouldHaveTable("Primera vez, evento por evento", [
+      ["Evento", "Fecha", "Primera vez", "Volvieron"],
+      ["Alter Abril", "10 de abr de 2026", "–", "0"],
+      ["Alter Marzo", "10 de mar de 2026", "Dani, Eli", "1"],
+    ]);
+    shouldHaveTable("Quiénes vinieron", [
+      ["Persona", "Vino", "Última vez", "Últimamente"],
+      [
+        "Ana",
+        "7",
+        "10 de mar de 2026",
+        "Vino a alguno de los últimos 3 eventos",
+      ],
+      ["Beto", "2", "10 de feb de 2026", "No viene hace un tiempo"],
+      [
+        "Caro",
+        "1",
+        "10 de mar de 2026",
+        "Vino a alguno de los últimos 3 eventos",
+      ],
     ]);
   });
 
