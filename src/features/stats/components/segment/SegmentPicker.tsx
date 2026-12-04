@@ -12,12 +12,15 @@ export function SegmentPicker({
   selected,
   onToggle,
   controls,
+  barsToggle,
 }: {
   options: SegmentOption[];
   selected: string | null;
   onToggle: (value: string) => void;
   /** The id of the detail panel the buttons open. */
   controls: string;
+  /** Whether the chart's bars open a group too, which the hint then offers. */
+  barsToggle: boolean;
 }) {
   const { t } = useLanguage();
   if (options.length === 0) return null;
@@ -29,7 +32,7 @@ export function SegmentPicker({
       className="space-y-1.5 border-t pt-2 sm:pt-3"
     >
       <p className="text-xs text-muted-foreground">
-        {t("statsSegmentPickHint")}
+        {t(barsToggle ? "statsSegmentPickHint" : "statsSegmentPickHintGroups")}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {options.map(({ value, label }) => {

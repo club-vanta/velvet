@@ -1,8 +1,15 @@
 import { createContext, use } from "react";
 import type { StatsQuery } from "@/api/statsQuery";
 
-/** The org and filters every stats tab shows, for parts deep inside a tab. */
-export type StatsScope = { orgId: string; query: StatsQuery | null };
+/**
+ * The org and filters every stats tab shows, and the way to select one
+ * event, for parts deep inside a tab.
+ */
+export type StatsScope = {
+  orgId: string;
+  query: StatsQuery | null;
+  onShowEvent: (meetupId: string) => void;
+};
 
 export const StatsScopeContext = createContext<StatsScope | null>(null);
 

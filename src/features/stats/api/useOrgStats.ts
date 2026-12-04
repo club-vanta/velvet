@@ -2,7 +2,7 @@ import { skipToken, useQuery, type QueryKey } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { paths } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
-import type { StatsQuery } from "@/api/statsQuery";
+import { statsQueryParams, type StatsQuery } from "@/api/statsQuery";
 
 /**
  * Every org stats endpoint that takes only the period filters. The segment
@@ -43,11 +43,7 @@ export function useOrgStatsQuery<P extends OrgStatsPath>(
             const { data, error } = await api.GET(path as OrgStatsPath, {
               params: {
                 path: { org_id: orgId },
-                query: {
-                  from: query.from,
-                  to: query.to,
-                  meetup_id: query.meetupId,
-                },
+                query: statsQueryParams(query),
               },
             });
             if (error) throw new Error(t("failedLoadOrgStats"));

@@ -11,6 +11,8 @@ import { formatApiDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { eventNameLabel } from "../../lib/chartLabels";
 import { BAR_END_UP, BAR_GAP } from "../../lib/chartMarks";
+import { useStatsScope } from "../../hooks/useStatsScope";
+import { openEventBar } from "../../lib/openEvent";
 import { shareOf } from "../../lib/segmentFormat";
 import {
   formatCount,
@@ -19,16 +21,18 @@ import {
   withEventDays,
 } from "../../lib/statsFormat";
 import { ChartTextTable } from "../ChartTextTable";
+import { OpenEventHint } from "../OpenEventHint";
 import { percentFormatter } from "../percentTooltip";
 
 type SegmentMeetup = components["schemas"]["SegmentMeetupPublic"];
 
 /**
  * The group's share of who came, event by event, so a rise or a fall shows.
- * Only for a period with two events or more.
+ * Only for a period with two events or more; a bar opens its event.
  */
 export function SegmentTrend({ meetups }: { meetups: SegmentMeetup[] }) {
   const { t, lang } = useLanguage();
+  const { onShowEvent } = useStatsScope();
   const headingId = useId();
   if (meetups.length < 2) return null;
 
@@ -82,9 +86,11 @@ export function SegmentTrend({ meetups }: { meetups: SegmentMeetup[] }) {
             fill="var(--color-share)"
             radius={BAR_END_UP}
             {...BAR_GAP}
+            {...openEventBar(data, onShowEvent)}
           />
         </BarChart>
       </ChartContainer>
+      <OpenEventHint />
       <ChartTextTable
         labelledBy={headingId}
         headers={[

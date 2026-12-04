@@ -108,7 +108,12 @@ function DemographicsContent({
           comparison={compareAttended()}
         />
       </div>
-      <DrillCard title={t("statsGender")} kind="GENDER" options={genderOptions}>
+      <DrillCard
+        title={t("statsGender")}
+        kind="GENDER"
+        options={genderOptions}
+        barsToggle
+      >
         {(headingId, { selected, toggle }) => (
           <ShareChart
             groups={gender}
@@ -121,7 +126,12 @@ function DemographicsContent({
         )}
       </DrillCard>
       <StatsNote>{t("statsNoteGender")}</StatsNote>
-      <DrillCard title={t("statsAge")} kind="AGE" options={ageOptions}>
+      <DrillCard
+        title={t("statsAge")}
+        kind="AGE"
+        options={ageOptions}
+        barsToggle
+      >
         {(headingId, { selected, toggle }) => (
           <ShareChart
             groups={age}
@@ -143,12 +153,13 @@ export function DemographicsTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useDemographicsStats(orgId, query);
   const single = !!query?.meetupId;
 
   return (
-    <StatsScopeContext value={{ orgId, query }}>
+    <StatsScopeContext value={{ orgId, query, onShowEvent }}>
       <StatsTabGate
         statsQ={statsQ}
         single={single}

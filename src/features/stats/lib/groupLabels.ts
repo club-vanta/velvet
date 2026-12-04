@@ -1,7 +1,6 @@
 import type { components } from "@/api/types";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import { MAZMO_GENDER_LABEL, mazmoLabel } from "@/domain/guest";
-import { UNKNOWN_GENDER, type Segment } from "./segment";
 
 type AgeBucket = components["schemas"]["StatsAgeBucket"];
 type LeadTimeBucket = components["schemas"]["StatsLeadTimeBucket"];
@@ -50,7 +49,7 @@ const HISTORY_LABELS: Record<VisitHistory, TranslationKey> = {
 /** The display names of the groups the stats split people into. */
 export function useGroupLabels() {
   const { t } = useLanguage();
-  const labels = {
+  return {
     /** A Mazmo gender code; null is unknown, and an unknown code shows raw. */
     gender: (key: string | null) =>
       key === null ? t("statsUnknown") : mazmoLabel(MAZMO_GENDER_LABEL, key, t),
@@ -59,23 +58,5 @@ export function useGroupLabels() {
     history: (key: VisitHistory) => t(HISTORY_LABELS[key]),
     visits: (key: FrequencyBucket) => t(VISITS_LABELS[key]),
     arrival: (key: ArrivalBand) => t(ARRIVAL_LABELS[key]),
-  };
-  return {
-    ...labels,
-    /** The name of a group opened in detail, from its kind and value. */
-    segment: ({ kind, value }: Segment): string => {
-      switch (kind) {
-        case "GENDER":
-          return labels.gender(value === UNKNOWN_GENDER ? null : value);
-        case "AGE":
-          return labels.age(value as AgeBucket);
-        case "VISITS":
-          return labels.visits(value as FrequencyBucket);
-        case "LEAD_TIME":
-          return labels.leadTime(value as LeadTimeBucket);
-        case "ARRIVAL":
-          return labels.arrival(value as ArrivalBand);
-      }
-    },
   };
 }

@@ -87,6 +87,8 @@ export function FirstTimersByEvent({
                   {meetup.first_timers.map((person, i) => (
                     <Face
                       key={person.guest_id}
+                      // The period's faces show the same people on this tab.
+                      data-cy={`stats-first-timer-face-${person.guest_id}`}
                       person={person}
                       band="first"
                       faded={!person.came_back}

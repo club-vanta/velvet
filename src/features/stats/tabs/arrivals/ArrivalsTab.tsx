@@ -150,6 +150,7 @@ function ArrivalsContent({
       <DrillCard
         title={t("statsArrivalCurve")}
         kind="ARRIVAL"
+        barsToggle={curveView === "offset"}
         options={
           summary.arrivals === 0
             ? []
@@ -188,6 +189,7 @@ function ArrivalsContent({
       <DrillCard
         title={t("statsLeadTime")}
         kind="LEAD_TIME"
+        barsToggle
         options={
           noSignups
             ? []
@@ -224,12 +226,13 @@ export function ArrivalsTab({
   query,
   period,
   onShowAll,
+  onShowEvent,
 }: StatsTabProps) {
   const statsQ = useArrivalsStats(orgId, query);
   const single = !!query?.meetupId;
 
   return (
-    <StatsScopeContext value={{ orgId, query }}>
+    <StatsScopeContext value={{ orgId, query, onShowEvent }}>
       <StatsTabGate
         statsQ={statsQ}
         single={single}

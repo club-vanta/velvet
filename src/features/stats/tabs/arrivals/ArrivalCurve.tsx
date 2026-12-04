@@ -8,7 +8,7 @@ import {
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
-import { BAR_END_UP, BAR_GAP } from "../../lib/chartMarks";
+import { BAR_END_UP, BAR_GAP, DIMMED_OPACITY } from "../../lib/chartMarks";
 import { arrivalBand, type ArrivalBand } from "../../lib/segment";
 import { formatCount, formatOffset } from "../../lib/statsFormat";
 import type { CurveView } from "./curveView";
@@ -88,7 +88,7 @@ export function ArrivalCurve({
                   selectedBand &&
                   view === "offset" &&
                   bandOf(i) !== selectedBand
-                    ? 0.35
+                    ? DIMMED_OPACITY
                     : 1
                 }
               />

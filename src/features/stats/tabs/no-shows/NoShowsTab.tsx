@@ -198,7 +198,7 @@ export function NoShowsTab({
   const single = !!query?.meetupId;
 
   return (
-    <StatsScopeContext value={{ orgId, query }}>
+    <StatsScopeContext value={{ orgId, query, onShowEvent }}>
       <StatsTabGate
         statsQ={statsQ}
         single={single}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DrillCard } from "./DrillCard";
 import { StatsScopeContext } from "../../hooks/useStatsScope";
 import type { StatsQuery } from "@/api/statsQuery";
@@ -24,7 +25,9 @@ function mountCard({
   query = LAST_3_MONTHS,
 }: { kind?: SegmentKind; query?: StatsQuery } = {}) {
   cy.mount(
-    <StatsScopeContext value={{ orgId: ORG_ID, query }}>
+    <StatsScopeContext
+      value={{ orgId: ORG_ID, query, onShowEvent: cy.spy().as("onShowEvent") }}
+    >
       <DrillCard title="Edad" kind={kind} options={AGE_OPTIONS}>
         {(_, { selected }) => <p data-cy="chart">{selected ?? "none"}</p>}
       </DrillCard>
@@ -69,6 +72,45 @@ describe("<DrillCard />", () => {
     cy.getByRole("button", { name: "Cerrar el detalle" }).click();
     cy.getBySel("stats-segment-panel").should("not.exist");
     cy.getBySel("chart").should("have.text", "none");
+  });
+
+  it("keeps a group closed after new filters drop it and bring it back", () => {
+    function Filters() {
+      const [shown, setShown] = useState(true);
+      return (
+        <StatsScopeContext
+          value={{ orgId: ORG_ID, query: LAST_3_MONTHS, onShowEvent: () => {} }}
+        >
+          <button data-cy="toggle-group" onClick={() => setShown(!shown)}>
+            toggle
+          </button>
+          <DrillCard
+            title="Edad"
+            kind="AGE"
+            options={shown ? AGE_OPTIONS : AGE_OPTIONS.slice(0, 1)}
+          >
+            {(_, { selected }) => <p data-cy="chart">{selected ?? "none"}</p>}
+          </DrillCard>
+        </StatsScopeContext>
+      );
+    }
+    stubSegment();
+    cy.mount(<Filters />, { lang: "es" });
+    openGroup();
+    cy.getBySel("stats-segment-panel").should("be.visible");
+    cy.getBySel("toggle-group").click();
+    cy.getBySel("stats-segment-panel").should("not.exist");
+    cy.getBySel("toggle-group").click();
+    cy.getBySel("stats-segment-option-AGE_50_PLUS").should("be.visible");
+    cy.getBySel("stats-segment-panel").should("not.exist");
+    cy.getBySel("chart").should("have.text", "none");
+  });
+
+  it("offers the bars in its hint only when they open a group", () => {
+    mountCard();
+    cy.getBySel("stats-segment-picker")
+      .find("p")
+      .should("have.text", "Tocá un grupo para ver todo sobre él.");
   });
 
   it("compares the group's numbers with everyone's", () => {
@@ -178,5 +220,16 @@ describe("<DrillCard />", () => {
     stubSegment();
     cy.getBySel("stats-retry").click();
     cy.getBySel("stats-segment-people").should("be.visible");
+  });
+
+  it("opens an event from the group's bar at that event", () => {
+    stubSegment();
+    mountCard();
+    openGroup();
+    cy.getBySel("stats-segment-trend")
+      .find(".recharts-bar-rectangle")
+      .last()
+      .click();
+    cy.get("@onShowEvent").should("have.been.calledOnceWith", "m-april");
   });
 });

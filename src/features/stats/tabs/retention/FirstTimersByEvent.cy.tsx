@@ -41,8 +41,12 @@ describe("<FirstTimersByEvent />", () => {
 
   it("keeps who came back vivid and fades who has not, with a card for each", () => {
     mountRows();
-    cy.getBySel("stats-face-g-dani").should("have.attr", "data-faded", "false");
-    cy.getBySel("stats-face-g-eli")
+    cy.getBySel("stats-first-timer-face-g-dani").should(
+      "have.attr",
+      "data-faded",
+      "false",
+    );
+    cy.getBySel("stats-first-timer-face-g-eli")
       .should("have.attr", "data-faded", "true")
       .trigger("pointerover", mouse);
     cy.getBySel("stats-face-card-name").should("have.text", "Eli");

@@ -7,6 +7,7 @@ export const en = {
   // Picker and panel
   statsSegmentPick: "See a group in detail",
   statsSegmentPickHint: "Tap a bar or a group to see everything about it.",
+  statsSegmentPickHintGroups: "Tap a group to see everything about it.",
   statsSegmentTitle: "In detail: {0}",
   statsSegmentClose: "Close the detail",
   statsSegmentEveryone: "Everyone: {0}",
@@ -38,8 +39,6 @@ export const en = {
   statsSegmentByVisits: "How often they come",
   statsSegmentByLead: "How early they sign up",
   statsSegmentByArrival: "When they arrive",
-  statsSegmentThisGroup: "This group",
-  statsSegmentAll: "Everyone",
   statsSegmentShareRow: "This group {0} · everyone {1}",
   // Arrival bands
   statsArrivalEarly: "Before the start",
@@ -54,7 +53,6 @@ export const en = {
   statsSegmentCameMissed: "Came {0} · missed {1}",
   statsSegmentPersonHeader: "Person",
   statsSegmentCameHeader: "Came",
-  statsSegmentMissedHeader: "Missed",
   statsSegmentLastHeader: "Last time",
   // Period crowd (Fidelidad, all events)
   statsPeriodCrowd: "Who came",
@@ -81,6 +79,7 @@ export const es: Record<keyof typeof en, string> = {
   // Picker and panel
   statsSegmentPick: "Ver un grupo en detalle",
   statsSegmentPickHint: "Tocá una barra o un grupo para ver todo sobre él.",
+  statsSegmentPickHintGroups: "Tocá un grupo para ver todo sobre él.",
   statsSegmentTitle: "En detalle: {0}",
   statsSegmentClose: "Cerrar el detalle",
   statsSegmentEveryone: "Todos: {0}",
@@ -112,8 +111,6 @@ export const es: Record<keyof typeof en, string> = {
   statsSegmentByVisits: "Cada cuánto vienen",
   statsSegmentByLead: "Con cuánta anticipación se anotan",
   statsSegmentByArrival: "A qué hora llegan",
-  statsSegmentThisGroup: "Este grupo",
-  statsSegmentAll: "Todos",
   statsSegmentShareRow: "Este grupo {0} · todos {1}",
   // Arrival bands
   statsArrivalEarly: "Antes del inicio",
@@ -128,7 +125,6 @@ export const es: Record<keyof typeof en, string> = {
   statsSegmentCameMissed: "Vino {0} · faltó {1}",
   statsSegmentPersonHeader: "Persona",
   statsSegmentCameHeader: "Vino",
-  statsSegmentMissedHeader: "Faltó",
   statsSegmentLastHeader: "Última vez",
   // Period crowd (Fidelidad, all events)
   statsPeriodCrowd: "Quiénes vinieron",
