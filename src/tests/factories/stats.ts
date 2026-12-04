@@ -516,6 +516,7 @@ export function makeNewReturningRow(
     date: "2026-03-10T22:00:00Z",
     new: 20,
     returning: 40,
+    first_timers: [],
     ...overrides,
   };
 }
@@ -542,6 +543,7 @@ export function makeLapsedRegular(
   return {
     guest_id: "guest-1",
     displayname: "Ana",
+    avatar_url: null,
     attended_before: 7,
     last_attended: "2026-01-09T22:00:00Z",
     ...overrides,
@@ -667,6 +669,7 @@ export function makeRetentionStats(
     comparison_kind: null,
     comparison: null,
     night: null,
+    crowd: [],
     ...overrides,
   };
 }
@@ -690,6 +693,7 @@ export function makeEventRetentionStats(
     lapsed: [],
     lapsed_total: null,
     night: makeRetentionNight(),
+    crowd: [],
     ...overrides,
   });
 }

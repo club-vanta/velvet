@@ -1,4 +1,5 @@
 import type { components } from "@/api/types";
+import { GuestAvatar } from "@/components/GuestAvatar";
 import { formatApiDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { StatsLink } from "../../components/StatsLink";
@@ -7,7 +8,7 @@ import { formatCount } from "../../lib/statsFormat";
 
 type Retention = components["schemas"]["RetentionStatsPublic"];
 
-/** Regulars who did not come in the period, each linked to their guest page. */
+/** Regulars who did not come in the period, each with their face and linked to their guest page. */
 export function LapsedList({
   lapsed,
   total,
@@ -25,11 +26,18 @@ export function LapsedList({
           <li
             key={guest.guest_id}
             data-cy={`stats-lapsed-${guest.guest_id}`}
-            className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5"
+            className="flex flex-wrap items-center justify-between gap-x-3 py-1.5"
           >
-            <StatsLink to={`/guests/${guest.guest_id}`}>
-              {guest.displayname}
-            </StatsLink>
+            <span className="flex min-w-0 items-center gap-2.5">
+              <GuestAvatar
+                name={guest.displayname}
+                src={guest.avatar_url}
+                size="sm"
+              />
+              <StatsLink to={`/guests/${guest.guest_id}`}>
+                {guest.displayname}
+              </StatsLink>
+            </span>
             <span className="text-muted-foreground tabular-nums">
               <span data-cy="stats-lapsed-times">
                 {t("statsLapsedCame").replace(

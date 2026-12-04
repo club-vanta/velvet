@@ -10,6 +10,7 @@ import * as navigation from "./messages/navigation";
 import * as organizations from "./messages/organizations";
 import * as staff from "./messages/staff";
 import * as stats from "./messages/stats";
+import * as statsSegment from "./messages/statsSegment";
 
 export type Lang = "en" | "es";
 
@@ -30,6 +31,7 @@ export const messageModules = {
   staff,
   organizations,
   stats,
+  statsSegment,
   events,
 };
 
@@ -46,6 +48,7 @@ export const translations = {
     ...staff.en,
     ...organizations.en,
     ...stats.en,
+    ...statsSegment.en,
     ...events.en,
   },
   es: {
@@ -60,6 +63,7 @@ export const translations = {
     ...staff.es,
     ...organizations.es,
     ...stats.es,
+    ...statsSegment.es,
     ...events.es,
   },
 } satisfies Record<Lang, Record<string, string>>;

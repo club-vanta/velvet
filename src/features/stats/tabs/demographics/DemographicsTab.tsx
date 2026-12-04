@@ -2,12 +2,14 @@ import type { components } from "@/api/types";
 import { StatsNote } from "@/components/StatsNote";
 import { useLanguage } from "@/lib/i18n";
 import { useDemographicsStats } from "../../api/useDemographicsStats";
-import { ChartCard } from "../../components/ChartCard";
+import { DrillCard } from "../../components/segment/DrillCard";
 import { HeadlineStat } from "../../components/HeadlineStat";
 import { StatsEmptyState } from "../../components/StatsEmptyState";
 import { StatsTabGate } from "../../components/StatsTabGate";
 import { useComparisonLine } from "../../hooks/useComparisonLine";
 import { useGroupLabels } from "../../lib/groupLabels";
+import { genderValue } from "../../lib/segment";
+import { StatsScopeContext } from "../../hooks/useStatsScope";
 import { headlineGrid } from "../../lib/headlineGrid";
 import {
   formatAge,
@@ -41,6 +43,15 @@ function DemographicsContent({
   if (summary.attended === 0) {
     return <StatsEmptyState />;
   }
+
+  const genderOptions = gender.map((g) => ({
+    value: genderValue(g.key),
+    label: labels.gender(g.key),
+  }));
+  const ageOptions = age.map((g) => ({
+    value: g.key,
+    label: labels.age(g.key),
+  }));
 
   /** One event: the period average; aggregate: the change vs. the previous period. */
   function compareAge(): string | undefined {
@@ -97,27 +108,31 @@ function DemographicsContent({
           comparison={compareAttended()}
         />
       </div>
-      <ChartCard title={t("statsGender")}>
-        {(headingId) => (
+      <DrillCard title={t("statsGender")} kind="GENDER" options={genderOptions}>
+        {(headingId, { selected, toggle }) => (
           <ShareChart
             groups={gender}
             label={labels.gender}
             bars="horizontal"
             labelledBy={headingId}
+            selected={genderOptions.findIndex((o) => o.value === selected)}
+            onSelect={(i) => toggle(genderOptions[i].value)}
           />
         )}
-      </ChartCard>
+      </DrillCard>
       <StatsNote>{t("statsNoteGender")}</StatsNote>
-      <ChartCard title={t("statsAge")}>
-        {(headingId) => (
+      <DrillCard title={t("statsAge")} kind="AGE" options={ageOptions}>
+        {(headingId, { selected, toggle }) => (
           <ShareChart
             groups={age}
             label={labels.age}
             bars="vertical"
             labelledBy={headingId}
+            selected={ageOptions.findIndex((o) => o.value === selected)}
+            onSelect={(i) => toggle(ageOptions[i].value)}
           />
         )}
-      </ChartCard>
+      </DrillCard>
       <StatsNote>{t("statsNoteAge")}</StatsNote>
     </div>
   );
@@ -133,14 +148,16 @@ export function DemographicsTab({
   const single = !!query?.meetupId;
 
   return (
-    <StatsTabGate
-      statsQ={statsQ}
-      single={single}
-      cards={HEADLINE_CARDS}
-      tab="demographics"
-      onShowAll={onShowAll}
-    >
-      {(data) => <DemographicsContent data={data} period={period} />}
-    </StatsTabGate>
+    <StatsScopeContext value={{ orgId, query }}>
+      <StatsTabGate
+        statsQ={statsQ}
+        single={single}
+        cards={HEADLINE_CARDS}
+        tab="demographics"
+        onShowAll={onShowAll}
+      >
+        {(data) => <DemographicsContent data={data} period={period} />}
+      </StatsTabGate>
+    </StatsScopeContext>
   );
 }

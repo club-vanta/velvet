@@ -1,39 +1,17 @@
 import type { components } from "@/api/types";
-import type { CSSProperties } from "react";
 import type { TranslationKey } from "@/lib/i18n";
 import { formatCount } from "../../lib/statsFormat";
+import { VISIT_BANDS, visitBand, type VisitBand } from "../../lib/visitBands";
 
 type NightGuest = components["schemas"]["NightGuestPublic"];
 
-/**
- * Which visit a night was for a person, in the same steps as the frequency
- * chart of the period view (1, 2, 3 to 5, 6 or more).
- */
-export const VISIT_BANDS = ["first", "second", "few", "regular"] as const;
-
-export type VisitBand = (typeof VISIT_BANDS)[number];
-
-export function visitBand(visit: number): VisitBand {
-  if (visit === 1) return "first";
-  if (visit === 2) return "second";
-  return visit <= 5 ? "few" : "regular";
-}
-
-// First-timers in the "new" colour of the period view, then one blue that
-// deepens with the visits, so the eye reads newcomers against regulars.
-const BAND_COLORS: Record<VisitBand, string> = {
-  first: "var(--chart-1)",
-  second: "color-mix(in oklab, var(--chart-2) 50%, var(--card))",
-  few: "color-mix(in oklab, var(--chart-2) 75%, var(--card))",
-  regular: "var(--chart-2)",
+/** The name of each visit band: "Primera vez", "3 a 5 visitas". */
+export const BAND_LABELS: Record<VisitBand, TranslationKey> = {
+  first: "statsBandFirst",
+  second: "statsBandSecond",
+  few: "statsBandFew",
+  regular: "statsBandRegular",
 };
-
-/** The band colour for Tailwind's arbitrary-value classes, set at runtime. */
-export const bandStyle = (band: VisitBand): CSSProperties =>
-  ({ "--band": BAND_COLORS[band] }) as CSSProperties;
-
-/** Who came back looks vivid; who has not, faded. The ring keeps its colour. */
-export const FADED = "opacity-50 grayscale";
 
 /** "Primera vez" for a first visit, else "Visita 4". */
 export function visitLabel(

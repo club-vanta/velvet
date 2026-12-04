@@ -1,6 +1,8 @@
 import type { components } from "@/api/types";
 import { StatsNote } from "@/components/StatsNote";
 import { useLanguage } from "@/lib/i18n";
+import { StatsScopeContext } from "../../hooks/useStatsScope";
+import { genderValue } from "../../lib/segment";
 import { useNoShowStats } from "../../api/useNoShowStats";
 import { ChartCard } from "../../components/ChartCard";
 import { ChartEmptyNote } from "../../components/ChartEmptyNote";
@@ -125,11 +127,16 @@ function NoShowsContent({
           title={t("statsNoShowByGender")}
           rows={rateRows(data.gender, labels.gender)}
           view={view}
+          segments={{
+            kind: "GENDER",
+            values: data.gender.map((g) => genderValue(g.key)),
+          }}
         />
         <RateCard
           title={t("statsNoShowByAge")}
           rows={rateRows(data.age, labels.age)}
           view={view}
+          segments={{ kind: "AGE", values: data.age.map((g) => g.key) }}
         />
         <RateCard
           title={t("statsNoShowByHistory")}
@@ -148,6 +155,10 @@ function NoShowsContent({
             labels.leadTime,
           )}
           view={view}
+          segments={{
+            kind: "LEAD_TIME",
+            values: data.lead_time.map((r) => r.bucket),
+          }}
         />
       </div>
       <StatsNote>{t("statsNoteNoShowHistory")}</StatsNote>
@@ -174,14 +185,18 @@ export function NoShowsTab({ orgId, query, period, onShowAll }: StatsTabProps) {
   const single = !!query?.meetupId;
 
   return (
-    <StatsTabGate
-      statsQ={statsQ}
-      single={single}
-      cards={HEADLINE_CARDS}
-      tab="no-shows"
-      onShowAll={onShowAll}
-    >
-      {(data) => <NoShowsContent data={data} single={single} period={period} />}
-    </StatsTabGate>
+    <StatsScopeContext value={{ orgId, query }}>
+      <StatsTabGate
+        statsQ={statsQ}
+        single={single}
+        cards={HEADLINE_CARDS}
+        tab="no-shows"
+        onShowAll={onShowAll}
+      >
+        {(data) => (
+          <NoShowsContent data={data} single={single} period={period} />
+        )}
+      </StatsTabGate>
+    </StatsScopeContext>
   );
 }

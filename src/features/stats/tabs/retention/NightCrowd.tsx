@@ -1,66 +1,23 @@
 import type { components } from "@/api/types";
-import { useLanguage, type TranslationKey } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import { ChartTextTable } from "../../components/ChartTextTable";
-import { Face } from "./Face";
+import { Face } from "../../components/faces/Face";
+import { useFaceCard } from "../../components/faces/useFaceCard";
+import { bandStyle, visitBand } from "../../lib/visitBands";
+import { CompositionBar, CrowdLegend } from "./CrowdParts";
 import {
-  bandStyle,
-  FADED,
+  BAND_LABELS,
   formatGap,
   groupByVisits,
   visitLabel,
-  type VisitBand,
 } from "./nightCrowd";
-import { useFaceCard } from "./useFaceCard";
+import { NightFaceDetails } from "./NightFaceDetails";
 import { formatCount, NO_VALUE } from "../../lib/statsFormat";
 
 type NightGuest = components["schemas"]["NightGuestPublic"];
 
-const BAND_LABELS: Record<VisitBand, TranslationKey> = {
-  first: "statsBandFirst",
-  second: "statsBandSecond",
-  few: "statsBandFew",
-  regular: "statsBandRegular",
-};
-
 /** The faces ripple in one after another, but the last starts within this. */
 const MAX_DELAY_MS = 700;
-
-/** The share of each band as one bar across the card, growing in from the left. */
-function CompositionBar({
-  groups,
-}: {
-  groups: ReturnType<typeof groupByVisits>;
-}) {
-  return (
-    <div className="flex h-2.5 w-full origin-left animate-bar-grow gap-0.5 overflow-hidden rounded-full motion-reduce:animate-none">
-      {groups
-        .filter((g) => g.guests.length > 0)
-        .map(({ band, guests }) => (
-          <div
-            key={band}
-            data-cy={`stats-crowd-share-${band}`}
-            className="h-full bg-(--band)"
-            style={{ ...bandStyle(band), flexGrow: guests.length }}
-          />
-        ))}
-    </div>
-  );
-}
-
-/** A sample face for the legend: a ring, vivid or faded. */
-function LegendFace({ faded }: { faded: boolean }) {
-  return (
-    <span
-      className="rounded-full ring-2 ring-(--band)"
-      style={bandStyle("regular")}
-    >
-      <span
-        className={cn("block size-3 rounded-full bg-(--band)", faded && FADED)}
-      />
-    </span>
-  );
-}
 
 /**
  * Everyone who came that night as a face, in rows by how many times they had
@@ -76,7 +33,9 @@ export function NightCrowd({
   labelledBy: string;
 }) {
   const { t, lang } = useLanguage();
-  const { show, card, containerProps } = useFaceCard({ showBack: true });
+  const { show, card, containerProps } = useFaceCard((guest: NightGuest) => (
+    <NightFaceDetails guest={guest} showBack />
+  ));
   const groups = groupByVisits(guests);
   const step = Math.min(18, MAX_DELAY_MS / Math.max(1, guests.length));
   // Where each row starts in the ripple, so it runs top to bottom.
@@ -86,19 +45,15 @@ export function NightCrowd({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <p>{t("statsNightCrowdHint")}</p>
-        <p className="flex items-center gap-1.5">
-          <LegendFace faded={false} />
-          {t("statsCameBackLater")}
-        </p>
-        <p className="flex items-center gap-1.5">
-          <LegendFace faded />
-          {t("statsNotBackYet")}
-        </p>
-      </div>
+      <CrowdLegend
+        hint={t("statsNightCrowdHint")}
+        vivid={t("statsCameBackLater")}
+        faded={t("statsNotBackYet")}
+      />
       <div aria-hidden className="space-y-4">
-        <CompositionBar groups={groups} />
+        <CompositionBar
+          bands={groups.map((g) => ({ band: g.band, count: g.guests.length }))}
+        />
         <div
           data-cy="stats-crowd"
           className="relative space-y-3"
@@ -128,7 +83,8 @@ export function NightCrowd({
                   {members.map((guest, i) => (
                     <Face
                       key={guest.guest_id}
-                      guest={guest}
+                      person={guest}
+                      band={visitBand(guest.visit)}
                       faded={!guest.came_back}
                       delayMs={(firstIndex[row] + i) * step}
                       onShow={show}

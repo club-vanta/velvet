@@ -78,6 +78,13 @@ export const statsOperationsKey = (orgId: string, filters: StatsQuery | null) =>
 export const statsWeatherKey = (orgId: string, filters: StatsQuery | null) =>
   [...statsOrgKey(orgId), "weather", filters] as const;
 
+// One group of people (a StatsSegmentKind and its value) in the filters.
+export const statsSegmentKey = (
+  orgId: string,
+  filters: StatsQuery | null,
+  segment: { kind: string; value: string },
+) => [...statsOrgKey(orgId), "segment", filters, segment] as const;
+
 // Address search results; the query is the trimmed text typed so far.
 export const geocodeKey = (orgId: string, q: string) =>
   ["geocode", orgId, q] as const;

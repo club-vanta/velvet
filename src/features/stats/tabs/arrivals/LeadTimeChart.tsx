@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
@@ -8,12 +8,24 @@ import {
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { useGroupLabels } from "../../lib/groupLabels";
-import { BAR_END_RIGHT } from "../../lib/chartMarks";
+import { BAR_END_RIGHT, dimmed } from "../../lib/chartMarks";
 
 type LeadRow = components["schemas"]["LeadTimeRowPublic"];
 
-/** How many signed up in each lead-time bucket, as horizontal bars. */
-export function LeadTimeChart({ rows }: { rows: LeadRow[] }) {
+/**
+ * How many signed up in each lead-time bucket, as horizontal bars. With
+ * `onSelect`, a bar opens its bucket in detail and the others dim while
+ * `selected` (an index) is open.
+ */
+export function LeadTimeChart({
+  rows,
+  selected,
+  onSelect,
+}: {
+  rows: LeadRow[];
+  selected?: number;
+  onSelect?: (index: number) => void;
+}) {
   const { t } = useLanguage();
   const labels = useGroupLabels();
   const config: ChartConfig = {
@@ -47,7 +59,13 @@ export function LeadTimeChart({ rows }: { rows: LeadRow[] }) {
           dataKey="signed_up"
           fill="var(--color-signed_up)"
           radius={BAR_END_RIGHT}
-        />
+          className={onSelect && "cursor-pointer"}
+          onClick={onSelect && ((_, index) => onSelect(index))}
+        >
+          {data.map((d, i) => (
+            <Cell key={d.label} fillOpacity={dimmed(selected, i)} />
+          ))}
+        </Bar>
       </BarChart>
     </ChartContainer>
   );
