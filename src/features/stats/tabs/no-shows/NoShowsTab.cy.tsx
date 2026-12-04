@@ -468,7 +468,7 @@ describe("<NoShowsTab />", () => {
     stubNoShows();
     stubSegment();
     mountTab();
-    cy.getBySel("stats-segment-option-SAME_DAY").click();
+    cy.getBySel("stats-segment-option-LEAD_TIME-SAME_DAY").click();
     requestQuery("@getSegment").should("include", {
       kind: "LEAD_TIME",
       value: "SAME_DAY",

@@ -431,12 +431,12 @@ describe("<ArrivalsTab />", () => {
     stubArrivals();
     stubSegment();
     mountTab();
-    cy.getBySel("stats-segment-option-FIRST_HOUR").click();
+    cy.getBySel("stats-segment-option-ARRIVAL-FIRST_HOUR").click();
     requestQuery("@getSegment").should("include", {
       kind: "ARRIVAL",
       value: "FIRST_HOUR",
     });
-    cy.getBySel("stats-segment-option-FOUR_SEVEN").click();
+    cy.getBySel("stats-segment-option-LEAD_TIME-FOUR_SEVEN").click();
     requestQuery("@getSegment").should("include", {
       kind: "LEAD_TIME",
       value: "FOUR_SEVEN",

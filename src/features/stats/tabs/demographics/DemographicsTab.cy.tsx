@@ -219,7 +219,7 @@ describe("<DemographicsTab />", () => {
     stubDemographics();
     stubSegment();
     mountTab();
-    cy.getBySel("stats-segment-option-UNKNOWN").click();
+    cy.getBySel("stats-segment-option-GENDER-UNKNOWN").click();
     requestQuery("@getSegment").should("include", {
       kind: "GENDER",
       value: "UNKNOWN",
@@ -235,7 +235,7 @@ describe("<DemographicsTab />", () => {
       kind: "AGE",
       value: "AGE_50_PLUS",
     });
-    cy.getBySel("stats-segment-option-AGE_50_PLUS").should(
+    cy.getBySel("stats-segment-option-AGE-AGE_50_PLUS").should(
       "have.attr",
       "aria-pressed",
       "true",

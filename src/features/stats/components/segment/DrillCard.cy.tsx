@@ -36,8 +36,8 @@ function mountCard({
   );
 }
 
-function openGroup(value = "AGE_50_PLUS") {
-  cy.getBySel(`stats-segment-option-${value}`).click();
+function openGroup(value = "AGE_50_PLUS", kind: SegmentKind = "AGE") {
+  cy.getBySel(`stats-segment-option-${kind}-${value}`).click();
 }
 
 describe("<DrillCard />", () => {
@@ -53,7 +53,7 @@ describe("<DrillCard />", () => {
       to: LAST_3_MONTHS.to,
     });
     cy.getByRole("heading", { name: "En detalle: 50+" }).should("be.visible");
-    cy.getBySel("stats-segment-option-AGE_50_PLUS").should(
+    cy.getBySel("stats-segment-option-AGE-AGE_50_PLUS").should(
       "have.attr",
       "aria-pressed",
       "true",
@@ -101,7 +101,7 @@ describe("<DrillCard />", () => {
     cy.getBySel("toggle-group").click();
     cy.getBySel("stats-segment-panel").should("not.exist");
     cy.getBySel("toggle-group").click();
-    cy.getBySel("stats-segment-option-AGE_50_PLUS").should("be.visible");
+    cy.getBySel("stats-segment-option-AGE-AGE_50_PLUS").should("be.visible");
     cy.getBySel("stats-segment-panel").should("not.exist");
     cy.getBySel("chart").should("have.text", "none");
   });
@@ -185,7 +185,7 @@ describe("<DrillCard />", () => {
   it("explains how a group picked by a sign-up or an arrival counts", () => {
     stubSegment(makeSegmentStats({ kind: "LEAD_TIME", value: "SAME_DAY" }));
     mountCard({ kind: "LEAD_TIME" });
-    openGroup();
+    openGroup("AGE_50_PLUS", "LEAD_TIME");
     cy.getBySel("stats-segment-panel")
       .findBySel("stats-note")
       .should(

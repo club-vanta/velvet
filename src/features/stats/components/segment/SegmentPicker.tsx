@@ -1,4 +1,5 @@
 import { useLanguage } from "@/lib/i18n";
+import type { SegmentKind } from "../../lib/segment";
 import { cn } from "@/lib/utils";
 
 export type SegmentOption = { value: string; label: string };
@@ -12,6 +13,7 @@ export function SegmentPicker({
   selected,
   onToggle,
   controls,
+  kind,
   barsToggle,
 }: {
   options: SegmentOption[];
@@ -19,6 +21,8 @@ export function SegmentPicker({
   onToggle: (value: string) => void;
   /** The id of the detail panel the buttons open. */
   controls: string;
+  /** What the groups share; it names each button for tests. */
+  kind: SegmentKind;
   /** Whether the chart's bars open a group too, which the hint then offers. */
   barsToggle: boolean;
 }) {
@@ -43,7 +47,7 @@ export function SegmentPicker({
               type="button"
               aria-pressed={pressed}
               aria-controls={pressed ? controls : undefined}
-              data-cy={`stats-segment-option-${value}`}
+              data-cy={`stats-segment-option-${kind}-${value}`}
               onClick={() => onToggle(value)}
               className={cn(
                 "min-h-8 rounded-full px-3 text-xs font-medium ring-1 ring-foreground/15 transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50",

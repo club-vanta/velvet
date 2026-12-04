@@ -46,6 +46,7 @@ export function DrillCard({
               selected={open?.value ?? null}
               onToggle={selection.toggle}
               controls={panelId}
+              kind={kind}
               barsToggle={barsToggle}
             />
           </>

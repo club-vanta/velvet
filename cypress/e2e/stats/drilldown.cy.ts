@@ -12,7 +12,7 @@ describe("Stats drill-down", () => {
     stubDemographics();
     stubSegment();
     visitStats("/stats?tab=demographics");
-    cy.getBySel("stats-segment-option-AGE_50_PLUS").click();
+    cy.getBySel("stats-segment-option-AGE-AGE_50_PLUS").click();
     requestQuery("@getSegment").should("deep.equal", {
       kind: "AGE",
       value: "AGE_50_PLUS",

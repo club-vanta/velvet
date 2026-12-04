@@ -421,26 +421,24 @@ describe("<RetentionTab />", () => {
       shouldShowHeadline("came-back", { subline: null });
     });
 
-    it("draws one face per person by visits, marking who came back", () => {
+    it("draws one face per person by visits, fading who has not come back", () => {
       mountTab({ query: ONE_EVENT });
       const band = (name: string, count: string, faces: [string, string][]) =>
         cy.getBySel(`stats-crowd-band-${name}`).within(() => {
           cy.getBySel("stats-crowd-count").should("have.text", count);
           cy.getBySelLike("stats-face-").should(($faces) => {
             expect(
-              $faces
-                .toArray()
-                .map((f) => [f.dataset.guest, f.dataset.cameBack]),
+              $faces.toArray().map((f) => [f.dataset.guest, f.dataset.faded]),
             ).to.deep.equal(faces);
           });
         });
       band("first", "2", [
-        ["g-dani", "true"],
-        ["g-eli", "false"],
+        ["g-dani", "false"],
+        ["g-eli", "true"],
       ]);
-      band("second", "1", [["g-caro", "false"]]);
-      band("few", "1", [["g-beto", "false"]]);
-      band("regular", "1", [["g-ana", "true"]]);
+      band("second", "1", [["g-caro", "true"]]);
+      band("few", "1", [["g-beto", "true"]]);
+      band("regular", "1", [["g-ana", "false"]]);
       shouldHaveTable("El público de esa noche", [
         ["Persona", "Visita", "Desde su visita anterior", "¿Volvió?"],
         ["Dani", "Primera vez", "–", "Volvió después"],
