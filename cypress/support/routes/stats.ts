@@ -197,13 +197,17 @@ export function stubWeather(
  * name history, the org's meetups of the guest and the org's ban list.
  */
 export function stubGuestPage(guestId: string, displayname: string): void {
-  cy.stubApi("GET", "/guests/{guest_id}", {
+  cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
     params: { guest_id: guestId },
     body: makeGuest({ id: guestId, displayname }),
   }).as("getGuest");
-  cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-    body: { total: 0, history: [] },
-  });
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+    {
+      body: { total: 0, history: [] },
+    },
+  );
   cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}/meetups", {
     body: {
       total: 0,

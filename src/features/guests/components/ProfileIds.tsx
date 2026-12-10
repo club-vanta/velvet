@@ -1,17 +1,15 @@
-import { formatFullDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { ExternalProfileLink } from "./ExternalProfileLink";
 
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "mazmo_user_id" | "instagram_username" | "mazmo_profile"
+  "mazmo_user_id" | "instagram_username"
 >;
 
-/** The card's footer: Mazmo ID, Instagram, and when Mazmo data was synced. */
+/** The card's footer: Mazmo ID and Instagram. */
 export function ProfileIds({ guest }: { guest: Guest }) {
   const { t } = useLanguage();
-  const profile = guest.mazmo_profile;
   const notSet = <span className="text-muted-foreground">{t("notSet")}</span>;
   const instagram = guest.instagram_username;
   return (
@@ -39,17 +37,6 @@ export function ProfileIds({ guest }: { guest: Guest }) {
           </dd>
         </div>
       </dl>
-      {profile && (
-        <p
-          className="text-xs text-muted-foreground @md:ml-auto"
-          data-cy="guest-profile-synced-at"
-        >
-          {t("mazmoSyncedAt").replace(
-            "{0}",
-            formatFullDateTime(profile.synced_at),
-          )}
-        </p>
-      )}
     </div>
   );
 }

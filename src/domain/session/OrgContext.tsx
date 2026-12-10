@@ -89,6 +89,16 @@ export function useOrg(): OrgContextValue {
   return ctx;
 }
 
+/**
+ * The active org's id, or "" without one. Org-scoped hooks pair it with
+ * `enabled: !!orgId`, as the pages already show no data without an org.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useActiveOrgId(): string {
+  const { activeOrg } = useOrg();
+  return activeOrg?.org_id ?? "";
+}
+
 /** Whether the viewer is a site admin or an admin of the active org. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useIsOrgAdmin(): boolean {

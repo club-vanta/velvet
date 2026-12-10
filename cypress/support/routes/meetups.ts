@@ -80,13 +80,18 @@ export function visitMeetup(meetupId: string): void {
  */
 export function stubGuestProfile(row: MeetupGuest, meetups: Meetup[]): void {
   const params = { guest_id: row.guest.id };
-  cy.stubApi("GET", "/guests/{guest_id}", { body: row.guest, params }).as(
-    "profileGuest",
-  );
-  cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-    body: { total: 0, history: [] },
+  cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+    body: row.guest,
     params,
-  });
+  }).as("profileGuest");
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+    {
+      body: { total: 0, history: [] },
+      params,
+    },
+  );
   cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}/meetups", {
     body: {
       total: meetups.length,
@@ -147,7 +152,7 @@ export function expectToast(
 
 /** GET the global guest directory the walk-in picker searches (@directory). */
 export function stubGuestDirectory(guests: Schema<"GuestPublic">[]): void {
-  cy.stubApi("GET", "/guests/", {
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
     body: { total: guests.length, guests },
   }).as("directory");
 }

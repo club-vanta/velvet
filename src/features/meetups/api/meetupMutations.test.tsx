@@ -4,15 +4,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { LanguageProvider } from "@/lib/i18n";
 import {
-  bannedGuestsRootKey,
+  allGuestsKey,
+  bannedGuestsKey,
   guestMeetupsOrgKey,
+  guestOrgKey,
   meetupGuestsKey,
   meetupKey,
   meetupsKey,
   meetupStatsKey,
   orgMeetupGuestsKey,
   statsOrgKey,
-  statsRootKey,
 } from "@/api/queryKeys";
 import {
   makeCheckInResponse,
@@ -105,7 +106,7 @@ describe("meetup mutations", () => {
     expect(invalidated()).toEqual(RSVP_KEYS);
   });
 
-  it("a sync also refreshes every guest identity, since it renames guests", async () => {
+  it("a sync also refreshes every guest identity of its org, since it renames guests", async () => {
     mockPost.mockResolvedValue({ data: makeSyncResponse(), error: undefined });
     const { result, invalidated } = setup(() =>
       useSyncMeetup("org-1", "meetup-1"),
@@ -114,11 +115,11 @@ describe("meetup mutations", () => {
     expect(invalidated()).toEqual(
       expect.arrayContaining([
         ...RSVP_KEYS,
-        ["guests"],
-        ["meetup-guests"],
-        bannedGuestsRootKey,
-        ["guest"],
-        statsRootKey,
+        allGuestsKey("org-1"),
+        orgMeetupGuestsKey("org-1"),
+        bannedGuestsKey("org-1"),
+        guestOrgKey("org-1"),
+        statsOrgKey("org-1"),
       ]),
     );
   });

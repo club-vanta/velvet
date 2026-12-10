@@ -14,7 +14,9 @@ function signIn(role: Role) {
   stubStatsMeetups();
   stubAttendance();
   // The dashboard, where the nav tests start, shows today's meetup stats.
-  cy.stubApi("GET", "/guests/", { body: { total: 0, guests: [] } });
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+    body: { total: 0, guests: [] },
+  });
   cy.stubApi("GET", "/organizations/{org_id}/meetups/{meetup_id}/stats", {
     body: makeMeetupStats(),
   });

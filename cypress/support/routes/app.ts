@@ -11,9 +11,9 @@ export function stubDashboardPage(): void {
   cy.stubApi("GET", "/organizations/{org_id}/meetups/", {
     body: emptyMeetups,
   }).as("meetups");
-  cy.stubApi("GET", "/guests/", { body: { total: 0, guests: [] } }).as(
-    "guests",
-  );
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+    body: { total: 0, guests: [] },
+  }).as("guests");
 }
 
 /** /meetups: the org's meetups. */
@@ -25,9 +25,9 @@ export function stubMeetupsPage(): void {
 
 /** /guests: every guest and the org's banned list. */
 export function stubGuestsPage(): void {
-  cy.stubApi("GET", "/guests/", { body: { total: 0, guests: [] } }).as(
-    "guests",
-  );
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+    body: { total: 0, guests: [] },
+  }).as("guests");
   cy.stubApi("GET", "/organizations/{org_id}/guests/banned", {
     body: { total: 0, guests: [] },
   }).as("bannedGuests");

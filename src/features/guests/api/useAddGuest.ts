@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { allGuestsKey } from "@/api/queryKeys";
+import { useActiveOrgId } from "@/domain/session";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { MAZMO_LOOKUP_ERRORS, apiErrorMessage } from "../lib/apiErrorMessage";
@@ -19,8 +20,9 @@ const ADD_BY_MAZMO_ERRORS = {
 function useOnGuestAdded() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  const orgId = useActiveOrgId();
   return (guest: Guest) => {
-    void queryClient.invalidateQueries({ queryKey: allGuestsKey });
+    void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
     toast.success(t("guestAdded").replace("{0}", guest.displayname));
   };
 }
@@ -28,12 +30,14 @@ function useOnGuestAdded() {
 /** Registers a guest by Mazmo handle; the backend looks up the rest. */
 export function useAddMazmoGuest() {
   const { t } = useLanguage();
+  const orgId = useActiveOrgId();
   const onSuccess = useOnGuestAdded();
   return useMutation({
     mutationFn: async (body: MazmoGuestBody) => {
-      const { data, error, response } = await api.POST("/guests/mazmo", {
-        body,
-      });
+      const { data, error, response } = await api.POST(
+        "/organizations/{org_id}/guests/mazmo",
+        { params: { path: { org_id: orgId } }, body },
+      );
       // Every success has a body; no body means the request failed.
       if (!data) {
         throw new Error(
@@ -56,12 +60,14 @@ export function useAddMazmoGuest() {
 /** Registers a guest who has no Mazmo account. */
 export function useAddManualGuest() {
   const { t } = useLanguage();
+  const orgId = useActiveOrgId();
   const onSuccess = useOnGuestAdded();
   return useMutation({
     mutationFn: async (body: ManualGuestBody) => {
-      const { data, error, response } = await api.POST("/guests/manual", {
-        body,
-      });
+      const { data, error, response } = await api.POST(
+        "/organizations/{org_id}/guests/manual",
+        { params: { path: { org_id: orgId } }, body },
+      );
       // Every success has a body; no body means the request failed.
       if (!data) {
         throw new Error(

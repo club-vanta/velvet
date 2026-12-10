@@ -9,7 +9,7 @@ import { useLanguage } from "@/lib/i18n";
 
 /**
  * Loads the meetup's RSVPs from Mazmo. A sync also refreshes the names and
- * Mazmo profiles of every synced guest, so every guest identity is refreshed.
+ * Mazmo profiles of every synced guest, so every guest identity of the org is refreshed.
  */
 export function useSyncMeetup(orgId: string, meetupId: string) {
   const { t } = useLanguage();
@@ -27,7 +27,7 @@ export function useSyncMeetup(orgId: string, meetupId: string) {
     },
     onSuccess: () => {
       invalidateMeetupGuests(queryClient, orgId, meetupId);
-      invalidateAllGuestIdentities(queryClient);
+      invalidateAllGuestIdentities(queryClient, orgId);
     },
   });
 }

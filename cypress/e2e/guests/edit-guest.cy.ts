@@ -26,7 +26,7 @@ function saveButton() {
 }
 
 function stubEdit() {
-  cy.stubApi("PATCH", "/guests/{guest_id}", {
+  cy.stubApi("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
     body: LUNA,
     params: { guest_id: "guest-luna" },
   }).as("edit");
@@ -99,7 +99,7 @@ describe("Editing a guest", () => {
     });
 
     it("shows the backend's error and keeps the dialog open", () => {
-      cy.stubApiError("PATCH", "/guests/{guest_id}", {
+      cy.stubApiError("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
         statusCode: 422,
         detail: "Instagram username is too long",
       }).as("edit");
@@ -113,9 +113,10 @@ describe("Editing a guest", () => {
     });
 
     it("disables the form while saving", () => {
-      cy.stubApi("PATCH", "/guests/{guest_id}", { body: LUNA, delay: 1000 }).as(
-        "edit",
-      );
+      cy.stubApi("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
+        body: LUNA,
+        delay: 1000,
+      }).as("edit");
 
       cy.getBySel("edit-guest-instagram").type("x");
       saveButton().click();

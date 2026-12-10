@@ -13,10 +13,14 @@ describe("<LinkMazmoDialog />", () => {
   });
 
   it("needs a handle, sends it trimmed and closes", () => {
-    cy.stubApi("PATCH", "/guests/{guest_id}/link-mazmo", {
-      body: makeGuest({ id: "g-1" }),
-      params: { guest_id: "g-1" },
-    }).as("link");
+    cy.stubApi(
+      "PATCH",
+      "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+      {
+        body: makeGuest({ id: "g-1" }),
+        params: { guest_id: "g-1" },
+      },
+    ).as("link");
     cy.focused().should("have.attr", "data-cy", "link-mazmo-username");
     cy.getBySel("link-mazmo-dialog-confirm").should("be.disabled");
     cy.getByRole("textbox", { name: "Mazmo username" }).type(" luna ");
@@ -29,9 +33,13 @@ describe("<LinkMazmoDialog />", () => {
   });
 
   it("stays open, enabled again, when Mazmo has no such user", () => {
-    cy.stubApiError("PATCH", "/guests/{guest_id}/link-mazmo", {
-      statusCode: 404,
-    }).as("link");
+    cy.stubApiError(
+      "PATCH",
+      "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+      {
+        statusCode: 404,
+      },
+    ).as("link");
     cy.getBySel("link-mazmo-username").type("nobody");
     cy.getBySel("link-mazmo-dialog-confirm").click();
 
@@ -41,10 +49,14 @@ describe("<LinkMazmoDialog />", () => {
   });
 
   it("shows Linking… while it runs", () => {
-    cy.stubApi("PATCH", "/guests/{guest_id}/link-mazmo", {
-      body: makeGuest({ id: "g-1" }),
-      delay: 800,
-    }).as("link");
+    cy.stubApi(
+      "PATCH",
+      "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+      {
+        body: makeGuest({ id: "g-1" }),
+        delay: 800,
+      },
+    ).as("link");
     cy.getBySel("link-mazmo-username").type("luna");
     cy.getBySel("link-mazmo-dialog-confirm").click();
 

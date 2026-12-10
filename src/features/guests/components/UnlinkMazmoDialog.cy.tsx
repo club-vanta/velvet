@@ -24,10 +24,14 @@ describe("<UnlinkMazmoDialog />", () => {
   });
 
   it("unlinks and closes", () => {
-    cy.stubApi("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-      body: LUNA,
-      params: { guest_id: "g-1" },
-    }).as("unlink");
+    cy.stubApi(
+      "PATCH",
+      "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+      {
+        body: LUNA,
+        params: { guest_id: "g-1" },
+      },
+    ).as("unlink");
     cy.getBySel("unlink-mazmo-dialog-confirm")
       .should("have.text", "Unlink")
       .click();
@@ -37,9 +41,13 @@ describe("<UnlinkMazmoDialog />", () => {
   });
 
   it("stays open when the backend refuses", () => {
-    cy.stubApiError("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-      statusCode: 409,
-    }).as("unlink");
+    cy.stubApiError(
+      "PATCH",
+      "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+      {
+        statusCode: 409,
+      },
+    ).as("unlink");
     cy.getBySel("unlink-mazmo-dialog-confirm").click();
 
     cy.wait("@unlink");
