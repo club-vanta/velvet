@@ -50,12 +50,15 @@ describe("<ForgotPasswordPage />", () => {
     cy.stubApi("POST", "/auth/verify-recovery-code", {
       body: {},
       delay: 1000,
-    });
+    }).as("slowVerify");
     submit();
     cy.getBySel("forgot-submit")
       .should("be.disabled")
       .and("have.text", "Verifying…");
     cy.getBySel("forgot-username").should("be.disabled");
+    // Let the delayed request finish here: a request still pending when the
+    // test ends is caught by the next test's intercept and breaks its wait.
+    cy.wait("@slowVerify");
   });
 
   it("sends the username and code, then opens the reset page with them", () => {
