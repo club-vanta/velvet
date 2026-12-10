@@ -85,10 +85,17 @@ describe("Guest directory", () => {
 
   it("opens a guest's profile from their name", () => {
     stubGuestsPage({ guests: [LUNA] });
-    cy.stubApi("GET", "/guests/{guest_id}", { body: LUNA }).as("getGuest");
-    cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-      body: { total: 0, history: [] },
-    });
+    cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+      body: LUNA,
+      params: { guest_id: LUNA.id },
+    }).as("getGuest");
+    cy.stubApi(
+      "GET",
+      "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+      {
+        body: { total: 0, history: [] },
+      },
+    );
     cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}/meetups", {
       body: {
         total: 0,
@@ -133,7 +140,9 @@ describe("Guest directory", () => {
 
   it("shows an error with a retry that recovers the list", () => {
     stubGuestsPage();
-    cy.stubApiError("GET", "/guests/", { statusCode: 500 }).as("getGuests");
+    cy.stubApiError("GET", "/organizations/{org_id}/guests/", {
+      statusCode: 500,
+    }).as("getGuests");
     cy.visit("/guests");
 
     cy.getBySel("guests-error-message")

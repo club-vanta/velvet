@@ -62,10 +62,14 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestsPage({ guests: [MANUAL] });
       cy.visit("/guests");
       cy.wait("@getGuests");
-      cy.stubApi("PATCH", "/guests/{guest_id}/link-mazmo", {
-        body: LINKED,
-        params: { guest_id: "guest-sol" },
-      }).as("link");
+      cy.stubApi(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+        {
+          body: LINKED,
+          params: { guest_id: "guest-sol" },
+        },
+      ).as("link");
       stubGuestsPage({ guests: [LINKED] });
 
       openRowMenu();
@@ -91,9 +95,13 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestProfile(MANUAL);
       cy.visit("/guests/guest-sol");
       cy.wait("@getGuest");
-      cy.stubApi("PATCH", "/guests/{guest_id}/link-mazmo", {
-        body: LINKED,
-      }).as("link");
+      cy.stubApi(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+        {
+          body: LINKED,
+        },
+      ).as("link");
       stubGuestProfile(LINKED);
 
       cy.getBySel("guest-profile-link").click();
@@ -120,10 +128,14 @@ describe("Linking and unlinking Mazmo", () => {
       it(`explains a ${statusCode} and keeps the dialog open`, () => {
         stubGuestProfile(MANUAL);
         cy.visit("/guests/guest-sol");
-        cy.stubApiError("PATCH", "/guests/{guest_id}/link-mazmo", {
-          statusCode,
-          detail,
-        }).as("link");
+        cy.stubApiError(
+          "PATCH",
+          "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
+          {
+            statusCode,
+            detail,
+          },
+        ).as("link");
 
         cy.getBySel("guest-profile-link").click();
         cy.getBySel("link-mazmo-username").type("soldark");
@@ -173,10 +185,14 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestsPage({ guests: [LINKED] });
       cy.visit("/guests");
       cy.wait("@getBanned");
-      cy.stubApi("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-        body: { ...LINKED, mazmo_handle: null, mazmo_user_id: null },
-        params: { guest_id: "guest-sol" },
-      }).as("unlink");
+      cy.stubApi(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+        {
+          body: { ...LINKED, mazmo_handle: null, mazmo_user_id: null },
+          params: { guest_id: "guest-sol" },
+        },
+      ).as("unlink");
       stubGuestsPage({ guests: [{ ...MANUAL, displayname: "Sol Dark" }] });
 
       openRowMenu();
@@ -202,9 +218,13 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestProfile(LINKED);
       cy.visit("/guests/guest-sol");
       cy.wait("@getBanned");
-      cy.stubApi("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-        body: { ...MANUAL, displayname: "Sol Dark" },
-      }).as("unlink");
+      cy.stubApi(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+        {
+          body: { ...MANUAL, displayname: "Sol Dark" },
+        },
+      ).as("unlink");
       stubGuestProfile({ ...MANUAL, displayname: "Sol Dark" });
 
       cy.getBySel("guest-profile-unlink").click();
@@ -223,11 +243,15 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestProfile(LINKED);
       cy.visit("/guests/guest-sol");
       cy.wait("@getBanned");
-      cy.stubApiError("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-        statusCode: 409,
-        detail:
-          "Cannot unlink: guest has an active ban in another organization",
-      }).as("unlink");
+      cy.stubApiError(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+        {
+          statusCode: 409,
+          detail:
+            "Cannot unlink: guest has an active ban in another organization",
+        },
+      ).as("unlink");
 
       cy.getBySel("guest-profile-unlink").click();
       cy.getBySel("unlink-mazmo-dialog-confirm").click();
@@ -244,9 +268,13 @@ describe("Linking and unlinking Mazmo", () => {
       stubGuestProfile(LINKED);
       cy.visit("/guests/guest-sol");
       cy.wait("@getBanned");
-      cy.stubApiError("PATCH", "/guests/{guest_id}/unlink-mazmo", {
-        statusCode: 500,
-      }).as("unlink");
+      cy.stubApiError(
+        "PATCH",
+        "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+        {
+          statusCode: 500,
+        },
+      ).as("unlink");
 
       cy.getBySel("guest-profile-unlink").click();
       cy.getByRole("button", { name: "Cancel" }).click();

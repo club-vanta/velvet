@@ -23,7 +23,9 @@ describe("<AddGuestDialog />", () => {
   });
 
   it("adds by handle and closes", () => {
-    cy.stubApi("POST", "/guests/mazmo", { body: GUEST }).as("add");
+    cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+      body: GUEST,
+    }).as("add");
     cy.getBySel("add-guest-username").type("cindydark");
     cy.getBySel("add-guest-dialog-confirm").click();
 
@@ -35,7 +37,9 @@ describe("<AddGuestDialog />", () => {
   });
 
   it("needs a name on the Manual tab, and adds by name", () => {
-    cy.stubApi("POST", "/guests/manual", { body: GUEST }).as("add");
+    cy.stubApi("POST", "/organizations/{org_id}/guests/manual", {
+      body: GUEST,
+    }).as("add");
     cy.getBySel("add-guest-username").type("cindydark");
     cy.getByRole("tab", { name: "Manual" }).click();
     cy.getBySel("add-guest-dialog-confirm").should("be.disabled");
@@ -50,7 +54,9 @@ describe("<AddGuestDialog />", () => {
   });
 
   it("stays open when adding fails", () => {
-    cy.stubApiError("POST", "/guests/mazmo", { statusCode: 409 }).as("add");
+    cy.stubApiError("POST", "/organizations/{org_id}/guests/mazmo", {
+      statusCode: 409,
+    }).as("add");
     cy.getBySel("add-guest-username").type("cindydark");
     cy.getBySel("add-guest-dialog-confirm").click();
 
@@ -60,7 +66,10 @@ describe("<AddGuestDialog />", () => {
   });
 
   it("disables every field while adding", () => {
-    cy.stubApi("POST", "/guests/mazmo", { body: GUEST, delay: 800 }).as("add");
+    cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+      body: GUEST,
+      delay: 800,
+    }).as("add");
     cy.getBySel("add-guest-username").type("cindydark");
     cy.getBySel("add-guest-dialog-confirm").click();
 

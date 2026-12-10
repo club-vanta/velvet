@@ -47,7 +47,7 @@ export function stubGuestsPage({
   banned?: BannedGuest[];
   delay?: number;
 } = {}): void {
-  cy.stubApi("GET", "/guests/", {
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
     body: { total: guests.length, guests },
     delay,
   }).as("getGuests");
@@ -82,13 +82,18 @@ export function stubGuestProfile(
   } = {},
 ): void {
   const params = { guest_id: guest.id };
-  cy.stubApi("GET", "/guests/{guest_id}", { body: guest, params }).as(
-    "getGuest",
-  );
-  cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-    body: history,
+  cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+    body: guest,
     params,
-  }).as("getHistory");
+  }).as("getGuest");
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+    {
+      body: history,
+      params,
+    },
+  ).as("getHistory");
   cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}/meetups", {
     body: meetups,
     params,

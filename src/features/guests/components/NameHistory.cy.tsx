@@ -27,10 +27,14 @@ const HISTORY = makeNameHistory([
 ]);
 
 function stubHistory(body = HISTORY) {
-  cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-    body,
-    params: { guest_id: "g-1" },
-  }).as("getHistory");
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+    {
+      body,
+      params: { guest_id: "g-1" },
+    },
+  ).as("getHistory");
 }
 
 function mount(lang: "en" | "es" = "en") {
@@ -98,9 +102,13 @@ describe("<NameHistory />", () => {
   });
 
   it("shows placeholders, then an error with a working retry", () => {
-    cy.stubApiError("GET", "/guests/{guest_id}/displayname-history", {
-      statusCode: 500,
-    });
+    cy.stubApiError(
+      "GET",
+      "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+      {
+        statusCode: 500,
+      },
+    );
     mount();
     cy.getBySel("section-error-message").should(
       "have.text",
