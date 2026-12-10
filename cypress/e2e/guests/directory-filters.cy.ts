@@ -143,7 +143,7 @@ describe("The Vanted filter without the org's vant list", () => {
   });
 
   it("says the vant list failed instead of matching nobody", () => {
-    cy.stubApi("GET", "/guests/", {
+    cy.stubApi("GET", "/organizations/{org_id}/guests/", {
       body: { total: 2, guests: [DANI, ANA] },
     }).as("getGuests");
     cy.stubApiError("GET", "/organizations/{org_id}/guests/banned", {

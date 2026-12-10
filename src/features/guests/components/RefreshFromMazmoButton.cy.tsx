@@ -3,7 +3,7 @@ import { RefreshFromMazmoButton } from "./RefreshFromMazmoButton";
 
 describe("<RefreshFromMazmoButton />", () => {
   it("asks the backend to refresh, and is disabled until it answers", () => {
-    cy.stubApi("POST", "/guests/refresh-mazmo", {
+    cy.stubApi("POST", "/organizations/{org_id}/guests/refresh-mazmo", {
       body: makeMazmoRefresh(),
       delay: 500,
     }).as("refresh");
@@ -17,9 +17,9 @@ describe("<RefreshFromMazmoButton />", () => {
   });
 
   it("is enabled again after a failure", () => {
-    cy.stubApiError("POST", "/guests/refresh-mazmo", { statusCode: 504 }).as(
-      "refresh",
-    );
+    cy.stubApiError("POST", "/organizations/{org_id}/guests/refresh-mazmo", {
+      statusCode: 504,
+    }).as("refresh");
     cy.mount(<RefreshFromMazmoButton />, { as: "staff" });
 
     cy.getBySel("guests-refresh-mazmo").click();

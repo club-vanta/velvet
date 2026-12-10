@@ -48,7 +48,9 @@ describe("Adding a guest", () => {
     });
 
     it("adds the guest, trimmed, and shows them in the directory", () => {
-      cy.stubApi("POST", "/guests/mazmo", { body: CINDY }).as("addMazmo");
+      cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+        body: CINDY,
+      }).as("addMazmo");
       cy.focused().should("have.attr", "data-cy", "add-guest-username");
       addButton().should("be.disabled");
 
@@ -68,7 +70,9 @@ describe("Adding a guest", () => {
     });
 
     it("sends no Instagram handle when it is left blank", () => {
-      cy.stubApi("POST", "/guests/mazmo", { body: CINDY }).as("addMazmo");
+      cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+        body: CINDY,
+      }).as("addMazmo");
 
       cy.getBySel("add-guest-username").type("cindydark");
       cy.getBySel("add-guest-instagram-mazmo").type("   ");
@@ -87,7 +91,7 @@ describe("Adding a guest", () => {
     ];
     errors.forEach(([statusCode, message]) => {
       it(`explains a ${statusCode} and keeps the dialog open`, () => {
-        cy.stubApiError("POST", "/guests/mazmo", {
+        cy.stubApiError("POST", "/organizations/{org_id}/guests/mazmo", {
           statusCode,
           detail: "raw backend detail",
         }).as("addMazmo");
@@ -103,7 +107,7 @@ describe("Adding a guest", () => {
     });
 
     it("shows the backend's detail for other errors", () => {
-      cy.stubApiError("POST", "/guests/mazmo", {
+      cy.stubApiError("POST", "/organizations/{org_id}/guests/mazmo", {
         statusCode: 500,
         detail: "Mazmo returned an unexpected payload",
       }).as("addMazmo");
@@ -115,9 +119,10 @@ describe("Adding a guest", () => {
     });
 
     it("disables the form while the guest is being added", () => {
-      cy.stubApi("POST", "/guests/mazmo", { body: CINDY, delay: 1000 }).as(
-        "addMazmo",
-      );
+      cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+        body: CINDY,
+        delay: 1000,
+      }).as("addMazmo");
 
       cy.getBySel("add-guest-username").type("cindydark");
       addButton().click();
@@ -129,9 +134,9 @@ describe("Adding a guest", () => {
     });
 
     it("closes on Cancel without adding anyone", () => {
-      cy.stubApiError("POST", "/guests/mazmo", { statusCode: 500 }).as(
-        "addMazmo",
-      );
+      cy.stubApiError("POST", "/organizations/{org_id}/guests/mazmo", {
+        statusCode: 500,
+      }).as("addMazmo");
 
       cy.getBySel("add-guest-username").type("cindydark");
       cy.getByRole("button", { name: "Cancel" }).click();
@@ -153,7 +158,9 @@ describe("Adding a guest", () => {
     });
 
     it("adds the guest by name and shows them in the directory", () => {
-      cy.stubApi("POST", "/guests/manual", { body: MANUAL }).as("addManual");
+      cy.stubApi("POST", "/organizations/{org_id}/guests/manual", {
+        body: MANUAL,
+      }).as("addManual");
       addButton().should("be.disabled");
 
       cy.getBySel("add-guest-displayname").type(" No Mazmo Guy ");
@@ -172,7 +179,9 @@ describe("Adding a guest", () => {
     });
 
     it("keeps the Instagram handle typed on the Mazmo tab", () => {
-      cy.stubApi("POST", "/guests/manual", { body: MANUAL }).as("addManual");
+      cy.stubApi("POST", "/organizations/{org_id}/guests/manual", {
+        body: MANUAL,
+      }).as("addManual");
       cy.getByRole("tab", { name: "With Mazmo" }).click();
       cy.getBySel("add-guest-instagram-mazmo").type("guy.ig");
       cy.getByRole("tab", { name: "Manual" }).click();
@@ -188,7 +197,7 @@ describe("Adding a guest", () => {
     });
 
     it("shows the backend's validation message", () => {
-      cy.stubApiError("POST", "/guests/manual", {
+      cy.stubApiError("POST", "/organizations/{org_id}/guests/manual", {
         statusCode: 409,
         detail: "Display name is too long",
       }).as("addManual");
@@ -210,7 +219,9 @@ describe("Adding a guest", () => {
 
   context("on a phone", { viewportWidth: 375, viewportHeight: 812 }, () => {
     it("adds a guest by Mazmo handle at the door", () => {
-      cy.stubApi("POST", "/guests/mazmo", { body: CINDY }).as("addMazmo");
+      cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+        body: CINDY,
+      }).as("addMazmo");
       openDialog();
       shouldFitDialog();
 

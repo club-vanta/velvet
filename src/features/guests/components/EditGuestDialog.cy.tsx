@@ -27,7 +27,7 @@ describe("<EditGuestDialog />", () => {
   });
 
   it("saves only what changed, then closes", () => {
-    cy.stubApi("PATCH", "/guests/{guest_id}", {
+    cy.stubApi("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
       body: LUNA,
       params: { guest_id: "g-1" },
     }).as("edit");
@@ -46,9 +46,9 @@ describe("<EditGuestDialog />", () => {
   });
 
   it("stays open when saving fails", () => {
-    cy.stubApiError("PATCH", "/guests/{guest_id}", { statusCode: 500 }).as(
-      "edit",
-    );
+    cy.stubApiError("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
+      statusCode: 500,
+    }).as("edit");
     cy.getBySel("edit-guest-dialog-confirm").click();
 
     cy.wait("@edit");

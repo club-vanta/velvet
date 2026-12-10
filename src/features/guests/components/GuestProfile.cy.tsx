@@ -25,10 +25,18 @@ function stubProfile(
   guest: Schema<"GuestPublic"> = JUAN,
   banned: Schema<"BannedGuestPublic">[] = [],
 ) {
-  cy.stubApi("GET", "/guests/{guest_id}", { body: guest }).as("getGuest");
-  cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-    body: makeNameHistory(),
-  });
+  // Pin guest_id: an unpinned {guest_id} also matches .../guests/banned.
+  cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+    body: guest,
+    params: { guest_id: "g-1" },
+  }).as("getGuest");
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+    {
+      body: makeNameHistory(),
+    },
+  );
   cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}/meetups", {
     body: makeGuestMeetups(),
     params: { org_id: "org-1", guest_id: "g-1" },
@@ -168,7 +176,11 @@ describe("<GuestProfile />", () => {
 
   it("shows a placeholder while the guest loads", () => {
     stubProfile();
-    cy.stubApi("GET", "/guests/{guest_id}", { body: JUAN, delay: 800 });
+    cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+      body: JUAN,
+      delay: 800,
+      params: { guest_id: "g-1" },
+    });
     mount();
     cy.getBySel("guest-profile-loading").should(
       "have.attr",
@@ -180,9 +192,10 @@ describe("<GuestProfile />", () => {
 
   it("shows a not-found state for an unknown guest, without retry", () => {
     stubProfile();
-    cy.stubApiError("GET", "/guests/{guest_id}", { statusCode: 404 }).as(
-      "getGuest",
-    );
+    cy.stubApiError("GET", "/organizations/{org_id}/guests/{guest_id}", {
+      statusCode: 404,
+      params: { guest_id: "g-1" },
+    }).as("getGuest");
     mount();
     cy.getByRole("heading", { name: "Guest not found" }).should("match", "h1");
     cy.getByRole("button", { name: "Retry" }).should("not.exist");

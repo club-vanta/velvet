@@ -91,7 +91,9 @@ describe("Dashboard overview", () => {
 
   it("does not count guests as zero when they fail to load", () => {
     stubDashboard({ meetups });
-    cy.stubApiError("GET", "/guests/", { statusCode: 500 }).as("getGuests");
+    cy.stubApiError("GET", "/organizations/{org_id}/guests/", {
+      statusCode: 500,
+    }).as("getGuests");
     cy.visit("/dashboard");
     cy.wait("@getGuests");
 

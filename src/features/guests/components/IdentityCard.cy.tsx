@@ -1,6 +1,5 @@
 import { makeGuest, makeMazmoProfile } from "@/tests/factories";
 import type { Schema } from "@/tests/factories";
-import { formatFullDateTime } from "@/lib/format";
 import { IdentityCard } from "./IdentityCard";
 
 const LUNA = makeGuest({
@@ -33,7 +32,7 @@ describe("<IdentityCard />", () => {
     cy.getBySel("guest-profile-pronoun").should("have.text", "she/her");
   });
 
-  it("shows the Mazmo ID, Instagram link and sync date", () => {
+  it("shows the Mazmo ID and Instagram link", () => {
     mount();
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "1001");
     cy.getByRole("link", { name: "@luna.ig on Instagram" }).should(
@@ -41,13 +40,9 @@ describe("<IdentityCard />", () => {
       "href",
       "https://instagram.com/luna.ig",
     );
-    cy.getBySel("guest-profile-synced-at").should(
-      "have.text",
-      `Mazmo data from ${formatFullDateTime("2026-09-01T00:00:00Z")}`,
-    );
   });
 
-  it("shows Not set for missing IDs and no sync date without a profile", () => {
+  it("shows Not set for missing IDs", () => {
     mount(
       makeGuest({
         mazmo_user_id: null,
@@ -57,7 +52,6 @@ describe("<IdentityCard />", () => {
     );
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "Not set");
     cy.getBySel("guest-profile-instagram").should("have.text", "Not set");
-    cy.getBySel("guest-profile-synced-at").should("not.exist");
   });
 
   it("shows the org vant and Mazmo's flags as badges", () => {

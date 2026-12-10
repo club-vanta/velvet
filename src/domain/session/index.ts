@@ -2,6 +2,7 @@
 export { AuthProvider, useAuth } from "./AuthContext";
 export {
   OrgProvider,
+  useActiveOrgId,
   useIsOrgAdmin,
   useOrg,
   type ActiveOrg,

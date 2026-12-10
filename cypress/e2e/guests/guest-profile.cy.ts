@@ -14,7 +14,6 @@ import {
   vanted,
 } from "../../support/routes/guests";
 
-const SYNCED_AT = "2026-10-18T03:00:00Z";
 const LUNA = makeGuest({
   id: "guest-luna",
   displayname: "Luna",
@@ -25,7 +24,6 @@ const LUNA = makeGuest({
     age: 31,
     gender: "WOMAN_CIS",
     pronoun: "FEMALE",
-    synced_at: SYNCED_AT,
   }),
 });
 
@@ -57,10 +55,6 @@ describe("Guest profile", () => {
         "have.attr",
         "href",
         "https://instagram.com/luna.ig",
-      );
-      cy.getBySel("guest-profile-synced-at").should(
-        "have.text",
-        `Mazmo data from ${formatFullDateTime(SYNCED_AT)}`,
       );
       cy.getBySel("guest-badge-vanted").should("not.exist");
     });
@@ -105,7 +99,6 @@ describe("Guest profile", () => {
         "No Mazmo account linked, so there is no Mazmo profile data.",
       );
       cy.getBySel("guest-profile-mazmo-id").should("have.text", "Not set");
-      cy.getBySel("guest-profile-synced-at").should("not.exist");
     });
 
     it("explains a linked guest whose Mazmo data isn't synced yet", () => {
@@ -254,17 +247,25 @@ describe("Guest profile", () => {
 
     it("shows an error with a retry that recovers the history", () => {
       stubGuestProfile(LUNA);
-      cy.stubApiError("GET", "/guests/{guest_id}/displayname-history", {
-        statusCode: 500,
-      });
+      cy.stubApiError(
+        "GET",
+        "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+        {
+          statusCode: 500,
+        },
+      );
       cy.visit("/guests/guest-luna");
 
       cy.getBySel("guest-history")
         .findBySel("section-error-message")
         .should("have.text", "Failed to load name history.");
-      cy.stubApi("GET", "/guests/{guest_id}/displayname-history", {
-        body: makeNameHistory(),
-      }).as("getHistory");
+      cy.stubApi(
+        "GET",
+        "/organizations/{org_id}/guests/{guest_id}/displayname-history",
+        {
+          body: makeNameHistory(),
+        },
+      ).as("getHistory");
       cy.getBySel("guest-history")
         .getByRole("button", { name: "Retry" })
         .click();
@@ -389,9 +390,11 @@ describe("Guest profile", () => {
   context("loading and errors", () => {
     it("shows a placeholder while the guest loads", () => {
       stubGuestProfile(LUNA);
-      cy.stubApi("GET", "/guests/{guest_id}", { body: LUNA, delay: 1000 }).as(
-        "getGuest",
-      );
+      cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+        body: LUNA,
+        delay: 1000,
+        params: { guest_id: LUNA.id },
+      }).as("getGuest");
       cy.visit("/guests/guest-luna");
 
       cy.getBySel("guest-profile-loading").should("have.attr", "aria-busy");
@@ -402,9 +405,10 @@ describe("Guest profile", () => {
 
     it("says an unknown guest id was not found, without a retry", () => {
       stubGuestProfile(LUNA);
-      cy.stubApiError("GET", "/guests/{guest_id}", {
+      cy.stubApiError("GET", "/organizations/{org_id}/guests/{guest_id}", {
         statusCode: 404,
         detail: "Guest not found",
+        params: { guest_id: "no-such-guest" },
       }).as("getGuest");
       cy.visit("/guests/no-such-guest");
 
@@ -420,13 +424,19 @@ describe("Guest profile", () => {
 
     it("offers a retry when the guest failed to load", () => {
       stubGuestProfile(LUNA);
-      cy.stubApiError("GET", "/guests/{guest_id}", { statusCode: 500 });
+      cy.stubApiError("GET", "/organizations/{org_id}/guests/{guest_id}", {
+        statusCode: 500,
+        params: { guest_id: LUNA.id },
+      });
       cy.visit("/guests/guest-luna");
 
       cy.getByRole("heading", { name: "Failed to load guest." }).should(
         "be.visible",
       );
-      cy.stubApi("GET", "/guests/{guest_id}", { body: LUNA }).as("getGuest");
+      cy.stubApi("GET", "/organizations/{org_id}/guests/{guest_id}", {
+        body: LUNA,
+        params: { guest_id: LUNA.id },
+      }).as("getGuest");
       cy.getByRole("button", { name: "Retry" }).click();
 
       cy.wait("@getGuest");

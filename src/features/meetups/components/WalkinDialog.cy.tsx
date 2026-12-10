@@ -13,13 +13,15 @@ function mount() {
       alreadyRsvped={new Set(["g-ya"])}
       onClose={cy.spy().as("onClose")}
     />,
+    // The directory is org-scoped: it loads only once an org is active.
+    { as: "staff" },
   );
 }
 
 function respond(guests = [ON_LIST, PEREZ, BARMAN]) {
-  cy.stubApi("GET", "/guests/", { body: { total: guests.length, guests } }).as(
-    "directory",
-  );
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+    body: { total: guests.length, guests },
+  }).as("directory");
 }
 
 describe("<WalkinDialog />", () => {
@@ -61,7 +63,9 @@ describe("<WalkinDialog />", () => {
   });
 
   it("reports a failed directory without claiming it is empty", () => {
-    cy.stubApiError("GET", "/guests/", { statusCode: 500 }).as("directory");
+    cy.stubApiError("GET", "/organizations/{org_id}/guests/", {
+      statusCode: 500,
+    }).as("directory");
     mount();
     cy.getBySel("walkin-error").should(
       "have.text",
@@ -71,7 +75,7 @@ describe("<WalkinDialog />", () => {
   });
 
   it("shows placeholders while the directory loads", () => {
-    cy.stubApi("GET", "/guests/", {
+    cy.stubApi("GET", "/organizations/{org_id}/guests/", {
       body: { total: 1, guests: [PEREZ] },
       delay: 800,
     }).as("directory");

@@ -44,7 +44,9 @@ describe("Dashboard by role", () => {
     cy.loginAs("staff", {
       user: makeUser({ ...USERS.staff, org_memberships: [] }),
     });
-    cy.stubApi("GET", "/guests/", { body: { total: 0, guests: [] } });
+    cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+      body: { total: 0, guests: [] },
+    });
     cy.visit("/dashboard");
 
     cy.getBySel("dashboard-no-org").should(
@@ -60,7 +62,9 @@ describe("Dashboard by role", () => {
     cy.stubApi("GET", "/organizations/", {
       body: { total: 0, organizations: [] },
     }).as("getOrgs");
-    cy.stubApi("GET", "/guests/", { body: { total: 0, guests: [] } });
+    cy.stubApi("GET", "/organizations/{org_id}/guests/", {
+      body: { total: 0, guests: [] },
+    });
     cy.visit("/dashboard");
     cy.wait("@getOrgs");
 

@@ -158,7 +158,9 @@ describe("Add a walk-in", () => {
   });
 
   it("says the directory failed instead of claiming everyone is listed", () => {
-    cy.stubApiError("GET", "/guests/", { statusCode: 500 }).as("directory");
+    cy.stubApiError("GET", "/organizations/{org_id}/guests/", {
+      statusCode: 500,
+    }).as("directory");
     openPicker();
 
     cy.getBySel("walkin-error").should(
@@ -169,7 +171,7 @@ describe("Add a walk-in", () => {
   });
 
   it("shows placeholders while the directory loads", () => {
-    cy.stubApi("GET", "/guests/", {
+    cy.stubApi("GET", "/organizations/{org_id}/guests/", {
       body: { total: DIRECTORY.length, guests: DIRECTORY },
       delay: 800,
     }).as("directory");

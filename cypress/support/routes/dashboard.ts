@@ -32,7 +32,7 @@ export function stubDashboard({
     body: { total: meetups.length, meetups },
     delay,
   }).as("getMeetups");
-  cy.stubApi("GET", "/guests/", {
+  cy.stubApi("GET", "/organizations/{org_id}/guests/", {
     body: { total: guestsTotal, guests: [] },
     delay,
   }).as("getGuests");
