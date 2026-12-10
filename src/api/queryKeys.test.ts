@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import {
+  allGuestsKey,
+  bannedGuestsKey,
+  guestHistoryKey,
   guestKey,
   guestMeetupsKey,
   guestMeetupsOrgKey,
@@ -13,6 +16,7 @@ import {
   meetupKey,
   meetupsKey,
   meetupWeatherKey,
+  orgMeetupGuestsKey,
   pendingStaffKey,
   staffKey,
   statsOrgKey,
@@ -49,23 +53,84 @@ describe("invalidateMeetupGuests", () => {
   });
 });
 
-describe("guest identity invalidation", () => {
-  it("refreshes every org's stats after a Mazmo sync, since stats show names and profiles", () => {
-    const queryClient = new QueryClient();
-    const spy = vi.spyOn(queryClient, "invalidateQueries");
-
-    invalidateAllGuestIdentities(queryClient);
-
-    expect(spy).toHaveBeenCalledWith({ queryKey: ["stats"] });
+describe("guest keys", () => {
+  it("keeps one org's guest caches apart from another's", () => {
+    expect(allGuestsKey("A")).toEqual(["guests", "A"]);
+    expect(allGuestsKey("A")).not.toEqual(allGuestsKey("B"));
+    expect(guestKey("A", "g1")).toEqual(["guest", "A", "g1"]);
+    expect(guestKey("A", "g1")).not.toEqual(guestKey("B", "g1"));
   });
 
-  it("refreshes every org's stats after one guest's identity changes", () => {
+  it("puts the name history under the guest's key", () => {
+    expect(guestHistoryKey("A", "g1")).toEqual([
+      ...guestKey("A", "g1"),
+      "displayname-history",
+    ]);
+  });
+});
+
+describe("guest identity invalidation", () => {
+  function keysInvalidated(run: (queryClient: QueryClient) => void) {
     const queryClient = new QueryClient();
     const spy = vi.spyOn(queryClient, "invalidateQueries");
+    run(queryClient);
+    return spy.mock.calls.map(([filters]) => filters?.queryKey);
+  }
 
-    invalidateGuestIdentity(queryClient, "g-1");
+  it("refreshes only the org's caches after one guest's identity changes", () => {
+    const keys = keysInvalidated((qc) =>
+      invalidateGuestIdentity(qc, "A", "g1"),
+    );
 
-    expect(spy).toHaveBeenCalledWith({ queryKey: ["stats"] });
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        guestKey("A", "g1"),
+        allGuestsKey("A"),
+        bannedGuestsKey("A"),
+        orgMeetupGuestsKey("A"),
+        statsOrgKey("A"),
+      ]),
+    );
+    expect(keys).toHaveLength(5);
+  });
+
+  it("refreshes only the org's caches after a Mazmo sync, stats included", () => {
+    const keys = keysInvalidated((qc) => invalidateAllGuestIdentities(qc, "A"));
+
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        allGuestsKey("A"),
+        ["guest", "A"],
+        bannedGuestsKey("A"),
+        orgMeetupGuestsKey("A"),
+        statsOrgKey("A"),
+      ]),
+    );
+    expect(keys).toHaveLength(5);
+  });
+
+  it("leaves another org's guest caches alone", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(allGuestsKey("A"), []);
+    queryClient.setQueryData(allGuestsKey("B"), []);
+    queryClient.setQueryData(guestKey("B", "g1"), {});
+    queryClient.setQueryData(statsOrgKey("B"), {});
+
+    invalidateGuestIdentity(queryClient, "A", "g1");
+    invalidateAllGuestIdentities(queryClient, "A");
+
+    expect(queryClient.getQueryState(allGuestsKey("A"))?.isInvalidated).toBe(
+      true,
+    );
+    expect(queryClient.getQueryState(allGuestsKey("B"))?.isInvalidated).toBe(
+      false,
+    );
+    expect(queryClient.getQueryState(guestKey("B", "g1"))?.isInvalidated).toBe(
+      false,
+    );
+    expect(queryClient.getQueryState(statsOrgKey("B"))?.isInvalidated).toBe(
+      false,
+    );
   });
 
   it("prefixes every org's stats keys with the stats root", () => {
@@ -120,8 +185,12 @@ describe("invalidateGuestBan", () => {
 
     expect(spy).toHaveBeenCalledTimes(4);
     expect(spy).toHaveBeenCalledWith({ queryKey: ["guests-banned", "org-1"] });
-    expect(spy).toHaveBeenCalledWith({ queryKey: ["meetup-guests"] });
-    expect(spy).toHaveBeenCalledWith({ queryKey: guestKey("g-1") });
+    expect(spy).toHaveBeenCalledWith({
+      queryKey: orgMeetupGuestsKey("org-1"),
+    });
+    expect(spy).toHaveBeenCalledWith({
+      queryKey: guestKey("org-1", "g-1"),
+    });
     expect(spy).toHaveBeenCalledWith({ queryKey: statsOrgKey("org-1") });
   });
 });

@@ -12,7 +12,6 @@ export function makeMazmoProfile(
     mazmo_suspended: false,
     mazmo_banned: false,
     mazmo_deleted: false,
-    synced_at: "2026-09-01T00:00:00Z",
     ...overrides,
   };
 }

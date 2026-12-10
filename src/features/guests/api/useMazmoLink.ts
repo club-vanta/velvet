@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { invalidateGuestIdentity } from "@/api/queryKeys";
+import { useActiveOrgId } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { MAZMO_LOOKUP_ERRORS, apiErrorMessage } from "../lib/apiErrorMessage";
 
@@ -12,12 +13,13 @@ import { MAZMO_LOOKUP_ERRORS, apiErrorMessage } from "../lib/apiErrorMessage";
 export function useLinkMazmo(guestId: string) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  const orgId = useActiveOrgId();
   return useMutation({
     mutationFn: async (username: string) => {
       const { error, response } = await api.PATCH(
-        "/guests/{guest_id}/link-mazmo",
+        "/organizations/{org_id}/guests/{guest_id}/link-mazmo",
         {
-          params: { path: { guest_id: guestId } },
+          params: { path: { org_id: orgId, guest_id: guestId } },
           body: { username },
         },
       );
@@ -34,7 +36,7 @@ export function useLinkMazmo(guestId: string) {
       }
     },
     onSuccess: () => {
-      invalidateGuestIdentity(queryClient, guestId);
+      invalidateGuestIdentity(queryClient, orgId, guestId);
       toast.success(t("mazmoLinked"));
     },
     onError: (err: Error) => toast.error(err.message),
@@ -45,11 +47,12 @@ export function useLinkMazmo(guestId: string) {
 export function useUnlinkMazmo(guestId: string) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  const orgId = useActiveOrgId();
   return useMutation({
     mutationFn: async () => {
       const { error, response } = await api.PATCH(
-        "/guests/{guest_id}/unlink-mazmo",
-        { params: { path: { guest_id: guestId } } },
+        "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo",
+        { params: { path: { org_id: orgId, guest_id: guestId } } },
       );
       if (error) {
         throw new Error(
@@ -58,7 +61,7 @@ export function useUnlinkMazmo(guestId: string) {
       }
     },
     onSuccess: () => {
-      invalidateGuestIdentity(queryClient, guestId);
+      invalidateGuestIdentity(queryClient, orgId, guestId);
       toast.success(t("mazmoUnlinked"));
     },
     onError: (err: Error) => toast.error(err.message),

@@ -234,7 +234,7 @@ export interface paths {
      *     guest who has not arrived is UPCOMING. Cancelling is not a no-show.
      *     The rule lives in app.services.attendance.
      *
-     *     Returns 404 if the organization or the guest doesn't exist. A guest
+     *     Returns 404 if the organization doesn't exist or the guest isn't in it. A guest
      *     with no RSVPs in this organization gets an empty list.
      */
     get: operations["list_guest_meetups_organizations__org_id__guests__guest_id__meetups_get"];
@@ -263,7 +263,7 @@ export interface paths {
      * Ban a guest in this organization (org admin only)
      * @description Ban a guest in this organization. Records the admin who performed the ban and the reason.
      *
-     *     Returns 404 if the guest doesn't exist.
+     *     Returns 404 if the guest isn't in this organization.
      *     Returns 409 if the guest is already banned in this organization.
      */
     patch: operations["ban_guest_organizations__org_id__guests__guest_id__ban_patch"];
@@ -286,7 +286,7 @@ export interface paths {
      * Unban a guest in this organization (org admin only)
      * @description Unban a guest in this organization. Removes the ban record (history stays in event log).
      *
-     *     Returns 404 if the guest doesn't exist.
+     *     Returns 404 if the guest isn't in this organization.
      *     Returns 409 if the guest is not currently banned in this organization.
      */
     patch: operations["unban_guest_organizations__org_id__guests__guest_id__unban_patch"];
@@ -457,7 +457,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/guests/mazmo": {
+  "/organizations/{org_id}/guests/mazmo": {
     parameters: {
       query?: never;
       header?: never;
@@ -468,28 +468,29 @@ export interface paths {
     put?: never;
     /**
      * Create a guest by Mazmo username
-     * @description Register a guest using their Mazmo username handle.
+     * @description Register a guest in this organization using their Mazmo username handle.
      *
      *     Looks up the canonical Mazmo user ID and profile data automatically,
      *     so staff at the door only need to know the handle (e.g. "cindydark").
      *
-     *     Also creates the guest's GuestMazmoProfile (avatar, age, gender,
+     *     Also upserts the account's MazmoProfile (avatar, age, gender,
      *     pronoun, mazmo_suspended, mazmo_banned) from the same Mazmo lookup
      *     response - same commit as the Guest and EventLog(GUEST_CREATED, ...)
-     *     rows, no extra call to Mazmo.
+     *     rows, no extra call to Mazmo. The profile may already exist when
+     *     another organization has a guest with the same Mazmo account.
      *
-     *     Returns 404 if the username doesn't exist on Mazmo.
-     *     Returns 409 if that mazmo_user_id is already registered.
+     *     Returns 404 if the organization does not exist or the username doesn't exist on Mazmo.
+     *     Returns 409 if that mazmo_user_id is already registered in this organization.
      *     Returns 504 if Mazmo is unreachable.
      */
-    post: operations["create_guest_from_mazmo_guests_mazmo_post"];
+    post: operations["create_guest_from_mazmo_organizations__org_id__guests_mazmo_post"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/guests/manual": {
+  "/organizations/{org_id}/guests/manual": {
     parameters: {
       query?: never;
       header?: never;
@@ -500,21 +501,23 @@ export interface paths {
     put?: never;
     /**
      * Create a guest without a Mazmo account
-     * @description Register a guest who does not have a Mazmo account.
+     * @description Register a guest in this organization who does not have a Mazmo account.
      *
      *     No dedup check is performed: there is no external identifier to
      *     deduplicate against, so two guests with the same displayname can
-     *     coexist. Use PATCH /guests/{guest_id}/link-mazmo later if this guest
-     *     turns out to have (or creates) a Mazmo account.
+     *     coexist. Use PATCH /organizations/{org_id}/guests/{guest_id}/link-mazmo
+     *     later if this guest turns out to have (or creates) a Mazmo account.
+     *
+     *     Returns 404 if the organization does not exist.
      */
-    post: operations["create_manual_guest_guests_manual_post"];
+    post: operations["create_manual_guest_organizations__org_id__guests_manual_post"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/guests/": {
+  "/organizations/{org_id}/guests/": {
     parameters: {
       query?: never;
       header?: never;
@@ -522,10 +525,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List all known guests (identity only)
-     * @description List all guests in the system (identity only, no RSVP state).
+     * List the organization's guests (identity only)
+     * @description List this organization's guests (identity only, no RSVP state).
      */
-    get: operations["list_guests_guests__get"];
+    get: operations["list_guests_organizations__org_id__guests__get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -534,7 +537,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/guests/refresh-mazmo": {
+  "/organizations/{org_id}/guests/refresh-mazmo": {
     parameters: {
       query?: never;
       header?: never;
@@ -544,23 +547,26 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Refresh every Mazmo-linked guest from Mazmo
+     * Refresh the organization's Mazmo-linked guests from Mazmo
      * @description Re-fetch displayname and Mazmo profile (avatar, age, gender, pronoun,
-     *     suspended, banned) for every guest linked to a Mazmo account.
+     *     suspended, banned) for every guest of this organization linked to a
+     *     Mazmo account. Guests of other organizations are not touched.
      *
      *     Useful for guests synced before the Mazmo profile existed, or who
      *     haven't RSVPed to a recently synced meetup. RSVPs, check-ins, and
      *     payments are never touched. Mazmo is queried before anything is
      *     written, so a Mazmo failure leaves every guest as it was.
+     *
+     *     Returns 404 if the organization does not exist.
      */
-    post: operations["refresh_guests_from_mazmo_guests_refresh_mazmo_post"];
+    post: operations["refresh_guests_from_mazmo_organizations__org_id__guests_refresh_mazmo_post"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/guests/{guest_id}": {
+  "/organizations/{org_id}/guests/{guest_id}": {
     parameters: {
       query?: never;
       header?: never;
@@ -569,9 +575,9 @@ export interface paths {
     };
     /**
      * Get a single guest's identity
-     * @description Get a single guest by their internal id.
+     * @description Get a single guest of this organization by their internal id.
      */
-    get: operations["get_guest_guests__guest_id__get"];
+    get: operations["get_guest_organizations__org_id__guests__guest_id__get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -601,10 +607,10 @@ export interface paths {
      *     guest update. Omitting displayname, or "changing" it to its current
      *     value, writes neither - only a real change is audited.
      */
-    patch: operations["update_guest_guests__guest_id__patch"];
+    patch: operations["update_guest_organizations__org_id__guests__guest_id__patch"];
     trace?: never;
   };
-  "/guests/by-mazmo-handle/{mazmo_handle}": {
+  "/organizations/{org_id}/guests/by-mazmo-handle/{mazmo_handle}": {
     parameters: {
       query?: never;
       header?: never;
@@ -613,9 +619,9 @@ export interface paths {
     };
     /**
      * Get a single guest by Mazmo handle
-     * @description Get a single guest by their Mazmo handle. Guests without Mazmo never match.
+     * @description Get a single guest of this organization by their Mazmo handle. Guests without Mazmo never match.
      */
-    get: operations["get_guest_by_mazmo_handle_guests_by_mazmo_handle__mazmo_handle__get"];
+    get: operations["get_guest_by_mazmo_handle_organizations__org_id__guests_by_mazmo_handle__mazmo_handle__get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -624,7 +630,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/guests/{guest_id}/link-mazmo": {
+  "/organizations/{org_id}/guests/{guest_id}/link-mazmo": {
     parameters: {
       query?: never;
       header?: never;
@@ -649,19 +655,20 @@ export interface paths {
      *     an EventLog(GUEST_DISPLAYNAME_CHANGED) entry, alongside the existing
      *     EventLog(GUEST_MAZMO_LINKED) - same commit, same timestamp.
      *
-     *     Also upserts GuestMazmoProfile (avatar, age, gender, pronoun,
-     *     mazmo_suspended, mazmo_banned) from the same Mazmo lookup response -
-     *     unconditionally, not just when the displayname changed, and without
-     *     any extra call to Mazmo. Same commit as everything else here.
+     *     Also upserts the account's MazmoProfile (avatar, age, gender,
+     *     pronoun, mazmo_suspended, mazmo_banned) from the same Mazmo lookup
+     *     response - unconditionally, not just when the displayname changed,
+     *     and without any extra call to Mazmo. Same commit as everything else.
      *
-     *     Returns 404 if the guest doesn't exist.
+     *     Returns 404 if the guest doesn't exist in this organization.
      *     Returns 409 if the guest is already linked, or if the Mazmo account
-     *     is already linked to a different guest (no automatic merge).
+     *     is already linked to a different guest of this organization (no
+     *     automatic merge). Guests of other organizations never conflict.
      */
-    patch: operations["link_guest_to_mazmo_guests__guest_id__link_mazmo_patch"];
+    patch: operations["link_guest_to_mazmo_organizations__org_id__guests__guest_id__link_mazmo_patch"];
     trace?: never;
   };
-  "/guests/{guest_id}/unlink-mazmo": {
+  "/organizations/{org_id}/guests/{guest_id}/unlink-mazmo": {
     parameters: {
       query?: never;
       header?: never;
@@ -678,24 +685,24 @@ export interface paths {
      * Unlink a guest's Mazmo account
      * @description Detach a guest's Mazmo account, e.g. to undo a link made by mistake.
      *
-     *     displayname is NOT reverted to any prior value (no name history is
-     *     kept) - it stays as whatever it was, and can be corrected afterward
-     *     via PATCH /guests/{guest_id}. The freed mazmo_user_id can be linked
-     *     to this guest again, or to a different one.
+     *     displayname is NOT reverted to any prior value - it stays as whatever
+     *     it was, and can be corrected afterward via
+     *     PATCH /organizations/{org_id}/guests/{guest_id}. The freed
+     *     mazmo_user_id can be linked to this guest again, or to a different
+     *     guest of this organization.
      *
-     *     Also deletes the guest's GuestMazmoProfile row, if one exists.
-     *     Keeping stale age/gender/avatar data around for an account that is
-     *     no longer linked could be shown as if it were still valid.
+     *     The account's MazmoProfile is kept: it belongs to the Mazmo account,
+     *     and guests of other organizations may use it.
      *
-     *     Returns 404 if the guest doesn't exist.
+     *     Returns 404 if the guest doesn't exist in this organization.
      *     Returns 409 if the guest is not currently linked.
-     *     Returns 409 if the guest has an active ban in any organization - see
+     *     Returns 409 if the guest has an active ban in this organization - see
      *     the ban-evasion guard below for why this is blocked.
      */
-    patch: operations["unlink_guest_mazmo_guests__guest_id__unlink_mazmo_patch"];
+    patch: operations["unlink_guest_mazmo_organizations__org_id__guests__guest_id__unlink_mazmo_patch"];
     trace?: never;
   };
-  "/guests/{guest_id}/displayname-history": {
+  "/organizations/{org_id}/guests/{guest_id}/displayname-history": {
     parameters: {
       query?: never;
       header?: never;
@@ -704,17 +711,14 @@ export interface paths {
     };
     /**
      * Get a guest's full displayname history
-     * @description Get the full displayname history for a guest, newest first.
+     * @description Get the full displayname history for a guest of this organization, newest first.
      *
      *     Not paginated: a displayname changes rarely over a guest's lifetime,
      *     so the complete list is always returned. A guest with no changes
      *     since creation still has exactly one row (its initial value) - never
      *     an empty list, since every guest creation path writes one.
-     *
-     *     Global guest endpoint, same as GET /guests/{guest_id} - not scoped
-     *     to an organization.
      */
-    get: operations["get_guest_displayname_history_guests__guest_id__displayname_history_get"];
+    get: operations["get_guest_displayname_history_organizations__org_id__guests__guest_id__displayname_history_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -858,10 +862,11 @@ export interface paths {
      * @description Manually add a guest who has a Mazmo profile but didn't RSVP to this event.
      *
      *     Creates a MeetupRsvp row with the current time as rsvp_time.
-     *     The guest must already exist in the system (fetched via a previous sync
-     *     for any meetup, or visible in GET /guests/).
+     *     The guest must already belong to this organization (fetched via a sync of
+     *     one of its meetups, or registered via POST /organizations/{org_id}/guests/mazmo
+     *     or /organizations/{org_id}/guests/manual).
      *
-     *     Returns 404 if the guest doesn't exist in the system.
+     *     Returns 404 if the guest isn't in this organization.
      *     Returns 409 if the guest already has an RSVP for this meetup.
      *     Returns 409 if the meetup is finalized.
      */
@@ -1859,7 +1864,7 @@ export interface components {
     };
     /**
      * CreateGuestRequest
-     * @description Request body for creating a guest by Mazmo username (POST /guests/mazmo).
+     * @description Request body for creating a guest by Mazmo username (POST /organizations/{org_id}/guests/mazmo).
      */
     CreateGuestRequest: {
       /**
@@ -1872,7 +1877,7 @@ export interface components {
     };
     /**
      * CreateManualGuestRequest
-     * @description Request body for creating a guest without a Mazmo account (POST /guests/manual).
+     * @description Request body for creating a guest without a Mazmo account (POST /organizations/{org_id}/guests/manual).
      */
     CreateManualGuestRequest: {
       /** Displayname */
@@ -2167,6 +2172,9 @@ export interface components {
      *     is_banned field on GuestWithBanPublic). Prefixed even here to avoid
      *     that confusion once this is flattened into JSON. mazmo_deleted means
      *     the account no longer exists on Mazmo (its mazmo.net link 404s).
+     *
+     *     The profile is shared by every org with a guest on this account, so
+     *     the last-sync time is left out: it would tell one org when another synced.
      */
     GuestMazmoProfilePublic: {
       /** Avatar Url */
@@ -2183,11 +2191,6 @@ export interface components {
       mazmo_banned: boolean;
       /** Mazmo Deleted */
       mazmo_deleted: boolean;
-      /**
-       * Synced At
-       * Format: date-time
-       */
-      synced_at: string;
     };
     /**
      * GuestMazmoRefreshResponse
@@ -4503,7 +4506,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Guest or organization not found */
+      /** @description Guest not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -4566,7 +4569,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Organization not found */
+      /** @description Guest not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -4634,7 +4637,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Organization not found */
+      /** @description Guest not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5138,11 +5141,13 @@ export interface operations {
       };
     };
   };
-  create_guest_from_mazmo_guests_mazmo_post: {
+  create_guest_from_mazmo_organizations__org_id__guests_mazmo_post: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        org_id: string;
+      };
       cookie?: never;
     };
     requestBody: {
@@ -5216,11 +5221,13 @@ export interface operations {
       };
     };
   };
-  create_manual_guest_guests_manual_post: {
+  create_manual_guest_organizations__org_id__guests_manual_post: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        org_id: string;
+      };
       cookie?: never;
     };
     requestBody: {
@@ -5256,6 +5263,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -5267,19 +5283,21 @@ export interface operations {
       };
     };
   };
-  list_guests_guests__get: {
+  list_guests_organizations__org_id__guests__get: {
     parameters: {
       query?: {
         /** @description Filter by displayname or mazmo_handle (case-insensitive substring) */
         q?: string | null;
       };
       header?: never;
-      path?: never;
+      path: {
+        org_id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description All known guests (global, no ban context) */
+      /** @description The organization's guests (no ban context) */
       200: {
         headers: {
           [name: string]: unknown;
@@ -5306,6 +5324,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -5317,11 +5344,13 @@ export interface operations {
       };
     };
   };
-  refresh_guests_from_mazmo_guests_refresh_mazmo_post: {
+  refresh_guests_from_mazmo_organizations__org_id__guests_refresh_mazmo_post: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        org_id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -5353,6 +5382,24 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
       /** @description Mazmo API error */
       502: {
         headers: {
@@ -5373,11 +5420,12 @@ export interface operations {
       };
     };
   };
-  get_guest_guests__guest_id__get: {
+  get_guest_organizations__org_id__guests__guest_id__get: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         guest_id: string;
       };
       cookie?: never;
@@ -5431,11 +5479,12 @@ export interface operations {
       };
     };
   };
-  update_guest_guests__guest_id__patch: {
+  update_guest_organizations__org_id__guests__guest_id__patch: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         guest_id: string;
       };
       cookie?: never;
@@ -5493,11 +5542,12 @@ export interface operations {
       };
     };
   };
-  get_guest_by_mazmo_handle_guests_by_mazmo_handle__mazmo_handle__get: {
+  get_guest_by_mazmo_handle_organizations__org_id__guests_by_mazmo_handle__mazmo_handle__get: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         mazmo_handle: string;
       };
       cookie?: never;
@@ -5551,11 +5601,12 @@ export interface operations {
       };
     };
   };
-  link_guest_to_mazmo_guests__guest_id__link_mazmo_patch: {
+  link_guest_to_mazmo_organizations__org_id__guests__guest_id__link_mazmo_patch: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         guest_id: string;
       };
       cookie?: never;
@@ -5593,7 +5644,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Username not found on Mazmo */
+      /** @description Guest not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5631,11 +5682,12 @@ export interface operations {
       };
     };
   };
-  unlink_guest_mazmo_guests__guest_id__unlink_mazmo_patch: {
+  unlink_guest_mazmo_organizations__org_id__guests__guest_id__unlink_mazmo_patch: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         guest_id: string;
       };
       cookie?: never;
@@ -5689,11 +5741,12 @@ export interface operations {
       };
     };
   };
-  get_guest_displayname_history_guests__guest_id__displayname_history_get: {
+  get_guest_displayname_history_organizations__org_id__guests__guest_id__displayname_history_get: {
     parameters: {
       query?: never;
       header?: never;
       path: {
+        org_id: string;
         guest_id: string;
       };
       cookie?: never;
@@ -6179,7 +6232,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Guest not found in system */
+      /** @description Meetup not found */
       404: {
         headers: {
           [name: string]: unknown;

@@ -47,7 +47,9 @@ describe("useUnbanGuest", () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: bannedGuestsKey("org-1"),
     });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: guestKey("g-1") });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: guestKey("org-1", "g-1"),
+    });
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: statsOrgKey("org-1"),
     });

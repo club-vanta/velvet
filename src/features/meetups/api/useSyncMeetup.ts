@@ -27,7 +27,7 @@ export function useSyncMeetup(orgId: string, meetupId: string) {
     },
     onSuccess: () => {
       invalidateMeetupGuests(queryClient, orgId, meetupId);
-      invalidateAllGuestIdentities(queryClient);
+      invalidateAllGuestIdentities(queryClient, orgId);
     },
   });
 }

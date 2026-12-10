@@ -19,19 +19,21 @@ export const meetupWeatherKey = (orgId: string, meetupId: string) =>
 export const meetupStatsKey = (orgId: string, meetupId: string) =>
   ["meetup-stats", orgId, meetupId] as const;
 
-// Every known guest (GET /guests/). The Guests page, the dashboard and the
-// walk-in picker share this one cache entry.
-export const allGuestsKey = ["guests"] as const;
+// Every guest of the org (GET /organizations/{org_id}/guests/). The Guests
+// page, the dashboard and the walk-in picker share this one cache entry. A
+// guest belongs to one org, so the key carries the org: the walk-in picker
+// never shows another org's cached guests.
+export const allGuestsKey = (orgId: string) => ["guests", orgId] as const;
 
-// Prefix of every per-guest identity query, so invalidating it also
-// refreshes the displayname history.
-export const guestKey = (guestId: string) => ["guest", guestId] as const;
+// Prefix of every per-guest identity query of the org, so invalidating it
+// also refreshes the displayname history.
+export const guestKey = (orgId: string, guestId: string) =>
+  ["guest", orgId, guestId] as const;
 
-export const guestHistoryKey = (guestId: string) =>
-  ["guest", guestId, "displayname-history"] as const;
+export const guestHistoryKey = (orgId: string, guestId: string) =>
+  [...guestKey(orgId, guestId), "displayname-history"] as const;
 
-// The org's vanted list. Guest identity changes refresh every org's copy
-// through the root, ban changes only their own org's.
+// The org's vanted list.
 export const bannedGuestsRootKey = ["guests-banned"] as const;
 
 export const bannedGuestsKey = (orgId: string) =>
@@ -45,8 +47,7 @@ export const guestMeetupsOrgKey = (orgId: string) =>
 export const guestMeetupsKey = (orgId: string, guestId: string) =>
   [...guestMeetupsOrgKey(orgId), guestId] as const;
 
-// Prefix of every org's stats. Guest identity changes (names, Mazmo
-// profiles) reach the stats of any org, so they invalidate this root.
+// Prefix of every org's stats.
 export const statsRootKey = ["stats"] as const;
 
 // Prefixed by org: check-ins and finalizing change every period's numbers,
@@ -135,33 +136,38 @@ export function invalidateMeetupGuests(
 }
 
 /**
- * A Mazmo sync can rename any synced guest and refreshes every synced
- * guest's Mazmo profile, so every guest-identity query is refreshed, and so
- * are the stats, which show displaynames and read Mazmo profiles.
+ * A Mazmo sync can rename any synced guest of the org and refreshes every
+ * synced guest's Mazmo profile, so every guest-identity query of the org is
+ * refreshed, and so are its stats, which show displaynames and read Mazmo
+ * profiles. A guest belongs to one org, so no other org's caches are touched.
  */
-export function invalidateAllGuestIdentities(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: allGuestsKey });
-  void queryClient.invalidateQueries({ queryKey: ["meetup-guests"] });
-  void queryClient.invalidateQueries({ queryKey: bannedGuestsRootKey });
-  void queryClient.invalidateQueries({ queryKey: ["guest"] });
-  void queryClient.invalidateQueries({ queryKey: statsRootKey });
+export function invalidateAllGuestIdentities(
+  queryClient: QueryClient,
+  orgId: string,
+): void {
+  void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: bannedGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: ["guest", orgId] });
+  void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
 }
 
 /**
  * A guest's identity (name, Mazmo link, profile snapshot) shows up in the
- * global guest list, the vanted list, every meetup guest list, the guest's
- * own profile, and the stats of every org the guest attended (which have no
- * org id here, so all stats are refreshed).
+ * org's guest list, its vanted list, every meetup guest list, the guest's own
+ * profile and the org's stats. A guest belongs to one org, so no other org's
+ * caches are touched.
  */
 export function invalidateGuestIdentity(
   queryClient: QueryClient,
+  orgId: string,
   guestId: string,
 ): void {
-  void queryClient.invalidateQueries({ queryKey: allGuestsKey });
-  void queryClient.invalidateQueries({ queryKey: bannedGuestsRootKey });
-  void queryClient.invalidateQueries({ queryKey: ["meetup-guests"] });
-  void queryClient.invalidateQueries({ queryKey: guestKey(guestId) });
-  void queryClient.invalidateQueries({ queryKey: statsRootKey });
+  void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: bannedGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: guestKey(orgId, guestId) });
+  void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
 }
 
 /**
@@ -205,8 +211,8 @@ export function invalidateGuestBan(
   guestId: string,
 ): void {
   void queryClient.invalidateQueries({ queryKey: bannedGuestsKey(orgId) });
-  void queryClient.invalidateQueries({ queryKey: ["meetup-guests"] });
-  void queryClient.invalidateQueries({ queryKey: guestKey(guestId) });
+  void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: guestKey(orgId, guestId) });
   void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
 }
 

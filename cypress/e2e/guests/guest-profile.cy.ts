@@ -14,7 +14,6 @@ import {
   vanted,
 } from "../../support/routes/guests";
 
-const SYNCED_AT = "2026-10-18T03:00:00Z";
 const LUNA = makeGuest({
   id: "guest-luna",
   displayname: "Luna",
@@ -25,7 +24,6 @@ const LUNA = makeGuest({
     age: 31,
     gender: "WOMAN_CIS",
     pronoun: "FEMALE",
-    synced_at: SYNCED_AT,
   }),
 });
 
@@ -57,10 +55,6 @@ describe("Guest profile", () => {
         "have.attr",
         "href",
         "https://instagram.com/luna.ig",
-      );
-      cy.getBySel("guest-profile-synced-at").should(
-        "have.text",
-        `Mazmo data from ${formatFullDateTime(SYNCED_AT)}`,
       );
       cy.getBySel("guest-badge-vanted").should("not.exist");
     });
@@ -105,7 +99,6 @@ describe("Guest profile", () => {
         "No Mazmo account linked, so there is no Mazmo profile data.",
       );
       cy.getBySel("guest-profile-mazmo-id").should("have.text", "Not set");
-      cy.getBySel("guest-profile-synced-at").should("not.exist");
     });
 
     it("explains a linked guest whose Mazmo data isn't synced yet", () => {
