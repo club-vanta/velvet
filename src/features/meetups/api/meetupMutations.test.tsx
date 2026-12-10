@@ -7,6 +7,7 @@ import {
   allGuestsKey,
   bannedGuestsKey,
   guestMeetupsOrgKey,
+  guestOrgKey,
   meetupGuestsKey,
   meetupKey,
   meetupsKey,
@@ -117,7 +118,7 @@ describe("meetup mutations", () => {
         allGuestsKey("org-1"),
         orgMeetupGuestsKey("org-1"),
         bannedGuestsKey("org-1"),
-        ["guest", "org-1"],
+        guestOrgKey("org-1"),
         statsOrgKey("org-1"),
       ]),
     );

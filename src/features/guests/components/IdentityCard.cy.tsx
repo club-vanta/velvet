@@ -32,7 +32,7 @@ describe("<IdentityCard />", () => {
     cy.getBySel("guest-profile-pronoun").should("have.text", "she/her");
   });
 
-  it("shows the Mazmo ID, Instagram link", () => {
+  it("shows the Mazmo ID and Instagram link", () => {
     mount();
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "1001");
     cy.getByRole("link", { name: "@luna.ig on Instagram" }).should(

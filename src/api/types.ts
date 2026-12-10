@@ -477,7 +477,9 @@ export interface paths {
      *     pronoun, mazmo_suspended, mazmo_banned) from the same Mazmo lookup
      *     response - same commit as the Guest and EventLog(GUEST_CREATED, ...)
      *     rows, no extra call to Mazmo. The profile may already exist when
-     *     another organization has a guest with the same Mazmo account.
+     *     another organization has a guest with the same Mazmo account; an
+     *     account Mazmo anonymized keeps its last known avatar, age, gender
+     *     and pronoun.
      *
      *     Returns 404 if the organization does not exist or the username doesn't exist on Mazmo.
      *     Returns 409 if that mazmo_user_id is already registered in this organization.
@@ -659,6 +661,8 @@ export interface paths {
      *     pronoun, mazmo_suspended, mazmo_banned) from the same Mazmo lookup
      *     response - unconditionally, not just when the displayname changed,
      *     and without any extra call to Mazmo. Same commit as everything else.
+     *     An account Mazmo anonymized keeps its last known avatar, age, gender
+     *     and pronoun.
      *
      *     Returns 404 if the guest doesn't exist in this organization.
      *     Returns 409 if the guest is already linked, or if the Mazmo account
@@ -2152,7 +2156,7 @@ export interface components {
     };
     /**
      * GuestListResponse
-     * @description Response for listing all known guests (global, no org context).
+     * @description Response for listing the guests of one organization.
      *
      *     Returns identity-only data. For RSVP state at a specific meetup,
      *     use the /organizations/{org_id}/meetups/{id}/guests endpoint instead.

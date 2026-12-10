@@ -27,14 +27,16 @@ export const allGuestsKey = (orgId: string) => ["guests", orgId] as const;
 
 // Prefix of every per-guest identity query of the org, so invalidating it
 // also refreshes the displayname history.
+export const guestOrgKey = (orgId: string) => ["guest", orgId] as const;
+
 export const guestKey = (orgId: string, guestId: string) =>
-  ["guest", orgId, guestId] as const;
+  [...guestOrgKey(orgId), guestId] as const;
 
 export const guestHistoryKey = (orgId: string, guestId: string) =>
   [...guestKey(orgId, guestId), "displayname-history"] as const;
 
 // The org's vanted list.
-export const bannedGuestsRootKey = ["guests-banned"] as const;
+const bannedGuestsRootKey = ["guests-banned"] as const;
 
 export const bannedGuestsKey = (orgId: string) =>
   [...bannedGuestsRootKey, orgId] as const;
@@ -148,7 +150,7 @@ export function invalidateAllGuestIdentities(
   void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: bannedGuestsKey(orgId) });
-  void queryClient.invalidateQueries({ queryKey: ["guest", orgId] });
+  void queryClient.invalidateQueries({ queryKey: guestOrgKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
 }
 

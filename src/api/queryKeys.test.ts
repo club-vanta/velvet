@@ -5,6 +5,7 @@ import {
   bannedGuestsKey,
   guestHistoryKey,
   guestKey,
+  guestOrgKey,
   guestMeetupsKey,
   guestMeetupsOrgKey,
   invalidateAllGuestIdentities,
@@ -100,7 +101,7 @@ describe("guest identity invalidation", () => {
     expect(keys).toEqual(
       expect.arrayContaining([
         allGuestsKey("A"),
-        ["guest", "A"],
+        guestOrgKey("A"),
         bannedGuestsKey("A"),
         orgMeetupGuestsKey("A"),
         statsOrgKey("A"),

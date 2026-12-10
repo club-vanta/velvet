@@ -8,8 +8,9 @@ import { apiErrorMessage } from "../lib/apiErrorMessage";
 import { refreshSummary } from "../lib/refreshSummary";
 
 /**
- * Re-fetches every Mazmo-linked guest of the active org's name and profile from Mazmo. Any
- * guest can be renamed, so every guest-identity query is refreshed.
+ * Re-fetches the name and profile of every Mazmo-linked guest of the active
+ * org. Any guest can be renamed, so every guest-identity query of the org is
+ * refreshed.
  */
 export function useRefreshFromMazmo() {
   const { t } = useLanguage();

@@ -104,3 +104,9 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 - Mock every endpoint a new component calls, and cover the loading, error, and empty states, not just the happy path.
 - Test fixtures must satisfy the full generated type. Do not cast partial objects. Use the factories in `src/tests/factories`.
 - Cypress specs follow `cypress/README.md`: `data-cy` selectors or `cy.getByRole`, `cy.stubApi` for every request, `cy.loginAs` instead of the login form, aliases instead of `cy.wait(ms)`.
+
+## Traps and practices
+
+### CI
+
+- The "Cypress smoke (real backend)" job checks out the backend branch with the same name as the Velvet branch, and falls back to backend `main`. A change that spans both repos needs the backend branch pushed under the Velvet branch's name. Otherwise smoke runs against `main` and can pass for the wrong reason.

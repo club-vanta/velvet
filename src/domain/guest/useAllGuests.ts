@@ -4,8 +4,9 @@ import { allGuestsKey } from "@/api/queryKeys";
 import { useActiveOrgId } from "@/domain/session";
 
 /**
- * Every guest of the active org (GET /organizations/{org_id}/guests/). The Guests page, the dashboard, and the
- * walk-in picker share this one cache entry, so they share this one query.
+ * Every guest of the active org (GET /organizations/{org_id}/guests/). The
+ * Guests page, the dashboard, and the walk-in picker share this one cache
+ * entry, so they share this one query.
  */
 export function useAllGuests() {
   const orgId = useActiveOrgId();
