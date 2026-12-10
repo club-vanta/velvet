@@ -28,13 +28,13 @@ function logViolations(violations: Result[]) {
 }
 
 /**
- * Waits for the page's finite animations to end, so axe reads final colors and
+ * Ends the page's finite animations, so axe reads final colors and
  * not a frame of a fade-in (a half-faded label fails contrast). Endless ones,
  * such as spinners, are left alone. Chrome creates a CSS animation on the
  * next frame, so wait two frames first: right after a render the list can
  * still be empty while the element sits at its starting opacity.
  */
-function waitForAnimations() {
+function finishAnimations() {
   cy.window({ log: false }).then(
     (win) =>
       new Cypress.Promise<void>((resolve) =>
@@ -43,20 +43,23 @@ function waitForAnimations() {
         ),
       ),
   );
-  cy.document({ log: false }).should((doc) => {
-    const running = doc
+  // Jump finite animations to their end instead of waiting for them: in
+  // headless Electron a focus-ring transition can stall short of its end for
+  // seconds, and the final frame is what axe has to read anyway.
+  cy.document({ log: false }).then((doc) => {
+    doc
       .getAnimations()
       .filter(
         (a) =>
           a.playState === "running" &&
           a.effect?.getComputedTiming().endTime !== Infinity,
-      );
-    expect(running, "running animations").to.have.length(0);
+      )
+      .forEach((a) => a.finish());
   });
 }
 
 Cypress.Commands.add("checkA11yAA", (context) => {
-  waitForAnimations();
+  finishAnimations();
   cy.injectAxe();
   cy.checkA11y(
     context,

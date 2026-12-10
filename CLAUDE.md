@@ -104,3 +104,10 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 - Mock every endpoint a new component calls, and cover the loading, error, and empty states, not just the happy path.
 - Test fixtures must satisfy the full generated type. Do not cast partial objects. Use the factories in `src/tests/factories`.
 - Cypress specs follow `cypress/README.md`: `data-cy` selectors or `cy.getByRole`, `cy.stubApi` for every request, `cy.loginAs` instead of the login form, aliases instead of `cy.wait(ms)`.
+
+## Traps and practices
+
+### Cypress
+
+- A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.
+- In headless Electron a short CSS transition (the focus ring after `Esc` closes a menu) can stall short of its end for seconds. `checkA11yAA` finishes finite animations instead of waiting for them; don't bring back a wait that asserts none are running.

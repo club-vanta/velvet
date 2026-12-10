@@ -60,11 +60,14 @@ describe("<ResetPasswordPage />", () => {
     cy.stubApi("POST", "/auth/reset-password", {
       body: { username: "alice" },
       delay: 1000,
-    });
+    }).as("slowReset");
     submit();
     cy.getBySel("reset-submit")
       .should("be.disabled")
       .and("have.text", "Saving…");
+    // Let the delayed request finish here: a request still pending when the
+    // test ends is caught by the next test's intercept and breaks its wait.
+    cy.wait("@slowReset");
   });
 
   it("sends the code with the new password and congratulates the user", () => {

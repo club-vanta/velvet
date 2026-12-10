@@ -168,6 +168,8 @@ describe("<MeetupLocation />", () => {
       .and("have.attr", "readonly");
     cy.getBySel("meetup-location-none").should("be.visible");
     cy.get("@save.all").should("have.length", 1);
+    // A request still pending when the test ends leaks into the next test.
+    cy.wait("@save");
   });
 
   it("reports a failed save with the generic message", () => {
