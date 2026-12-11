@@ -93,6 +93,7 @@ export function makeEventLog(
     guest: makeEventGuest(),
     meetup_id: "meetup-1",
     reason: null,
+    actor_token: null,
     ...overrides,
   };
 }

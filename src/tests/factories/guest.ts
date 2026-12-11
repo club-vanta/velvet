@@ -25,6 +25,7 @@ export function makeGuest(
     mazmo_handle: "luna",
     displayname: "Luna",
     instagram_username: null,
+    phone: null,
     mazmo_profile: makeMazmoProfile(),
     ...overrides,
   };
