@@ -35,12 +35,14 @@
 ### Task A11: Redacción de contacto, deny por defecto
 
 **Files:**
+
 - Create: `app/core/contact.py`, `tests/test_contact_visibility.py`
 - Modify: `app/core/deps.py` (mover `_is_org_admin` de `app/routers/events.py:200-208` como `is_org_admin`, y sumar `can_see_contact` que lo llama), `app/routers/events.py` (usa `is_org_admin` para su autorización, no `can_see_contact`, así un permiso de contacto configurable a futuro no cambia el acceso a eventos)
 - Modify: `app/schemas/guests.py` (`GuestPublic`; `BannedGuestPublic` solo `instagram_username`, porque no tiene `phone` y un `field_serializer` sobre un campo que no existe rompe al importar), `app/schemas/registrations.py` (`RegistrationRequestOut.phone: str | None`), `app/schemas/events.py` (`EventLogPublic.reason`)
 - Modify: los `APIRouter` de `guests`, `meetups`, `events`, `registration_requests` (dependencia a nivel router: todas sus rutas tienen `org_id`); en `organizations`, en cada ruta con `{org_id}` (todas menos `GET`/`POST /organizations/`), incluidos ban, unban y `guests/banned`. Una ruta que se olvide queda redactada, no expuesta; el recorrido como ADMIN detecta el olvido.
 
 **Interfaces:**
+
 - Produces:
   - `is_org_admin(user: User, org_id: uuid.UUID, session: Session) -> bool` y `can_see_contact(user: User, org_id: uuid.UUID, session: Session) -> bool` (hoy devuelve `is_org_admin(...)`) en `app/core/deps.py`.
   - `CONTACT_VISIBLE: ContextVar[bool]` (default `False`) en `app/core/contact.py`, y `async def contact_scope(org_id: uuid.UUID, user: User = Depends(get_approved_user), session: Session = Depends(get_session)) -> None` que lo fija con `can_see_contact`. Es `async` a propósito: FastAPI corre las dependencias sync en un threadpool con una copia del contexto, y el valor no llegaría a la serialización.
@@ -61,10 +63,12 @@
 ### Task A12: Solo un ADMIN carga teléfono e Instagram
 
 **Files:**
+
 - Modify: `app/routers/guests.py` (`POST /guests/mazmo`, `POST /guests/manual`, `PATCH /guests/{id}`)
 - Test: `tests/test_contact_visibility.py`
 
 **Interfaces:**
+
 - Consumes: `can_see_contact` (A11).
 - Produces: 403 `{"detail": "contact_admin_only"}` cuando quien no es ADMIN manda un `instagram_username` no nulo en un alta, o la clave `phone` o `instagram_username` en el PATCH (`"phone" in payload.model_fields_set`; el argumento se llama `payload`, `guests.py:797`).
 
@@ -75,6 +79,7 @@
 ### Task A13: Decidir solo ADMIN, fusión solo ADMIN, "ya le escribí"
 
 **Files:**
+
 - Create: `alembic/versions/0032_registration_contacted.py`, `tests/test_migration_0032.py` (como `test_migration_0031.py`)
 - Modify: `app/models/models.py` (`RegistrationRequest.contacted_at`, `contacted_by_id`; `EventType.REGISTRATION_CONTACTED`)
 - Modify: `app/schemas/registrations.py`, `app/routers/registration_requests.py`, `app/services/registrations.py`, `app/routers/guests.py` (merge)
@@ -82,6 +87,7 @@
 - Test: `tests/test_registration_requests.py` (o el archivo de solicitudes existente), `tests/test_guest_merge.py`
 
 **Interfaces:**
+
 - Produces:
   - `RegistrationRequestOut` suma `decided_by: CheckedInByPublic | None`, `contacted_at: datetime | None`, `contacted_by: CheckedInByPublic | None` (reusa `CheckedInByPublic`, `schemas/guests.py:163-169`, que ya es `{id, username}`; se mantiene `decided_by_id`). La lista carga los usuarios de todas las filas en una sola consulta (`_out`, `registration_requests.py:45`, arma cada fila a mano: nada de una consulta por fila).
   - `POST .../registration-requests/{request_id}/contacted` con `get_org_admin` -> 200 `RegistrationRequestOut`. 409 `not_approved` si no está aprobada, `meetup_finalized` si el meetup está finalizado. Si ya tiene `contacted_at`, no cambia nada y responde 200 (Review Focus 4: `UPDATE ... WHERE contacted_at IS NULL`). La primera vez registra `REGISTRATION_CONTACTED` sin teléfono en `reason`.
@@ -112,6 +118,7 @@ Se ejecutan B1 a B8 del plan original en orden, con estos agregados. Donde dicen
 **Files extra:** Create `src/components/AdminOnlyValue.tsx` y `.cy.tsx`. Modify `ProfileIds.tsx`, `EditGuestDialog.tsx`, `GuestDialog.tsx` (arma `EditGuestDialog`, `:24`), `AddGuestDialog.tsx`, `GuestsPage.tsx` (arma `AddGuestDialog`, `:49`), `DirectoryRow.tsx`, `DirectoryToolbar.tsx`, `src/lib/i18n/messages/common.ts` (o el módulo compartido existente).
 
 **Interfaces:**
+
 - `AdminOnlyValue()`: `<span data-cy="admin-only" className="text-xs text-muted-foreground italic">` con `onlyVisibleToAdmins`.
 - `ProfileIds` llama `useIsOrgAdmin()` adentro (lo renderiza `IdentityCard.tsx:88` dentro de `GuestProfile`, con dos llamadores; así no se pasa un flag por tres capas).
 - `EditGuestDialog` y `AddGuestDialog` reciben `canEditContact: boolean` desde `GuestDialog` y `GuestsPage`; sin él no renderizan los campos ni mandan las claves (`AddGuestDialog` omite `instagram_username`).
@@ -132,6 +139,7 @@ Se ejecutan B1 a B8 del plan original en orden, con estos agregados. Donde dicen
 Reemplaza las decisiones 4, 5 y 6 del plan original.
 
 **Interfaces:**
+
 - `useRegistrationRequests(orgId, meetupId, enabled)` pide **sin** `status`.
 - `RequestFilter = "pending" | "approved" | "rejected" | "expired"`; `groupRequests(requests: RegistrationRequestOut[]): Record<RequestFilter, RegistrationRequestOut[]>` y `splitApproved(approved): { toContact; contacted }` en `src/features/meetups/lib/registrationRequests.ts` (Vitest). Orden: pendientes de la más vieja a la más nueva (se atienden en orden de llegada), el resto de la más nueva a la más vieja.
 - `useMarkContacted(orgId, meetupId)`: `useMutation<RegistrationRequestOut, Error, string>` sobre `POST .../contacted`; invalida `registrationRequestsKey` en éxito y en cualquier 409 (como approve). 409 `meetup_finalized` -> `t("requestMeetupFinalized")`, `not_approved` -> `t("requestAlreadyDecided")`.
