@@ -1,12 +1,8 @@
 import { formatDate } from "@/lib/format";
 
-/**
- * The message for a guest whose request was approved.
- * PENDING: placeholder text, replace before merging (open question 2 of the
- * spec).
- */
+/** The message for a guest whose request was approved. */
 export const WHATSAPP_APPROVAL_TEMPLATE =
-  "[PENDIENTE: texto de aprobación, pregunta abierta 2 del spec] Hola {alias}, te esperamos en {meetup} el {fecha}.";
+  "¡Hola {alias}! Te escribimos de Club Vanta: tu pedido para {meetup} del {fecha} quedó aprobado y ya estás en la lista. Antes de venir, leé las reglas: https://club-vanta.com/reglas ¡Te esperamos!";
 
 /** The approval message for `alias`, with the meetup's name and date. */
 export function approvalMessage({

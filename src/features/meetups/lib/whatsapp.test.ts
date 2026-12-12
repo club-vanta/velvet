@@ -17,10 +17,9 @@ describe("approvalMessage", () => {
       meetupName: "Alter Night",
       date: "2026-10-01T22:00:00Z",
     });
-    expect(message).toContain("Nube");
-    expect(message).toContain("Alter Night");
-    expect(message).toContain(formatDate("2026-10-01T22:00:00Z"));
-    expect(message).not.toMatch(/\{alias\}|\{meetup\}|\{fecha\}/);
+    expect(message).toBe(
+      `¡Hola Nube! Te escribimos de Club Vanta: tu pedido para Alter Night del ${formatDate("2026-10-01T22:00:00Z")} quedó aprobado y ya estás en la lista. Antes de venir, leé las reglas: https://club-vanta.com/reglas ¡Te esperamos!`,
+    );
   });
 
   it("keeps dollar signs in an alias as typed", () => {
