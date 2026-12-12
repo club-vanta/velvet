@@ -175,6 +175,32 @@ describe("<RegistrationRequestsTab />", () => {
     });
   });
 
+  it("closes the Telegram question and explains when the approval fails", () => {
+    stubList([
+      {
+        ...nube,
+        signals: { ...nube.signals, guest_telegram_username: "viejo_tg" },
+      },
+    ]);
+    cy.stubApiError("POST", `${ACTION}/approve`, {
+      statusCode: 409,
+      detail: "guest_banned",
+    }).as("approve");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-approve").click();
+    cy.getBySel("request-telegram-conflict-dialog")
+      .findBySel("dialog-confirm")
+      .click();
+    cy.wait("@approve");
+    cy.getBySel("request-telegram-conflict-dialog").should("not.exist");
+    cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
+      "have.text",
+      "This phone belongs to a vanted guest. Lift the ban before approving.",
+    );
+    cy.wait("@getRequests");
+  });
+
   it("approves without asking when the guest has no Telegram saved", () => {
     stubList([nube]);
     cy.stubApi("POST", `${ACTION}/approve`, {

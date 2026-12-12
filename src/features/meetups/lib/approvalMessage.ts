@@ -1,7 +1,7 @@
 import { formatDate } from "@/lib/format";
 
 /** The message for a guest whose request was approved, on WhatsApp or Telegram. */
-export const APPROVAL_TEMPLATE =
+const APPROVAL_TEMPLATE =
   "¡Hola {alias}! Te escribimos de Club Vanta: tu pedido para {meetup} del {fecha} quedó aprobado y ya estás en la lista. Antes de venir, leé las reglas: https://club-vanta.com/reglas ¡Te esperamos!";
 
 /** The approval message for `alias`, with the meetup's name and date. */

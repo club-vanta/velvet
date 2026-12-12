@@ -177,7 +177,7 @@ export function RegistrationRequestCard({
         </div>
       )}
 
-      {request.status === "approved" && canAct && (
+      {request.status === "approved" && canAct && !banned && (
         <div className="flex flex-wrap gap-2">
           {request.phone && (
             <ChatButton

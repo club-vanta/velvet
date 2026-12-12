@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { components } from "@/api/types";
 import { useIsOrgAdmin } from "@/domain/session";
-import { useLanguage } from "@/lib/i18n";
+import { fillPlaceholders, useLanguage } from "@/lib/i18n";
 import {
   useApproveRegistration,
   useMarkContacted,
@@ -200,13 +200,14 @@ export function RegistrationRequestsTab({
       {replacing && (
         <ConfirmDialog
           title={t("telegramConflictTitle")}
-          description={t("telegramConflictBody")
-            .replace("{0}", () => replacing.request.alias)
-            .replaceAll("{1}", () => replacing.request.telegram_username ?? "")
-            .replace("{2}", () => replacing.saved)}
+          description={fillPlaceholders(t("telegramConflictBody"), [
+            replacing.request.alias,
+            replacing.request.telegram_username ?? "",
+            replacing.saved,
+          ])}
           confirmLabel={t("telegramConflictContinue")}
           pendingLabel={t("approvingRequest")}
-          isPending={approve.isPending}
+          isPending={inFlight.get(replacing.request.id) === "approve"}
           onConfirm={() =>
             approve.mutate(replacing.request.id, {
               onSettled: () => setReplacing(null),

@@ -165,4 +165,17 @@ describe("<RegistrationRequestCard />", () => {
     cy.getBySel("telegram-button").should("not.exist");
     cy.getBySel("request-mark-contacted").should("not.exist");
   });
+
+  it("offers no chat buttons once the approved guest is vanted", () => {
+    mountCard({
+      request: {
+        ...approved,
+        signals: { ...approved.signals, guest_banned: true },
+      },
+    });
+    cy.getBySel("request-decided").should("have.text", "Approved by rami");
+    cy.getBySel("whatsapp-button").should("not.exist");
+    cy.getBySel("telegram-button").should("not.exist");
+    cy.getBySel("request-mark-contacted").should("not.exist");
+  });
 });

@@ -6,3 +6,4 @@ export {
   type TranslationKey,
 } from "./translations";
 export { LOCALE } from "./locale";
+export { fillPlaceholders } from "./fillPlaceholders";

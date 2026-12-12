@@ -332,17 +332,19 @@ export function invalidateRegistrationRejected(
 
 /**
  * Approving also RSVPs the guest to the meetup, may create the guest and
- * may change their Telegram, so the org's guests, every guest profile and
- * every meetup guest list (which carry the handle) are refreshed too.
+ * may change their Telegram, so every guest identity of the org is
+ * refreshed, and so are the requests of every meetup, whose signals name
+ * the guest that has a phone or a Telegram.
  */
 export function invalidateRegistrationApproved(
   queryClient: QueryClient,
   orgId: string,
   meetupId: string,
 ): void {
-  invalidateRegistrationRejected(queryClient, orgId, meetupId);
+  invalidateMeetup(queryClient, orgId, meetupId);
   invalidateMeetupGuests(queryClient, orgId, meetupId);
-  void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
-  void queryClient.invalidateQueries({ queryKey: guestOrgKey(orgId) });
-  void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
+  invalidateAllGuestIdentities(queryClient, orgId);
+  void queryClient.invalidateQueries({
+    queryKey: orgRegistrationRequestsKey(orgId),
+  });
 }

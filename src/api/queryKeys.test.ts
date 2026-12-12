@@ -260,7 +260,6 @@ describe("registration invalidation", () => {
     const keys = invalidatedKeys((qc) =>
       invalidateRegistrationApproved(qc, "A", "m1"),
     );
-    expect(keys).toContainEqual(registrationRequestsKey("A", "m1"));
     expect(keys).toContainEqual(meetupKey("A", "m1"));
     expect(keys).toContainEqual(meetupsKey("A"));
     expect(keys).toContainEqual(meetupGuestsKey("A", "m1"));
@@ -268,7 +267,8 @@ describe("registration invalidation", () => {
     // The approval may replace the guest's Telegram, shown on their profile and in every list.
     expect(keys).toContainEqual(guestOrgKey("A"));
     expect(keys).toContainEqual(orgMeetupGuestsKey("A"));
-    expect(keys).not.toContainEqual(registrationRequestsKey("A", "m2"));
+    // Signals of other meetups' requests name guests by phone and Telegram.
+    expect(keys).toContainEqual(orgRegistrationRequestsKey("A"));
   });
 
   it("refreshes only the meetup's requests after a contact", () => {
