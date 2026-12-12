@@ -109,6 +109,9 @@ export const organizationKey = (orgId: string) => ["org", orgId] as const;
 
 export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 
+// An org's API tokens, never with their secrets.
+export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
+
 // Users matching the add-member search; the query is the text typed so far.
 export const userSearchKey = (q: string) => ["user-search", q] as const;
 

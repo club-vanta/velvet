@@ -9,7 +9,7 @@ import {
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { useGenerateRecoveryCode } from "../api/useStaffMutations";
-import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 
 type User = components["schemas"]["UserPublic"];
 

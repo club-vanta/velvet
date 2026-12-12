@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/domain/session";
 import { useOrganization } from "./api/useOrganizations";
+import { ApiTokensSection } from "./components/ApiTokensSection";
 import { EditOrgDialog } from "./components/EditOrgDialog";
 import { MembersSection } from "./components/MembersSection";
 import { OrgHeader } from "./components/OrgHeader";
@@ -34,6 +35,8 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
       />
 
       <MembersSection orgId={orgId} />
+
+      <ApiTokensSection orgId={orgId} />
 
       {isSiteAdmin && org && editOpen && (
         <EditOrgDialog org={org} onClose={() => setEditOpen(false)} />
