@@ -116,6 +116,7 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 
 - The backend's CORS allows only ports 5173, 5200 and 4173 on localhost: a dev server on any other port gets every API call blocked. Use `vite --mode smoke --port 5200` (stop it before running Cypress, which needs 5200).
 - To see the sign-up requests with real data: seed with `scripts/seed_e2e.py`, create a token in the org page, and POST to `/integrations/registrations` with it. A request is accepted only for the org's next open alter (date in the future, not finalized), and the seeded meetups are today's, so move one forward in the scratch database first.
+- Reusing a seeded scratch database without knowing its `E2E_PASSWORD`: don't re-seed (that resets the org). Set a known password on `e2e-owner` and `e2e-door` with `app.core.security.get_password_hash` and an `UPDATE users`, then log in at `/auth/token`.
 
 ### Cypress
 
