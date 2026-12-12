@@ -49,8 +49,11 @@ export type StubOptions<P extends keyof paths, M extends Method> = {
 
 export type StubErrorOptions<P extends keyof paths> = {
   statusCode: number;
-  /** FastAPI's error message, shown by the app as is. */
-  detail?: string;
+  /**
+   * FastAPI's `detail`: a message the app shows as is, or an object such as
+   * `{ code: "phone_taken", guest_id: "g-2" }`, sent unchanged.
+   */
+  detail?: string | Record<string, unknown>;
   params?: Partial<Record<PathParams<P & string>, string>>;
   /** Fail at the network level instead (offline, DNS, CORS). */
   forceNetworkError?: boolean;

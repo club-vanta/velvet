@@ -30,7 +30,13 @@ import {
   directoryFilterChipLabel,
 } from "../lib/directoryLabels";
 
-/** Search, filters and sort of the guest directory, with the active chips. */
+const STAFF_SORT_KEYS = DIRECTORY_SORT_KEYS.filter((k) => k !== "instagram");
+
+/**
+ * Search, filters and sort of the guest directory, with the active chips.
+ * Without `canSeeContact` (staff) it offers no Instagram filter or sort: the
+ * backend sends staff no Instagram handles.
+ */
 export function DirectoryToolbar({
   search,
   onSearch,
@@ -41,6 +47,7 @@ export function DirectoryToolbar({
   searching,
   shown,
   total,
+  canSeeContact,
 }: {
   search: string;
   onSearch: (search: string) => void;
@@ -51,6 +58,7 @@ export function DirectoryToolbar({
   searching: boolean;
   shown: number;
   total: number;
+  canSeeContact: boolean;
 }) {
   const { t } = useLanguage();
   const active = activeDirectoryFilters(filters);
@@ -72,16 +80,20 @@ export function DirectoryToolbar({
               label: t(MAZMO_FILTER_LABEL[v]),
             }))}
           />
-          <DropdownMenuSeparator />
-          <MenuRadios
-            label={t("instagramCol")}
-            value={filters.instagram}
-            onChange={(v) => setFilter("instagram", v)}
-            options={(["all", "with", "without"] as const).map((v) => ({
-              value: v,
-              label: t(INSTAGRAM_FILTER_LABEL[v]),
-            }))}
-          />
+          {canSeeContact && (
+            <>
+              <DropdownMenuSeparator />
+              <MenuRadios
+                label={t("instagramCol")}
+                value={filters.instagram}
+                onChange={(v) => setFilter("instagram", v)}
+                options={(["all", "with", "without"] as const).map((v) => ({
+                  value: v,
+                  label: t(INSTAGRAM_FILTER_LABEL[v]),
+                }))}
+              />
+            </>
+          )}
           <DropdownMenuSeparator />
           <MenuRadios
             label={t("pronouns")}
@@ -115,7 +127,7 @@ export function DirectoryToolbar({
         <SortMenu
           sort={sort}
           onSort={onSort}
-          keys={DIRECTORY_SORT_KEYS}
+          keys={canSeeContact ? DIRECTORY_SORT_KEYS : STAFF_SORT_KEYS}
           label={(k) => t(DIRECTORY_SORT_LABEL[k])}
           dirLabel={(k, d) => t(SORT_DIR_LABEL[k][d])}
         />

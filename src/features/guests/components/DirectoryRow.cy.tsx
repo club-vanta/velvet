@@ -9,13 +9,13 @@ const LUNA = makeGuest({
   instagram_username: "luna.ig",
 });
 
-function mount(guest = LUNA, status: VantStatus = "clear") {
+function mount(guest = LUNA, status: VantStatus = "clear", isOrgAdmin = true) {
   cy.mount(
     <ul className="@container">
       <DirectoryRow
         guest={guest}
         status={status}
-        isOrgAdmin
+        isOrgAdmin={isOrgAdmin}
         unbanPending={false}
         onAction={cy.spy().as("onAction")}
       />
@@ -41,6 +41,14 @@ describe("<DirectoryRow />", () => {
     );
     cy.getBySel("guest-mazmo-id").should("have.text", "—");
     cy.getBySel("guest-instagram").should("have.text", "—");
+  });
+
+  it("tells staff the Instagram handle is for admins", () => {
+    mount(makeGuest({ id: "g-1", instagram_username: null }), "clear", false);
+    cy.getBySel("guest-instagram").should(
+      "have.text",
+      "Only visible to admins",
+    );
   });
 
   it("marks a vanted guest and passes the row's actions up", () => {

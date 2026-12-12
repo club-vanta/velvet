@@ -73,10 +73,10 @@ describe("<GuestProfile />", () => {
     );
     cy.getBySel("guest-profile-pronoun").should("have.text", "he/him");
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "200003");
-    cy.getByRole("link", { name: "@juan.ig on Instagram" }).should(
-      "have.attr",
-      "href",
-      "https://instagram.com/juan.ig",
+    // Staff: the backend withholds contact data, the card says so.
+    cy.getBySel("guest-profile-instagram").should(
+      "have.text",
+      "Only visible to admins",
     );
   });
 

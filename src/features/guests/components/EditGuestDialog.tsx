@@ -4,28 +4,43 @@ import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { useEditGuest } from "../api/useEditGuest";
 import { editGuestBody } from "../lib/editGuestBody";
+import { GuestConflictError } from "../lib/guestConflict";
 import { DialogField } from "./DialogField";
 import { GuestActionDialog } from "./GuestActionDialog";
+import { GuestConflictNotice } from "./GuestConflictNotice";
 import { InstagramField } from "./InstagramField";
 
 // Only the identity fields are needed, so both GuestPublic and the
 // meetup-scoped GuestWithBanPublic can be passed in.
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "id" | "displayname" | "instagram_username"
+  "id" | "displayname" | "instagram_username" | "phone"
 >;
 
+/**
+ * Edits a guest. Phone and Instagram are only for those who can edit
+ * contact data (`canEditContact`, an org admin): without it the fields are
+ * not shown and their keys are never sent.
+ */
 export function EditGuestDialog({
   guest,
+  canEditContact,
   onClose,
 }: {
   guest: Guest;
+  canEditContact: boolean;
   onClose: () => void;
 }) {
   const { t } = useLanguage();
   const [displayname, setDisplayname] = useState(guest.displayname);
   const [instagram, setInstagram] = useState(guest.instagram_username ?? "");
+  const [phone, setPhone] = useState(guest.phone ?? "");
   const mutation = useEditGuest(guest.id);
+  const conflict =
+    mutation.error instanceof GuestConflictError ? mutation.error : null;
+  const form = canEditContact
+    ? { displayname, instagram, phone }
+    : { displayname };
 
   return (
     <GuestActionDialog
@@ -36,9 +51,7 @@ export function EditGuestDialog({
       isPending={mutation.isPending}
       canConfirm={!!displayname.trim()}
       onConfirm={() =>
-        mutation.mutate(editGuestBody(guest, { displayname, instagram }), {
-          onSuccess: onClose,
-        })
+        mutation.mutate(editGuestBody(guest, form), { onSuccess: onClose })
       }
       onClose={onClose}
     >
@@ -52,12 +65,35 @@ export function EditGuestDialog({
             disabled={mutation.isPending}
           />
         </DialogField>
-        <InstagramField
-          id="edit-guest-instagram"
-          value={instagram}
-          onChange={setInstagram}
-          disabled={mutation.isPending}
-        />
+        {canEditContact && (
+          <>
+            <DialogField htmlFor="edit-guest-phone" label={t("phoneOptional")}>
+              <Input
+                id="edit-guest-phone"
+                data-cy="edit-guest-phone"
+                type="tel"
+                autoComplete="off"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                disabled={mutation.isPending}
+              />
+            </DialogField>
+            <InstagramField
+              id="edit-guest-instagram"
+              value={instagram}
+              onChange={setInstagram}
+              disabled={mutation.isPending}
+            />
+          </>
+        )}
+        {conflict && (
+          <GuestConflictNotice
+            guestId={guest.id}
+            otherGuestId={conflict.guestId}
+            message={conflict.message}
+            canMerge
+          />
+        )}
       </div>
     </GuestActionDialog>
   );

@@ -1,3 +1,4 @@
+import { AdminOnlyValue } from "@/components/AdminOnlyValue";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import type { GuestAction } from "../lib/guestActions";
@@ -41,7 +42,9 @@ export function DirectoryRow({
           <div className="min-w-0 @3xl:w-44 @3xl:truncate">
             <dt className="inline font-medium">{t("instagramCol")}</dt>{" "}
             <dd className="inline" data-cy="guest-instagram">
-              {guest.instagram_username ? (
+              {!isOrgAdmin ? (
+                <AdminOnlyValue />
+              ) : guest.instagram_username ? (
                 <a
                   href={`https://instagram.com/${guest.instagram_username}`}
                   target="_blank"

@@ -72,6 +72,7 @@ export function AllGuestsTab({
           searching={view.searching}
           shown={view.shown}
           total={total}
+          canSeeContact={isOrgAdmin}
         />
       )}
       <GuestList

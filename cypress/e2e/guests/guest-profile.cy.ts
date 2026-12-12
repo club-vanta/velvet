@@ -51,10 +51,9 @@ describe("Guest profile", () => {
       cy.getBySel("guest-fact-age-value").should("have.text", "31 years");
       cy.getBySel("guest-fact-pronouns-value").should("have.text", "Feminine");
       cy.getBySel("guest-profile-mazmo-id").should("have.text", "200003");
-      cy.getByRole("link", { name: "@luna.ig on Instagram" }).should(
-        "have.attr",
-        "href",
-        "https://instagram.com/luna.ig",
+      cy.getBySel("guest-profile-phone").should(
+        "have.text",
+        "Only visible to admins",
       );
       cy.getBySel("guest-badge-vanted").should("not.exist");
     });
@@ -74,7 +73,11 @@ describe("Guest profile", () => {
       cy.getBySel("guest-fact-gender-value").should("have.text", "Not set");
       cy.getBySel("guest-fact-age-value").should("have.text", "Not set");
       cy.getBySel("guest-fact-pronouns-value").should("have.text", "Not set");
-      cy.getBySel("guest-profile-instagram").should("have.text", "Not set");
+      // Staff: the backend withholds contact data, the card says so.
+      cy.getBySel("guest-profile-instagram").should(
+        "have.text",
+        "Only visible to admins",
+      );
       cy.getBySel("guest-profile-pronoun").should("not.exist");
     });
 

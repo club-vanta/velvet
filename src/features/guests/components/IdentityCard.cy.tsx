@@ -1,5 +1,5 @@
 import { makeGuest, makeMazmoProfile } from "@/tests/factories";
-import type { Schema } from "@/tests/factories";
+import type { Role, Schema } from "@/tests/factories";
 import { IdentityCard } from "./IdentityCard";
 
 const LUNA = makeGuest({
@@ -10,7 +10,11 @@ const LUNA = makeGuest({
   mazmo_profile: makeMazmoProfile({ pronoun: "FEMALE" }),
 });
 
-function mount(guest: Schema<"GuestPublic"> = LUNA, showBanned = false) {
+function mount(
+  guest: Schema<"GuestPublic"> = LUNA,
+  showBanned = false,
+  as: Role = "orgAdmin",
+) {
   cy.mount(
     <div className="@container">
       <IdentityCard
@@ -20,6 +24,7 @@ function mount(guest: Schema<"GuestPublic"> = LUNA, showBanned = false) {
         showBanned={showBanned}
       />
     </div>,
+    { as },
   );
 }
 
@@ -42,16 +47,37 @@ describe("<IdentityCard />", () => {
     );
   });
 
+  it("shows the phone to an admin", () => {
+    mount({ ...LUNA, phone: "+5491155551234" });
+    cy.getBySel("guest-profile-phone").should("have.text", "+5491155551234");
+  });
+
   it("shows Not set for missing IDs", () => {
     mount(
       makeGuest({
         mazmo_user_id: null,
         instagram_username: null,
+        phone: null,
         mazmo_profile: null,
       }),
     );
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "Not set");
+    cy.getBySel("guest-profile-phone").should("have.text", "Not set");
     cy.getBySel("guest-profile-instagram").should("have.text", "Not set");
+  });
+
+  it("tells staff that phone and Instagram are for admins", () => {
+    mount(makeGuest({ instagram_username: null, phone: null }), false, "staff");
+    cy.getBySel("guest-profile-mazmo-id").should("have.text", "1001");
+    cy.getBySel("admin-only").should("have.length", 2);
+    cy.getBySel("guest-profile-phone").should(
+      "have.text",
+      "Only visible to admins",
+    );
+    cy.getBySel("guest-profile-instagram").should(
+      "have.text",
+      "Only visible to admins",
+    );
   });
 
   it("shows the org vant and Mazmo's flags as badges", () => {
