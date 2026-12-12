@@ -6,10 +6,19 @@ import { useActiveOrgId } from "@/domain/session";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { apiErrorMessage } from "../lib/apiErrorMessage";
+import {
+  apiErrorCode,
+  conflictGuestId,
+  GuestConflictError,
+} from "../lib/guestConflict";
 
 type UpdateGuestBody = components["schemas"]["UpdateGuestRequest"];
 
-/** Edits a guest's name and Instagram handle (see editGuestBody). */
+/**
+ * Edits a guest's name, Instagram handle and phone (see editGuestBody). A
+ * phone that belongs to another guest throws a GuestConflictError with no
+ * toast: the dialog shows it and offers the merge.
+ */
 export function useEditGuest(guestId: string) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
@@ -21,6 +30,13 @@ export function useEditGuest(guestId: string) {
         { params: { path: { org_id: orgId, guest_id: guestId } }, body },
       );
       if (error) {
+        const otherGuestId = conflictGuestId(error);
+        if (response.status === 409 && otherGuestId) {
+          throw new GuestConflictError(t("phoneTaken"), otherGuestId);
+        }
+        if (apiErrorCode(error) === "invalid_phone") {
+          throw new Error(t("invalidPhone"));
+        }
         throw new Error(
           apiErrorMessage(response.status, error, {}, "failedEditGuest", t),
         );
@@ -30,6 +46,8 @@ export function useEditGuest(guestId: string) {
       invalidateGuestIdentity(queryClient, orgId, guestId);
       toast.success(t("guestUpdated"));
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => {
+      if (!(err instanceof GuestConflictError)) toast.error(err.message);
+    },
   });
 }

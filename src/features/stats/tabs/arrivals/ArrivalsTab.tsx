@@ -10,7 +10,7 @@ import { StatsTabGate } from "../../components/StatsTabGate";
 import { ViewToggle } from "../../components/ViewToggle";
 import { useComparisonLine } from "../../hooks/useComparisonLine";
 import { StatsScopeContext } from "../../hooks/useStatsScope";
-import { useUrlView } from "../../hooks/useUrlView";
+import { useUrlView } from "@/hooks/useUrlView";
 import { useGroupLabels } from "../../lib/groupLabels";
 import { headlineGrid } from "../../lib/headlineGrid";
 import { ARRIVAL_BANDS, type ArrivalBand } from "../../lib/segment";

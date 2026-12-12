@@ -43,13 +43,18 @@ describe("<GuestIdentity />", () => {
           is_banned: true,
           mazmo_profile: makeMazmoProfile({ mazmo_suspended: true }),
         },
-        rsvp: { guest_type: "VENDOR", cancelled_rsvp: true, is_walkin: true },
+        rsvp: { guest_type: "VENDOR", cancelled_rsvp: true, source: "WALKIN" },
       }),
     );
     cy.getBySel("guest-badges").should(
       "have.text",
       "VendorCancelledWalk-inVantedSuspended on Mazmo",
     );
+  });
+
+  it("shows Web for an RSVP from the site", () => {
+    mount(makeMeetupGuest({ rsvp: { source: "WEB" } }));
+    cy.getBySel("guest-badges").should("have.text", "Web");
   });
 
   it("badges a guest on their first visit, first in the row", () => {

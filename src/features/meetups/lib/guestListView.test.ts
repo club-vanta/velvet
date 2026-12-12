@@ -23,6 +23,7 @@ function mg(
       mazmo_handle: null,
       displayname: name,
       instagram_username: null,
+      phone: null,
       is_banned: false,
       mazmo_profile: null,
     },
@@ -33,6 +34,7 @@ function mg(
       arrival_time: null,
       arrival_order: null,
       is_walkin: false,
+      source: "MAZMO",
       has_paid: false,
       paid_at: null,
       guest_type: "NORMAL",
@@ -115,11 +117,34 @@ describe("viewGuestList", () => {
     expect(activeGuestFilters(filters, true)).toEqual(["payment"]);
   });
 
+  it("walkinOnly reads source, not is_walkin", () => {
+    const list = [
+      mg(1, "By source", { source: "WALKIN", is_walkin: false }),
+      mg(2, "By flag", { source: "MAZMO", is_walkin: true }),
+    ];
+
+    expect(
+      names(
+        viewGuestList(
+          list,
+          { ...DEFAULT_GUEST_FILTERS, walkinOnly: true },
+          DEFAULT_GUEST_SORT,
+          false,
+        ),
+      ),
+    ).toEqual(["By source"]);
+  });
+
   it("combines filters", () => {
     const list = [
-      mg(1, "Walkin in", { is_walkin: true, has_arrived: true }),
-      mg(2, "Walkin out", { is_walkin: true }),
+      mg(1, "Walkin in", {
+        source: "WALKIN",
+        is_walkin: true,
+        has_arrived: true,
+      }),
+      mg(2, "Walkin out", { source: "WALKIN", is_walkin: true }),
       mg(3, "Cancelled", { cancelled_rsvp: true }),
+      mg(4, "Web", { source: "WEB" }),
     ];
     const filters = {
       ...DEFAULT_GUEST_FILTERS,
@@ -138,7 +163,7 @@ describe("viewGuestList", () => {
           false,
         ),
       ),
-    ).toEqual(["Walkin in", "Walkin out"]);
+    ).toEqual(["Walkin in", "Walkin out", "Web"]);
   });
 
   it("keeps only first-time guests with the first-time filter", () => {

@@ -1,6 +1,7 @@
 import {
   MEMBERS,
   VANTA,
+  stubApiTokens,
   stubMembers,
   stubOrganization,
   stubOrganizationDetail,
@@ -160,6 +161,7 @@ describe("Organization members", () => {
 
   it("shows placeholders while the members load", () => {
     stubOrganization();
+    stubApiTokens();
     stubMembers(MEMBERS, { delay: 1000 });
     cy.visit(`/organizations/${VANTA.id}`);
 
@@ -171,6 +173,7 @@ describe("Organization members", () => {
 
   it("shows an error with a retry when the members fail to load", () => {
     stubOrganization();
+    stubApiTokens();
     cy.stubApiError("GET", "/organizations/{org_id}/members", {
       statusCode: 500,
     }).as("getMembers");

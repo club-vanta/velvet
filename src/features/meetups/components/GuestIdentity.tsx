@@ -66,8 +66,13 @@ export function GuestIdentity({
           {rsvp.cancelled_rsvp && (
             <Badge variant="outline">{t("rsvpCancelled")}</Badge>
           )}
-          {rsvp.is_walkin && (
+          {rsvp.source === "WALKIN" && (
             <Badge variant="outline">{t("walkinLabel")}</Badge>
+          )}
+          {rsvp.source === "WEB" && (
+            <Badge variant="outline" data-cy="guest-badge-web">
+              {t("webLabel")}
+            </Badge>
           )}
           {guest.is_banned && (
             <Badge variant="destructive">{t("banned")}</Badge>

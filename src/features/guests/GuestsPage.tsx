@@ -46,7 +46,10 @@ export function GuestsPage() {
         </TabsContent>
       </Tabs>
       {addGuestOpen && (
-        <AddGuestDialog onClose={() => setAddGuestOpen(false)} />
+        <AddGuestDialog
+          canEditContact={isOrgAdmin}
+          onClose={() => setAddGuestOpen(false)}
+        />
       )}
     </div>
   );

@@ -13,18 +13,21 @@ type Meetup = components["schemas"]["MeetupPublic"];
 
 /**
  * The meetup's title card: its date, name and badges, where it happens and
- * its Mazmo event, with the meetup's tools in a band below (`toolbar`).
+ * its Mazmo event, with the meetup's tools in a band below (`toolbar`). A
+ * `notice` about the meetup (pending requests) sits right above that band.
  */
 export function MeetupHeader({
   orgId,
   meetup,
   canEditLocation,
   toolbar,
+  notice,
 }: {
   orgId: string;
   meetup: Meetup;
   canEditLocation: boolean;
   toolbar: ReactNode;
+  notice?: ReactNode;
 }) {
   const { t } = useLanguage();
   const relativeDay = useRelativeDay();
@@ -83,6 +86,7 @@ export function MeetupHeader({
           />
         </div>
       </div>
+      {notice && <div className="px-4 pb-4 @md:px-6">{notice}</div>}
       {toolbar}
     </section>
   );

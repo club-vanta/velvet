@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllGuests } from "@/domain/guest";
 import { featuredMeetup, useOrgMeetups } from "@/domain/meetup";
-import { useAuth, useOrg } from "@/domain/session";
+import { useAuth, useIsOrgAdmin, useOrg } from "@/domain/session";
 import { usePendingStaff } from "@/features/staff";
 import { useLanguage } from "@/lib/i18n";
 import { FeaturedMeetup } from "./components/FeaturedMeetup";
@@ -18,9 +18,14 @@ export function DashboardPage() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const isSiteAdmin = user?.role.name === "SITE_ADMIN";
+  const isOrgAdmin = useIsOrgAdmin();
   const orgId = activeOrg?.org_id ?? "";
 
-  const meetupsQ = useOrgMeetups(orgId);
+  // For admins the meetups refresh every minute, so the pending sign-up
+  // count on the featured meetup does not go stale.
+  const meetupsQ = useOrgMeetups(orgId, {
+    refetchInterval: isOrgAdmin ? 60_000 : undefined,
+  });
   const guestsQ = useAllGuests();
   const pendingQ = usePendingStaff({ enabled: isSiteAdmin });
 

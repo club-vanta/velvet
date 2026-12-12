@@ -1,15 +1,21 @@
+import { AdminOnlyValue } from "@/components/AdminOnlyValue";
+import { useIsOrgAdmin } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { ExternalProfileLink } from "./ExternalProfileLink";
 
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "mazmo_user_id" | "instagram_username"
+  "mazmo_user_id" | "instagram_username" | "phone"
 >;
 
-/** The card's footer: Mazmo ID and Instagram. */
+/**
+ * The card's footer: Mazmo ID, phone and Instagram. Staff see that the
+ * contact fields exist but not their values, which the backend withholds.
+ */
 export function ProfileIds({ guest }: { guest: Guest }) {
   const { t } = useLanguage();
+  const canSeeContact = useIsOrgAdmin();
   const notSet = <span className="text-muted-foreground">{t("notSet")}</span>;
   const instagram = guest.instagram_username;
   return (
@@ -21,10 +27,18 @@ export function ProfileIds({ guest }: { guest: Guest }) {
             {guest.mazmo_user_id ?? notSet}
           </dd>
         </div>
+        <div className="flex items-baseline gap-2">
+          <dt className="text-xs text-muted-foreground">{t("phone")}</dt>
+          <dd className="tabular-nums" data-cy="guest-profile-phone">
+            {!canSeeContact ? <AdminOnlyValue /> : (guest.phone ?? notSet)}
+          </dd>
+        </div>
         <div className="flex min-w-0 items-baseline gap-2">
           <dt className="text-xs text-muted-foreground">{t("instagramCol")}</dt>
           <dd className="min-w-0" data-cy="guest-profile-instagram">
-            {instagram ? (
+            {!canSeeContact ? (
+              <AdminOnlyValue />
+            ) : instagram ? (
               <ExternalProfileLink
                 href={`https://instagram.com/${encodeURIComponent(instagram)}`}
                 label={t("instagramProfileLink").replace("{0}", instagram)}

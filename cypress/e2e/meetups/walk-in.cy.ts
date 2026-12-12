@@ -98,14 +98,20 @@ describe("Add a walk-in", () => {
       "POST",
       "/organizations/{org_id}/meetups/{meetup_id}/guests/{guest_id}/add-walkin",
       {
-        body: makeMeetupGuest({ guest: PEREZ, rsvp: { is_walkin: true } }),
+        body: makeMeetupGuest({
+          guest: PEREZ,
+          rsvp: { source: "WALKIN", is_walkin: true },
+        }),
         statusCode: 201,
         params: { guest_id: "g-perez" },
       },
     ).as("addWalkin");
     stubMeetupGuests("m-1", [
       ON_LIST,
-      makeMeetupGuest({ guest: PEREZ, rsvp: { is_walkin: true } }),
+      makeMeetupGuest({
+        guest: PEREZ,
+        rsvp: { source: "WALKIN", is_walkin: true },
+      }),
     ]);
     openPicker();
     cy.wait("@directory");
@@ -232,7 +238,10 @@ describe(
         "POST",
         "/organizations/{org_id}/meetups/{meetup_id}/guests/{guest_id}/add-walkin",
         {
-          body: makeMeetupGuest({ guest: NANDU, rsvp: { is_walkin: true } }),
+          body: makeMeetupGuest({
+            guest: NANDU,
+            rsvp: { source: "WALKIN", is_walkin: true },
+          }),
           statusCode: 201,
         },
       ).as("addWalkin");

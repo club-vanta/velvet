@@ -83,7 +83,7 @@ function matches(
     if (f.payment === "unpaid" && (exempt || rsvp.has_paid)) return false;
     if (f.payment === "exempt" && !exempt) return false;
   }
-  if (f.walkinOnly && !rsvp.is_walkin) return false;
+  if (f.walkinOnly && rsvp.source !== "WALKIN") return false;
   if (f.bannedOnly && !guest.is_banned) return false;
   if (f.firstTimeOnly && !isFirstTime(mg)) return false;
   return true;

@@ -13,6 +13,14 @@ export const orgMeetupGuestsKey = (orgId: string) =>
 export const meetupGuestsKey = (orgId: string, meetupId: string) =>
   [...orgMeetupGuestsKey(orgId), meetupId] as const;
 
+/** Every meetup's sign-up requests of the org (the prefix of registrationRequestsKey). */
+export const orgRegistrationRequestsKey = (orgId: string) =>
+  ["registration-requests", orgId] as const;
+
+// A meetup's sign-up requests from the site, every status.
+export const registrationRequestsKey = (orgId: string, meetupId: string) =>
+  [...orgRegistrationRequestsKey(orgId), meetupId] as const;
+
 export const meetupWeatherKey = (orgId: string, meetupId: string) =>
   ["meetup-weather", orgId, meetupId] as const;
 
@@ -109,6 +117,16 @@ export const organizationKey = (orgId: string) => ["org", orgId] as const;
 
 export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 
+// An org's API tokens, never with their secrets.
+export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
+
+export function invalidateApiTokens(
+  queryClient: QueryClient,
+  orgId: string,
+): void {
+  void queryClient.invalidateQueries({ queryKey: apiTokensKey(orgId) });
+}
+
 // Users matching the add-member search; the query is the text typed so far.
 export const userSearchKey = (q: string) => ["user-search", q] as const;
 
@@ -152,6 +170,26 @@ export function invalidateAllGuestIdentities(
   void queryClient.invalidateQueries({ queryKey: bannedGuestsKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: guestOrgKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
+}
+
+/**
+ * A merge deletes the absorbed guest and moves its RSVPs, vants and history
+ * to the guest that stays, so the absorbed guest's cache is dropped (a
+ * refetch would 404), and every guest identity and attendance of the org is
+ * refreshed.
+ */
+export function invalidateGuestsMerged(
+  queryClient: QueryClient,
+  orgId: string,
+  absorbedId: string,
+): void {
+  queryClient.removeQueries({ queryKey: guestKey(orgId, absorbedId) });
+  invalidateAllGuestIdentities(queryClient, orgId);
+  void queryClient.invalidateQueries({ queryKey: guestMeetupsOrgKey(orgId) });
+  // A request's signals can point at the absorbed guest.
+  void queryClient.invalidateQueries({
+    queryKey: orgRegistrationRequestsKey(orgId),
+  });
 }
 
 /**
@@ -261,4 +299,43 @@ export function invalidateMeetup(
 ): void {
   void queryClient.invalidateQueries({ queryKey: meetupKey(orgId, meetupId) });
   invalidateMeetups(queryClient, orgId);
+}
+
+/** Marking a request as contacted changes only the request list. */
+export function invalidateRegistrationRequests(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: registrationRequestsKey(orgId, meetupId),
+  });
+}
+
+/**
+ * A rejected request (or one another admin already decided) changes the
+ * request list and the meetup's pending count, shown on its page and in the
+ * meetup list.
+ */
+export function invalidateRegistrationRejected(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  invalidateRegistrationRequests(queryClient, orgId, meetupId);
+  invalidateMeetup(queryClient, orgId, meetupId);
+}
+
+/**
+ * Approving also RSVPs the guest to the meetup, and may create the guest,
+ * so the guest list and the org's guests are refreshed too.
+ */
+export function invalidateRegistrationApproved(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  invalidateRegistrationRejected(queryClient, orgId, meetupId);
+  invalidateMeetupGuests(queryClient, orgId, meetupId);
+  void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
 }

@@ -19,6 +19,7 @@ export function makeMeetup(overrides: Partial<Meetup> = {}): Meetup {
     longitude: null,
     cover_url: null,
     excerpt: null,
+    pending_requests_count: 0,
     ...overrides,
   };
 }
@@ -33,6 +34,7 @@ export function makeRsvp(
     arrival_time: null,
     arrival_order: null,
     is_walkin: false,
+    source: "MAZMO",
     has_paid: false,
     paid_at: null,
     guest_type: "NORMAL",

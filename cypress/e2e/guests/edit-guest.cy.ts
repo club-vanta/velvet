@@ -34,7 +34,7 @@ function stubEdit() {
 
 describe("Editing a guest", () => {
   beforeEach(() => {
-    cy.loginAs("staff");
+    cy.loginAs("orgAdmin");
   });
 
   context("from the directory", () => {
@@ -134,6 +134,29 @@ describe("Editing a guest", () => {
     });
   });
 
+  it("edits the phone and shows it on the profile", () => {
+    stubGuestProfile(LUNA);
+    cy.visit("/guests/guest-luna");
+    cy.wait("@getGuest");
+    cy.getBySel("guest-profile-phone").should("have.text", "Not set");
+    const withPhone = { ...LUNA, phone: "+5491155551234" };
+    cy.stubApi("PATCH", "/organizations/{org_id}/guests/{guest_id}", {
+      body: withPhone,
+      params: { guest_id: "guest-luna" },
+    }).as("edit");
+    stubGuestProfile(withPhone);
+
+    cy.getBySel("guest-profile-edit").click();
+    cy.getBySel("edit-guest-phone").type("11 5555-1234");
+    saveButton().click();
+
+    cy.wait("@edit")
+      .its("request.body")
+      .should("deep.equal", { phone: "11 5555-1234" });
+    cy.wait("@getGuest");
+    cy.getBySel("guest-profile-phone").should("have.text", "+5491155551234");
+  });
+
   it("refreshes the profile and its name history after a rename", () => {
     stubGuestProfile(LUNA);
     cy.visit("/guests/guest-luna");
@@ -165,5 +188,26 @@ describe("Editing a guest", () => {
       .first()
       .findBySel("history-name")
       .should("have.text", "Luna Roja");
+  });
+});
+
+describe("Editing a guest as staff", () => {
+  it("edits the name only, with no phone or Instagram", () => {
+    cy.loginAs("staff");
+    stubGuestProfile(LUNA);
+    cy.visit("/guests/guest-luna");
+    cy.wait("@getGuest");
+    stubEdit();
+
+    cy.getBySel("guest-profile-edit").click();
+    cy.getBySel("edit-guest-phone").should("not.exist");
+    cy.getBySel("edit-guest-instagram").should("not.exist");
+    cy.getBySel("edit-guest-displayname").clear();
+    cy.getBySel("edit-guest-displayname").type("Luna Roja");
+    saveButton().click();
+
+    cy.wait("@edit")
+      .its("request.body")
+      .should("deep.equal", { displayname: "Luna Roja" });
   });
 });

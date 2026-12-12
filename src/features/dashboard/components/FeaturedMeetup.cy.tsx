@@ -56,6 +56,54 @@ describe("<FeaturedMeetup />", () => {
     );
   });
 
+  it("shows the pending requests inside the card", () => {
+    cy.stubApi("GET", "/organizations/{org_id}/meetups/{meetup_id}/stats", {
+      body: makeMeetupStats(),
+      params: { org_id: ORG_ID, meetup_id: "m-1" },
+    });
+    cy.mount(
+      <div className="@container">
+        <FeaturedMeetup
+          orgId={ORG_ID}
+          meetup={makeMeetup({ id: "m-1", pending_requests_count: 2 })}
+          timing="today"
+        />
+      </div>,
+      { as: "orgAdmin" },
+    );
+    cy.getBySel("dashboard-featured").within(() => {
+      cy.getBySel("pending-requests-notice").should("exist");
+      cy.getBySel("pending-requests-text").should(
+        "have.text",
+        "2 pending requests",
+      );
+      cy.getBySel("pending-requests-review").should(
+        "have.attr",
+        "href",
+        "/meetups/m-1?tab=requests",
+      );
+    });
+  });
+
+  it("hides the pending requests from staff", () => {
+    cy.stubApi("GET", "/organizations/{org_id}/meetups/{meetup_id}/stats", {
+      body: makeMeetupStats(),
+      params: { org_id: ORG_ID, meetup_id: "m-1" },
+    });
+    cy.mount(
+      <div className="@container">
+        <FeaturedMeetup
+          orgId={ORG_ID}
+          meetup={makeMeetup({ id: "m-1", pending_requests_count: 2 })}
+          timing="today"
+        />
+      </div>,
+      { as: "staff" },
+    );
+    cy.getBySel("dashboard-featured").should("exist");
+    cy.getBySel("pending-requests-notice").should("not.exist");
+  });
+
   it("offers a retry when its numbers fail to load", () => {
     cy.stubApiError(
       "GET",

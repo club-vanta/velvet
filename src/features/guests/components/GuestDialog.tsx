@@ -1,4 +1,5 @@
 import type { components } from "@/api/types";
+import { useIsOrgAdmin } from "@/domain/session";
 import type { GuestDialogKind } from "../lib/guestActions";
 import { BanDialog } from "./BanDialog";
 import { EditGuestDialog } from "./EditGuestDialog";
@@ -19,11 +20,24 @@ export function GuestDialog({
   orgId: string;
   onClose: () => void;
 }) {
+  const isOrgAdmin = useIsOrgAdmin();
   switch (dialog?.kind) {
     case "edit":
-      return <EditGuestDialog guest={dialog.guest} onClose={onClose} />;
+      return (
+        <EditGuestDialog
+          guest={dialog.guest}
+          canEditContact={isOrgAdmin}
+          onClose={onClose}
+        />
+      );
     case "link":
-      return <LinkMazmoDialog guest={dialog.guest} onClose={onClose} />;
+      return (
+        <LinkMazmoDialog
+          guest={dialog.guest}
+          canMerge={isOrgAdmin}
+          onClose={onClose}
+        />
+      );
     case "unlink":
       return <UnlinkMazmoDialog guest={dialog.guest} onClose={onClose} />;
     case "ban":

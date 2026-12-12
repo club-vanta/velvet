@@ -1,16 +1,31 @@
 import { makeGuest } from "@/tests/factories";
 import { LinkMazmoDialog } from "./LinkMazmoDialog";
 
+const LINK = "/organizations/{org_id}/guests/{guest_id}/link-mazmo";
+
+function mount(canMerge: boolean) {
+  cy.mount(
+    <LinkMazmoDialog
+      guest={{ id: "g-1" }}
+      canMerge={canMerge}
+      onClose={cy.spy().as("onClose")}
+    />,
+    { as: canMerge ? "orgAdmin" : "staff" },
+  );
+}
+
+function linkTakenAccount() {
+  cy.stubApiError("PATCH", LINK, {
+    statusCode: 409,
+    detail: { code: "mazmo_taken", guest_id: "g-2" },
+  }).as("link");
+  cy.getBySel("link-mazmo-username").type("luna");
+  cy.getBySel("link-mazmo-dialog-confirm").click();
+  cy.wait("@link");
+}
+
 describe("<LinkMazmoDialog />", () => {
-  beforeEach(() => {
-    cy.mount(
-      <LinkMazmoDialog
-        guest={{ id: "g-1" }}
-        onClose={cy.spy().as("onClose")}
-      />,
-      { as: "staff" },
-    );
-  });
+  beforeEach(() => mount(false));
 
   it("needs a handle, sends it trimmed and closes", () => {
     cy.stubApi(
@@ -73,5 +88,32 @@ describe("<LinkMazmoDialog />", () => {
       "1",
     );
     cy.checkA11yAA('[role="dialog"]');
+  });
+});
+
+describe("<LinkMazmoDialog /> when the account is taken", () => {
+  it("offers an admin the merge", () => {
+    mount(true);
+    linkTakenAccount();
+    cy.getBySel("guest-conflict-notice").should(
+      "have.text",
+      "This Mazmo account already belongs to another guest of this organization. Compare and merge",
+    );
+    cy.getBySel("guest-conflict-merge").should(
+      "have.attr",
+      "href",
+      "/guests/g-1/merge?with=g-2",
+    );
+    cy.get("@onClose").should("not.have.been.called");
+  });
+
+  it("tells staff an admin can merge them", () => {
+    mount(false);
+    linkTakenAccount();
+    cy.getBySel("guest-conflict-notice").should(
+      "have.text",
+      "This Mazmo account already belongs to another guest of this organization. An admin can merge them.",
+    );
+    cy.getBySel("guest-conflict-merge").should("not.exist");
   });
 });

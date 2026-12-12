@@ -156,3 +156,15 @@ export function stubGuestDirectory(guests: Schema<"GuestPublic">[]): void {
     body: { total: guests.length, guests },
   }).as("directory");
 }
+
+/** GET a meetup's sign-up requests (@requests), every status. */
+export function stubRegistrationRequests(
+  meetupId: string,
+  requests: Schema<"RegistrationRequestOut">[],
+): void {
+  cy.stubApi(
+    "GET",
+    "/organizations/{org_id}/meetups/{meetup_id}/registration-requests",
+    { body: requests, params: { meetup_id: meetupId } },
+  ).as("requests");
+}

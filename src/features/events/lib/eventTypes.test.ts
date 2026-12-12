@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { translations, type TranslationKey } from "@/lib/i18n";
 import { makeEventLog } from "@/tests/factories";
-import { eventBadgeVariant, eventReason, eventTypeLabel } from "./eventTypes";
+import {
+  eventActorLabel,
+  eventBadgeVariant,
+  eventReason,
+  eventTypeLabel,
+} from "./eventTypes";
 
 const t = (key: TranslationKey) => translations.en[key];
 const tEs = (key: TranslationKey) => translations.es[key];
@@ -19,6 +24,18 @@ describe("eventTypeLabel", () => {
   it("does not treat inherited object keys as event types", () => {
     expect(eventTypeLabel("toString", t)).toBe("toString");
   });
+
+  it("labels the sign-up request types in both languages", () => {
+    expect(eventTypeLabel("REGISTRATION_REQUESTED", t)).toBe(
+      "Sign-up requested",
+    );
+    expect(eventTypeLabel("REGISTRATION_REQUESTED", tEs)).toBe(
+      "Solicitud recibida",
+    );
+    expect(eventTypeLabel("REGISTRATION_CONTACTED", t)).toBe(
+      "Contacted on WhatsApp",
+    );
+  });
 });
 
 describe("eventBadgeVariant", () => {
@@ -26,6 +43,38 @@ describe("eventBadgeVariant", () => {
     expect(eventBadgeVariant("BAN")).toBe("destructive");
     expect(eventBadgeVariant("CHECK_IN")).toBe("default");
     expect(eventBadgeVariant("SOMETHING_NEW")).toBe("outline");
+    expect(eventBadgeVariant("REGISTRATION_APPROVED")).toBe("default");
+  });
+});
+
+describe("eventActorLabel", () => {
+  it("names the user who acted", () => {
+    expect(
+      eventActorLabel(
+        makeEventLog({
+          actor: { id: 3, username: "door" },
+          actor_token: null,
+        }),
+        t,
+      ),
+    ).toBe("door");
+  });
+
+  it("names the API token that acted, marked as a token", () => {
+    const event = makeEventLog({
+      actor: null,
+      actor_token: { id: "tok-1", name: "Sitio club-vanta.com" },
+    });
+    expect(eventActorLabel(event, t)).toBe("Sitio club-vanta.com (API token)");
+    expect(eventActorLabel(event, tEs)).toBe(
+      "Sitio club-vanta.com (token de API)",
+    );
+  });
+
+  it("is null when no actor is recorded", () => {
+    expect(
+      eventActorLabel(makeEventLog({ actor: null, actor_token: null }), t),
+    ).toBeNull();
   });
 });
 

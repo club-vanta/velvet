@@ -64,6 +64,31 @@ describe("Featured meetup on the dashboard", () => {
     });
   });
 
+  it("asks an admin to review the pending sign-up requests in the card", () => {
+    cy.loginAs("orgAdmin");
+    const pending = makeMeetup({
+      id: "m-today",
+      name: "Tonight",
+      date: meetupDate(0),
+      pending_requests_count: 2,
+    });
+    stubDashboard({ meetups: [pending], stats });
+    cy.visit("/dashboard");
+    cy.wait("@getMeetupStats");
+
+    cy.getBySel("dashboard-featured").within(() => {
+      cy.getBySel("pending-requests-text").should(
+        "have.text",
+        "2 pending requests",
+      );
+      cy.getBySel("pending-requests-review").should(
+        "have.attr",
+        "href",
+        "/meetups/m-today?tab=requests",
+      );
+    });
+  });
+
   it("features the nearest upcoming meetup when there is none today", () => {
     stubDashboard({ meetups: [inTwoWeeks, nextWeek, lastWeek] });
     cy.visit("/dashboard");

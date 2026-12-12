@@ -42,7 +42,10 @@ describe("<WalkinDialog />", () => {
       "POST",
       "/organizations/{org_id}/meetups/{meetup_id}/guests/{guest_id}/add-walkin",
       {
-        body: makeMeetupGuest({ guest: PEREZ, rsvp: { is_walkin: true } }),
+        body: makeMeetupGuest({
+          guest: PEREZ,
+          rsvp: { source: "WALKIN", is_walkin: true },
+        }),
         statusCode: 201,
         params: { org_id: "org-1", meetup_id: "meetup-1", guest_id: "g-perez" },
       },

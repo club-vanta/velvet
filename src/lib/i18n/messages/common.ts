@@ -15,6 +15,7 @@ export const en = {
   networkError: "Could not reach the server.\nCheck your connection.",
   carouselPrevious: "Previous",
   carouselNext: "Next",
+  onlyVisibleToAdmins: "Only visible to admins",
 };
 
 export const es: Record<keyof typeof en, string> = {
@@ -30,4 +31,5 @@ export const es: Record<keyof typeof en, string> = {
   networkError: "No se pudo conectar con el servidor.\nVerificá tu conexión.",
   carouselPrevious: "Anterior",
   carouselNext: "Siguiente",
+  onlyVisibleToAdmins: "Solo visible para admins",
 };

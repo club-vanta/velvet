@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useIsOrgAdmin, useOrg } from "@/domain/session";
@@ -9,7 +9,8 @@ import { GuestDialog, type OpenGuestDialog } from "./components/GuestDialog";
 import { GuestProfile } from "./components/GuestProfile";
 import { GuestProfileActions } from "./components/GuestProfileActions";
 import { NoOrganization } from "./components/NoOrganization";
-import type { GuestAction } from "./lib/guestActions";
+import { useLeaveOnOrgSwitch } from "./hooks/useLeaveOnOrgSwitch";
+import type { ProfileAction } from "./lib/guestActions";
 import { vantStatus } from "./lib/vantStatus";
 
 type Guest = components["schemas"]["GuestPublic"];
@@ -27,23 +28,14 @@ export function GuestDetailPage() {
   const [dialog, setDialog] = useState<OpenGuestDialog | null>(null);
   const unban = useUnbanGuest(orgId);
 
-  // A guest belongs to one org: after switching org, this page would show a
-  // guest of the other one, so go back to the list. Going from no org (a site
-  // admin's list still loading) to the first org is not a switch.
   const navigate = useNavigate();
-  const firstOrgId = useRef("");
-  useEffect(() => {
-    if (!orgId) return;
-    if (!firstOrgId.current) firstOrgId.current = orgId;
-    else if (orgId !== firstOrgId.current) {
-      navigate("/guests", { replace: true });
-    }
-  }, [orgId, navigate]);
+  useLeaveOnOrgSwitch(orgId);
 
   if (!activeOrg) return <NoOrganization />;
 
-  const onAction = (action: GuestAction, guest: Guest) => {
+  const onAction = (action: ProfileAction, guest: Guest) => {
     if (action === "unban") unban.mutate(guest);
+    else if (action === "merge") navigate(`/guests/${guest.id}/merge`);
     else setDialog({ kind: action, guest });
   };
 

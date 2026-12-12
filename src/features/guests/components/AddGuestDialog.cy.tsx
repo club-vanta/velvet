@@ -3,12 +3,18 @@ import { AddGuestDialog } from "./AddGuestDialog";
 
 const GUEST = makeGuest({ displayname: "Cindy" });
 
+function mount(canEditContact: boolean) {
+  cy.mount(
+    <AddGuestDialog
+      canEditContact={canEditContact}
+      onClose={cy.spy().as("onClose")}
+    />,
+    { as: canEditContact ? "orgAdmin" : "staff" },
+  );
+}
+
 describe("<AddGuestDialog />", () => {
-  beforeEach(() => {
-    cy.mount(<AddGuestDialog onClose={cy.spy().as("onClose")} />, {
-      as: "staff",
-    });
-  });
+  beforeEach(() => mount(true));
 
   it("starts on the Mazmo tab, focused on the handle, with Add disabled", () => {
     cy.getByRole("tab", { name: "With Mazmo" }).should(
@@ -92,5 +98,24 @@ describe("<AddGuestDialog />", () => {
       "1",
     );
     cy.checkA11yAA('[role="dialog"]');
+  });
+});
+
+describe("<AddGuestDialog /> for staff", () => {
+  beforeEach(() => mount(false));
+
+  it("offers no Instagram field and sends no Instagram key", () => {
+    cy.stubApi("POST", "/organizations/{org_id}/guests/manual", {
+      body: GUEST,
+    }).as("add");
+    cy.getBySel("add-guest-instagram-mazmo").should("not.exist");
+    cy.getByRole("tab", { name: "Manual" }).click();
+    cy.getBySel("add-guest-instagram-manual").should("not.exist");
+    cy.getBySel("add-guest-displayname").type("Cindy");
+    cy.getBySel("add-guest-dialog-confirm").click();
+
+    cy.wait("@add")
+      .its("request.body")
+      .should("deep.equal", { displayname: "Cindy" });
   });
 });

@@ -15,11 +15,15 @@ import { MeetupDialogs } from "./components/MeetupDialogs";
 import { MeetupHeader } from "./components/MeetupHeader";
 import { MeetupHeaderSkeleton } from "./components/MeetupHeaderSkeleton";
 import { MeetupSummary } from "./components/MeetupSummary";
+import { MeetupTabs } from "./components/MeetupTabs";
 import { MeetupToolbar } from "./components/MeetupToolbar";
 import { NoActiveOrg } from "./components/NoActiveOrg";
+import { PendingRequestsNotice } from "./components/PendingRequestsNotice";
+import { RegistrationRequestsTab } from "./components/RegistrationRequestsTab";
 import { RetryAlert } from "./components/RetryAlert";
 import { useGuestListView } from "./hooks/useGuestListView";
 import { useMeetupDialogs } from "./hooks/useMeetupDialogs";
+import { useMeetupTab } from "./hooks/useMeetupTab";
 import { useProfileSheet } from "./hooks/useProfileSheet";
 import { countFirstTime } from "./lib/firstTime";
 import { checkedInMessage, type GuestRowContext } from "./lib/guestRow";
@@ -45,6 +49,7 @@ export function MeetupDetailPage() {
   const setType = useSetGuestType(orgId, meetupId);
   const dialogs = useMeetupDialogs();
   const profile = useProfileSheet();
+  const { tab, setTab } = useMeetupTab();
 
   const meetup = meetupQ.data;
   const requiresPayment = meetup?.requires_payment ?? false;
@@ -52,6 +57,7 @@ export function MeetupDetailPage() {
   const list = useGuestListView(allGuests, requiresPayment);
   const hasGuests = !guestsQ.isLoading && allGuests.length > 0;
   const firstTime = countFirstTime(allGuests);
+  const pendingCount = meetup?.pending_requests_count ?? 0;
 
   function checkInGuest(guest: MeetupGuest) {
     if (guest.guest.is_banned) {
@@ -113,6 +119,15 @@ export function MeetupDetailPage() {
           orgId={orgId}
           meetup={meetup}
           canEditLocation={isOrgAdmin}
+          // Only an admin can decide, so only an admin is nudged to.
+          notice={
+            isOrgAdmin && pendingCount > 0 ? (
+              <PendingRequestsNotice
+                count={pendingCount}
+                action={{ onReview: () => setTab("requests") }}
+              />
+            ) : undefined
+          }
           toolbar={
             <MeetupToolbar
               orgId={orgId}
@@ -145,12 +160,14 @@ export function MeetupDetailPage() {
                   firstTime: {
                     ...firstTime,
                     // The card counts active RSVPs only, so show the same guests.
-                    onShowOnly: () =>
+                    onShowOnly: () => {
+                      setTab("guests");
                       list.setFilters({
                         ...list.filters,
                         firstTimeOnly: true,
                         rsvp: "active",
-                      }),
+                      });
+                    },
                   },
                 }
               : undefined
@@ -158,37 +175,49 @@ export function MeetupDetailPage() {
         />
       )}
 
-      {hasGuests && (
-        <GuestListToolbar
-          search={list.search}
-          onSearch={list.setSearch}
-          filters={list.filters}
-          onFilters={list.setFilters}
-          sort={list.sort}
-          onSort={list.setSort}
-          requiresPayment={requiresPayment}
-          shown={list.shown.length}
-          total={allGuests.length}
-        />
-      )}
+      <MeetupTabs
+        tab={tab}
+        onTab={setTab}
+        pendingCount={pendingCount}
+        guests={
+          <>
+            {hasGuests && (
+              <GuestListToolbar
+                search={list.search}
+                onSearch={list.setSearch}
+                filters={list.filters}
+                onFilters={list.setFilters}
+                sort={list.sort}
+                onSort={list.setSort}
+                requiresPayment={requiresPayment}
+                shown={list.shown.length}
+                total={allGuests.length}
+              />
+            )}
 
-      {guestsQ.isError && (
-        <RetryAlert
-          message={t("failedLoadGuestList")}
-          onRetry={() => guestsQ.refetch()}
-          data-cy="guest-list-error"
-        />
-      )}
+            {guestsQ.isError && (
+              <RetryAlert
+                message={t("failedLoadGuestList")}
+                onRetry={() => guestsQ.refetch()}
+                data-cy="guest-list-error"
+              />
+            )}
 
-      <GuestList
-        guests={list.shown}
-        total={allGuests.length}
-        loading={guestsQ.isLoading}
-        loaded={guestsQ.isSuccess}
-        searching={list.search.trim() !== ""}
-        ctx={ctx}
-        sort={list.sort}
-        onSort={list.toggleSort}
+            <GuestList
+              guests={list.shown}
+              total={allGuests.length}
+              loading={guestsQ.isLoading}
+              loaded={guestsQ.isSuccess}
+              searching={list.search.trim() !== ""}
+              ctx={ctx}
+              sort={list.sort}
+              onSort={list.toggleSort}
+            />
+          </>
+        }
+        requests={
+          meetup && <RegistrationRequestsTab orgId={orgId} meetup={meetup} />
+        }
       />
 
       <MeetupDialogs
@@ -201,6 +230,7 @@ export function MeetupDetailPage() {
       />
       <GuestProfileSheet
         orgId={orgId}
+        meetup={meetup}
         orgName={activeOrg.org_name}
         guest={profile.guest}
         open={profile.open}

@@ -483,6 +483,8 @@ export interface paths {
      *
      *     Returns 404 if the organization does not exist or the username doesn't exist on Mazmo.
      *     Returns 409 if that mazmo_user_id is already registered in this organization.
+     *     Returns 403 "contact_admin_only" if an instagram_username is sent by someone
+     *     who is not an org admin.
      *     Returns 504 if Mazmo is unreachable.
      */
     post: operations["create_guest_from_mazmo_organizations__org_id__guests_mazmo_post"];
@@ -510,7 +512,8 @@ export interface paths {
      *     coexist. Use PATCH /organizations/{org_id}/guests/{guest_id}/link-mazmo
      *     later if this guest turns out to have (or creates) a Mazmo account.
      *
-     *     Returns 404 if the organization does not exist.
+     *     Returns 404 if the organization does not exist, 403 "contact_admin_only"
+     *     if an instagram_username is sent by someone who is not an org admin.
      */
     post: operations["create_manual_guest_organizations__org_id__guests_manual_post"];
     delete?: never;
@@ -586,11 +589,11 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Edit a guest's displayname and/or Instagram handle
-     * @description Edit a guest's displayname and/or instagram_username.
+     * Edit a guest's displayname, Instagram handle and/or phone
+     * @description Edit a guest's displayname, instagram_username and/or phone.
      *
      *     A key omitted from the request body is left untouched. A key sent
-     *     explicitly as null clears it - but only for instagram_username.
+     *     explicitly as null clears it - but only for instagram_username and phone.
      *     displayname is typed str | None on the request schema, so the schema
      *     itself accepts {"displayname": null} without a 422; it is this
      *     function's own guard (payload.displayname is not None) that silently
@@ -608,6 +611,16 @@ export interface paths {
      *     EventLog(GUEST_DISPLAYNAME_CHANGED) entry, in the same commit as the
      *     guest update. Omitting displayname, or "changing" it to its current
      *     value, writes neither - only a real change is audited.
+     *
+     *     phone is normalized to E.164 (422 "invalid_phone" if it is not a
+     *     usable number). A real change (or clearing it) takes the org lock
+     *     first, so it never races an approval creating a guest with the same
+     *     number, then answers 409 phone_taken with the owner's id if another
+     *     guest of the org has it, and writes EventLog(GUEST_PHONE_CHANGED)
+     *     with the number masked. The same number in another format is no change.
+     *
+     *     Sending the phone or instagram_username key at all (null clears) takes an
+     *     org admin: 403 "contact_admin_only".
      */
     patch: operations["update_guest_organizations__org_id__guests__guest_id__patch"];
     trace?: never;
@@ -665,9 +678,11 @@ export interface paths {
      *     and pronoun.
      *
      *     Returns 404 if the guest doesn't exist in this organization.
-     *     Returns 409 if the guest is already linked, or if the Mazmo account
-     *     is already linked to a different guest of this organization (no
-     *     automatic merge). Guests of other organizations never conflict.
+     *     Returns 409 (detail string) if the guest is already linked. Returns
+     *     409 {"code": "mazmo_taken", "guest_id": ...} if the Mazmo account
+     *     belongs to another guest of this organization: the client can offer
+     *     to merge the two (POST .../guests/{keep_id}/merge). Guests of other
+     *     organizations never conflict.
      */
     patch: operations["link_guest_to_mazmo_organizations__org_id__guests__guest_id__link_mazmo_patch"];
     trace?: never;
@@ -704,6 +719,38 @@ export interface paths {
      *     the ban-evasion guard below for why this is blocked.
      */
     patch: operations["unlink_guest_mazmo_organizations__org_id__guests__guest_id__unlink_mazmo_patch"];
+    trace?: never;
+  };
+  "/organizations/{org_id}/guests/{keep_id}/merge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Merge another guest of the org into this one
+     * @description Move everything of absorb_id to keep_id and delete absorb_id, in one commit.
+     *
+     *     For the person who came through the website and then got a second
+     *     guest from the Mazmo sync. keep takes absorb's Mazmo account, phone and
+     *     Instagram when it has none (its displayname stays), and every RSVP,
+     *     ban, displayname history row and event of absorb (see
+     *     app.services.guest_merge for how shared meetups and two bans combine).
+     *
+     *     Runs under the org lock, so it never interleaves with a sync of the
+     *     org. 409 {"code": "merge_conflict", "field": ...} if both guests have
+     *     a different Mazmo account or phone; 422 if both ids are the same; 404
+     *     if either guest is not of this org. Writes EventLog(GUESTS_MERGED) on
+     *     keep with what was combined.
+     */
+    post: operations["merge_guest_organizations__org_id__guests__keep_id__merge_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/organizations/{org_id}/guests/{guest_id}/displayname-history": {
@@ -1116,6 +1163,10 @@ export interface paths {
      * Finalize a meetup (org admin only)
      * @description Mark a meetup as finalized. No further check-ins or syncs will be allowed.
      *
+     *     Its pending registration requests expire in the same commit. The meetup
+     *     is read FOR UPDATE: a registration request reads it FOR SHARE, so none
+     *     can land as pending once this commits.
+     *
      *     Returns 409 if the meetup is already finalized.
      */
     patch: operations["finalize_meetup_organizations__org_id__meetups__meetup_id__finalize_patch"];
@@ -1136,7 +1187,10 @@ export interface paths {
     head?: never;
     /**
      * Un-finalize a meetup (org admin only)
-     * @description Revert a meetup's finalized status (e.g., finalized by accident).
+     * @description Revert a meetup's finalized status (for example, finalized by accident).
+     *
+     *     Registration requests that expired at finalize stay expired: nobody
+     *     wrote to those people, and there is no one to tell.
      *
      *     Returns 409 if the meetup is not finalized.
      */
@@ -1512,11 +1566,236 @@ export interface paths {
      * @description List the alters of the one organization named in `PUBLIC_ALTERS_ORG_SLUG`.
      *
      *     No authentication. Newest first. Never includes venue or attendee data.
-     *     The response carries `Cache-Control: public, max-age=300`.
+     *     The response carries `Cache-Control: public, max-age=300`, so
+     *     accepts_registrations can be that stale.
      */
     get: operations["list_alters_public_alters_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/api-tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the organization's API tokens
+     * @description The org's tokens that are not deleted, newest first, with their last use. Never the secrets.
+     */
+    get: operations["list_api_tokens_organizations__org_id__api_tokens_get"];
+    put?: never;
+    /**
+     * Create an API token of the organization
+     * @description Create a token with the given permissions and optional expiry.
+     *
+     *     The response carries the secret: the only time it is shown. Only its
+     *     SHA-256 is stored. Writes EventLog(API_TOKEN_CREATED) in the same commit.
+     */
+    post: operations["create_api_token_organizations__org_id__api_tokens_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/api-tokens/{token_id}/roll": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Roll an API token's secret, with a grace period for the old one
+     * @description Give the token a new secret, same permissions.
+     *
+     *     The current secret keeps working for grace_seconds (0 kills it at once).
+     *     Only one previous secret is kept: rolling again during a grace period
+     *     kills the oldest one at once. Writes EventLog(API_TOKEN_ROLLED).
+     */
+    post: operations["roll_api_token_organizations__org_id__api_tokens__token_id__roll_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/api-tokens/{token_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete an API token
+     * @description Stop the token for good. Logical: status = deleted and the row stays,
+     *     so events keep naming it; it leaves the list and every route answers
+     *     404 for it. Writes EventLog(API_TOKEN_DELETED).
+     */
+    delete: operations["delete_api_token_organizations__org_id__api_tokens__token_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Rename, disable or enable an API token, or change its expiry
+     * @description Change only the fields sent. name and status cannot be null; expires_at
+     *     null removes the expiry. Writes EventLog(API_TOKEN_UPDATED) naming the
+     *     fields that really changed, if any did.
+     */
+    patch: operations["update_api_token_organizations__org_id__api_tokens__token_id__patch"];
+    trace?: never;
+  };
+  "/api-tokens/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Check that the calling API token is valid
+     * @description Answer 200 if the Authorization: Bearer API token is valid, 401 if not.
+     *
+     *     Says nothing else about the token or its org: the Worker uses it only to
+     *     check its own configuration.
+     */
+    get: operations["verify_api_token_api_tokens_verify_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/integrations/registrations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Request to go to the next open alter (website form)
+     * @description Store a pending request for staff of the token's org to review.
+     *
+     *     Every valid request answers 202 with no body: a number that already
+     *     asked, is banned or is already going gets the same answer, so the form
+     *     reveals nothing (staff see it as signals). 409 {"detail":
+     *     "registration_closed"} if meetup_id is not the org's next open alter
+     *     (it changed, started, was finalized, or is not of this org). 422
+     *     {"detail": "invalid_phone"} if the number is not usable.
+     */
+    post: operations["create_registration_integrations_registrations_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/meetups/{meetup_id}/registration-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a meetup's registration requests, with signals
+     * @description The meetup's requests, newest first; ?status= keeps one status.
+     *
+     *     Each comes with signals about its phone: the org's guest with that
+     *     number (if any), whether they are banned or already going, and how many
+     *     times the number asked before (and was rejected). 404 if the meetup is
+     *     not of this org.
+     */
+    get: operations["list_registration_requests_organizations__org_id__meetups__meetup_id__registration_requests_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/meetups/{meetup_id}/registration-requests/{request_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a registration request: the person goes on the list
+     * @description Approve a pending request, under the org lock: the guest with that
+     *     phone (created from the alias if none) gets a WEB RSVP to the meetup.
+     *
+     *     409 "already_decided" if another admin decided it first,
+     *     "meetup_finalized" after the night, "guest_banned" if the phone's
+     *     guest is banned (lift the ban first). 404 if the request is not of
+     *     this org and meetup.
+     */
+    post: operations["approve_registration_request_organizations__org_id__meetups__meetup_id__registration_requests__request_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/meetups/{meetup_id}/registration-requests/{request_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a registration request
+     * @description Reject a pending request. Only its status changes; nobody is told. 409 "already_decided", 404 as approve.
+     */
+    post: operations["reject_registration_request_organizations__org_id__meetups__meetup_id__registration_requests__request_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/meetups/{meetup_id}/registration-requests/{request_id}/contacted": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that an admin wrote to the approved person (org admin only)
+     * @description Keep who wrote to an approved request first, and when. Repeating it
+     *     changes nothing and answers 200.
+     *
+     *     409 "not_approved" for any other status, "meetup_finalized" after the
+     *     night. 404 if the request is not of this org and meetup.
+     */
+    post: operations["mark_registration_request_contacted_organizations__org_id__meetups__meetup_id__registration_requests__request_id__contacted_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1567,6 +1846,124 @@ export interface components {
       attended: number;
       /** Attended Share */
       attended_share: number | null;
+    };
+    /**
+     * ApiToken
+     * @description An org API token as admins see it: never the secret.
+     */
+    ApiToken: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions: components["schemas"]["ApiTokenPermission"][];
+      status: components["schemas"]["ApiTokenStatus"];
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By Id */
+      created_by_id: number;
+      /** Last Used At */
+      last_used_at: string | null;
+      /** Prev Expires At */
+      prev_expires_at: string | null;
+    };
+    /**
+     * ApiTokenCreateRequest
+     * @description Body of POST /organizations/{org_id}/api-tokens.
+     */
+    ApiTokenCreateRequest: {
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions: components["schemas"]["ApiTokenPermission"][];
+      /** Expires At */
+      expires_at?: string | null;
+    };
+    /**
+     * ApiTokenCreated
+     * @description A token just created or rolled, with its secret. Shown once: store it now.
+     */
+    ApiTokenCreated: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions: components["schemas"]["ApiTokenPermission"][];
+      status: components["schemas"]["ApiTokenStatus"];
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By Id */
+      created_by_id: number;
+      /** Last Used At */
+      last_used_at: string | null;
+      /** Prev Expires At */
+      prev_expires_at: string | null;
+      /** Secret */
+      secret: string;
+    };
+    /**
+     * ApiTokenPermission
+     * @description What an org API token may do. One permission per real integration need.
+     * @enum {string}
+     */
+    ApiTokenPermission: "registrations:create";
+    /**
+     * ApiTokenRollRequest
+     * @description Body of POST .../api-tokens/{token_id}/roll: how long the old secret keeps working.
+     */
+    ApiTokenRollRequest: {
+      /** Grace Seconds */
+      grace_seconds: number;
+    };
+    /**
+     * ApiTokenStatus
+     * @description Lifecycle of an org API token. DELETED is logical: the row stays for the audit trail.
+     * @enum {string}
+     */
+    ApiTokenStatus: "active" | "disabled" | "deleted";
+    /**
+     * ApiTokenUpdateRequest
+     * @description Body of PATCH .../api-tokens/{token_id}: partial, by model_fields_set.
+     *
+     *     status can only toggle between active and disabled; deleting is DELETE.
+     *     expires_at sent as null removes the expiry.
+     */
+    ApiTokenUpdateRequest: {
+      /** Name */
+      name?: string | null;
+      /** Status */
+      status?: ("active" | "disabled") | null;
+      /** Expires At */
+      expires_at?: string | null;
+    };
+    /**
+     * ApiTokenVerifyResponse
+     * @description Answer of GET /api-tokens/verify: the token is valid, and nothing else.
+     */
+    ApiTokenVerifyResponse: {
+      /**
+       * Status
+       * @constant
+       */
+      status: "active";
     };
     /**
      * ApproveUserRequest
@@ -1963,6 +2360,19 @@ export interface components {
       username: string;
     };
     /**
+     * EventActorTokenPublic
+     * @description The API token that did the action, when no user did (actor is then null).
+     */
+    EventActorTokenPublic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /**
      * EventGuestPublic
      * @description Minimal guest representation in event logs.
      *
@@ -2014,6 +2424,7 @@ export interface components {
      *       - event_type: What happened (see EventType in app/models/models.py for the full list)
      *       - timestamp: When it happened (UTC)
      *       - actor: Staff member who performed the action
+     *       - actor_token: API token that performed the action, when no staff member did
      *       - guest: Guest who was affected (if applicable)
      *       - meetup_id: Related meetup UUID (for check-in events)
      *       - reason: Why the action was taken (required for bans, optional for undos)
@@ -2029,6 +2440,7 @@ export interface components {
        */
       timestamp: string;
       actor?: components["schemas"]["EventActorPublic"] | null;
+      actor_token: components["schemas"]["EventActorTokenPublic"] | null;
       guest?: components["schemas"]["EventGuestPublic"] | null;
       /** Meetup Id */
       meetup_id?: string | null;
@@ -2267,6 +2679,8 @@ export interface components {
      *     mazmo_profile is None both for guests never linked to Mazmo, and for
      *     linked guests that haven't appeared in a sync or link-mazmo call yet
      *     - two different situations, same null result here.
+     *
+     *     phone is E.164, or None when staff never set one.
      */
     GuestPublic: {
       /**
@@ -2282,6 +2696,8 @@ export interface components {
       displayname: string;
       /** Instagram Username */
       instagram_username: string | null;
+      /** Phone */
+      phone: string | null;
       mazmo_profile?: components["schemas"]["GuestMazmoProfilePublic"] | null;
     };
     /**
@@ -2352,6 +2768,8 @@ export interface components {
       displayname: string;
       /** Instagram Username */
       instagram_username: string | null;
+      /** Phone */
+      phone: string | null;
       mazmo_profile?: components["schemas"]["GuestMazmoProfilePublic"] | null;
       /**
        * Is Banned
@@ -2565,6 +2983,8 @@ export interface components {
      *
      *     Returned when fetching meetup details. The mazmo_meetup_url is the
      *     source URL used for syncing RSVPs from the Mazmo platform.
+     *     pending_requests_count is how many registration requests from the
+     *     website wait for staff.
      */
     MeetupPublic: {
       /**
@@ -2597,6 +3017,8 @@ export interface components {
       latitude: number | null;
       /** Longitude */
       longitude: number | null;
+      /** Pending Requests Count */
+      pending_requests_count: number;
     };
     /**
      * MeetupStatsPublic
@@ -2659,6 +3081,18 @@ export interface components {
       weather: components["schemas"]["MeetupWeatherPublic"] | null;
       /** Ready */
       ready: boolean;
+    };
+    /**
+     * MergeGuestsRequest
+     * @description Request body for merging a guest of the org (absorb_id) into the one in the path.
+     */
+    MergeGuestsRequest: {
+      /**
+       * Absorb Id
+       * Format: uuid
+       * @description Guest of the same org to merge in and delete
+       */
+      absorb_id: string;
     };
     /**
      * NightGuestPublic
@@ -3000,8 +3434,16 @@ export interface components {
     /**
      * PublicAlter
      * @description One alter as shown on the public site. Never includes venue or attendee data.
+     *
+     *     accepts_registrations is true only for the next open alter, the one the
+     *     site's registration form offers (and sends back as meetup_id).
      */
     PublicAlter: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
       /** Short Name */
       short_name: string;
       /** Title */
@@ -3017,6 +3459,8 @@ export interface components {
       cover_url: string | null;
       /** Excerpt */
       excerpt: string | null;
+      /** Accepts Registrations */
+      accepts_registrations: boolean;
     };
     /** PublicAltersResponse */
     PublicAltersResponse: {
@@ -3030,6 +3474,92 @@ export interface components {
       /** Code */
       code: string;
     };
+    /**
+     * RegistrationCreateRequest
+     * @description Body of POST /integrations/registrations, sent by the website's Worker.
+     *
+     *     phone is taken as the person wrote it; the backend normalizes it to
+     *     E.164. Both consents must be true. An empty referred_by is null.
+     */
+    RegistrationCreateRequest: {
+      /**
+       * Meetup Id
+       * Format: uuid
+       */
+      meetup_id: string;
+      /** Alias */
+      alias: string;
+      /** Phone */
+      phone: string;
+      /** Referred By */
+      referred_by?: string | null;
+      /**
+       * Accepted Rules
+       * @constant
+       */
+      accepted_rules: true;
+      /**
+       * Confirmed Adult
+       * @constant
+       */
+      confirmed_adult: true;
+    };
+    /**
+     * RegistrationRequestOut
+     * @description A registration request as staff see it in Velvet, with its signals.
+     */
+    RegistrationRequestOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Alias */
+      alias: string;
+      /** Phone */
+      phone: string | null;
+      /** Referred By */
+      referred_by: string | null;
+      status: components["schemas"]["RegistrationStatus"];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By Id */
+      decided_by_id: number | null;
+      decided_by: components["schemas"]["CheckedInByPublic"] | null;
+      /** Contacted At */
+      contacted_at: string | null;
+      contacted_by: components["schemas"]["CheckedInByPublic"] | null;
+      /** Guest Id */
+      guest_id: string | null;
+      signals: components["schemas"]["RegistrationSignalsPublic"];
+    };
+    /**
+     * RegistrationSignalsPublic
+     * @description What staff should know about the request's phone before deciding.
+     */
+    RegistrationSignalsPublic: {
+      /** Guest Id */
+      guest_id: string | null;
+      /** Guest Banned */
+      guest_banned: boolean;
+      /** Already Rsvped */
+      already_rsvped: boolean;
+      /** Previous Requests */
+      previous_requests: number;
+      /** Previous Rejected */
+      previous_rejected: number;
+    };
+    /**
+     * RegistrationStatus
+     * @description State of a registration request from the website. EXPIRED: still pending when the meetup was finalized.
+     * @enum {string}
+     */
+    RegistrationStatus: "pending" | "approved" | "rejected" | "expired";
     /** ResetPasswordRequest */
     ResetPasswordRequest: {
       /** Username */
@@ -3127,6 +3657,8 @@ export interface components {
      *     arrival_time and arrival_order are set by a database trigger when
      *     has_arrived flips to True during check-in. guest_type defaults to
      *     NORMAL and is only ever changed via PATCH .../guests/{id}/type.
+     *     source says where the RSVP came from; is_walkin is derived from it
+     *     (source == WALKIN) and kept for clients that predate source.
      */
     RsvpPublic: {
       /**
@@ -3142,11 +3674,7 @@ export interface components {
       arrival_time?: string | null;
       /** Arrival Order */
       arrival_order?: number | null;
-      /**
-       * Is Walkin
-       * @default false
-       */
-      is_walkin: boolean;
+      source: components["schemas"]["RsvpSource"];
       /**
        * Has Paid
        * @default false
@@ -3159,7 +3687,26 @@ export interface components {
        * @default NORMAL
        */
       guest_type: string;
+      /**
+       * Is Walkin
+       * @description True for an RSVP added by staff at the door (source WALKIN).
+       */
+      readonly is_walkin: boolean;
     };
+    /**
+     * RsvpSource
+     * @description Where an RSVP came from. Stored as a string in meetup_rsvps.source.
+     *
+     *     MAZMO:  synced from the meetup's RSVP list on Mazmo. The sync cancels it
+     *             when the guest leaves that list.
+     *     WALKIN: added by staff at the door, without signing up.
+     *     WEB:    a request from the website approved by staff. The guest signed
+     *             up ahead of the night, so it counts like a Mazmo RSVP, but it is
+     *             not on Mazmo: the sync never cancels it. If Mazmo lists the
+     *             guest later, the sync turns it into MAZMO.
+     * @enum {string}
+     */
+    RsvpSource: "MAZMO" | "WALKIN" | "WEB";
     /**
      * SegmentAgeRowPublic
      * @description People of one age bucket in the segment (count) and in the scope (overall).
@@ -3515,18 +4062,23 @@ export interface components {
     };
     /**
      * UpdateGuestRequest
-     * @description Request body for editing a guest's displayname and/or Instagram handle.
+     * @description Request body for editing a guest's displayname, Instagram handle and/or phone.
      *
-     *     Both fields are optional (partial update). Whether an omitted key
-     *     means "don't touch" vs. an explicit null meaning "clear it" is
+     *     Every field is optional (partial update). Whether an omitted key
+     *     means "don't touch" or an explicit null means "clear it" is
      *     resolved by the router via payload.model_fields_set, not by this
      *     schema - see update_guest() in app/routers/guests.py.
+     *
+     *     phone is taken in any format the person wrote it in; the router
+     *     normalizes it to E.164 (app.services.phone).
      */
     UpdateGuestRequest: {
       /** Displayname */
       displayname?: string | null;
       /** Instagram Username */
       instagram_username?: string | null;
+      /** Phone */
+      phone?: string | null;
     };
     /**
      * UserPublic
@@ -5535,13 +6087,22 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Validation Error */
+      /** @description Phone belongs to another guest of the org */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Invalid phone */
       422: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
+          "application/json": unknown;
         };
       };
     };
@@ -5657,7 +6218,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Guest already exists */
+      /** @description Guest already linked */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5741,6 +6302,78 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  merge_guest_organizations__org_id__guests__keep_id__merge_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        keep_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MergeGuestsRequest"];
+      };
+    };
+    responses: {
+      /** @description Guests merged; returns the kept guest */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GuestPublic"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Account not approved or disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Guest not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Both guests have a different Mazmo account or phone */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Same guest */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -7105,7 +7738,7 @@ export interface operations {
   list_all_events_organizations__org_id__events__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -7180,7 +7813,7 @@ export interface operations {
   list_meetup_events_organizations__org_id__events_meetups__meetup_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -7259,7 +7892,7 @@ export interface operations {
   list_guest_events_organizations__org_id__events_guests__guest_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -7340,7 +7973,7 @@ export interface operations {
   list_staff_events_organizations__org_id__events_staff__staff_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -8077,6 +8710,646 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+    };
+  };
+  list_api_tokens_organizations__org_id__api_tokens_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The org's tokens, newest first, without secrets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiToken"][];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_api_token_organizations__org_id__api_tokens_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApiTokenCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Token created; store the secret now */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiTokenCreated"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  roll_api_token_organizations__org_id__api_tokens__token_id__roll_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        token_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApiTokenRollRequest"];
+      };
+    };
+    responses: {
+      /** @description New secret; the old one works until prev_expires_at */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiTokenCreated"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description API token not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  delete_api_token_organizations__org_id__api_tokens__token_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        token_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Token deleted; it stops working at once */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description API token not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_api_token_organizations__org_id__api_tokens__token_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        token_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApiTokenUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Token updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiToken"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin role required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description API token not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  verify_api_token_api_tokens_verify_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The token is valid */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiTokenVerifyResponse"];
+        };
+      };
+      /** @description Invalid API token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  create_registration_integrations_registrations_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RegistrationCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Received. Always the same answer for a valid request, with no body. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid API token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Token without permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not the next open alter */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Invalid field */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  list_registration_requests_organizations__org_id__meetups__meetup_id__registration_requests_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["RegistrationStatus"] | null;
+      };
+      header?: never;
+      path: {
+        org_id: string;
+        meetup_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Requests, newest first, with signals */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationRequestOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Meetup or request not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_registration_request_organizations__org_id__meetups__meetup_id__registration_requests__request_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        meetup_id: string;
+        request_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Request decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationRequestOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not an org admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Meetup or request not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Cannot decide */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_registration_request_organizations__org_id__meetups__meetup_id__registration_requests__request_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        meetup_id: string;
+        request_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Request decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationRequestOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not an org admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Meetup or request not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Cannot decide */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  mark_registration_request_contacted_organizations__org_id__meetups__meetup_id__registration_requests__request_id__contacted_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        meetup_id: string;
+        request_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Contact recorded, or already recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistrationRequestOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not an org admin */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Meetup or request not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Cannot mark as contacted */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

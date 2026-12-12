@@ -5,6 +5,7 @@ import type { components } from "@/api/types";
 import { formatDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import {
+  eventActorLabel,
   eventBadgeVariant,
   eventReason,
   eventTypeLabel,
@@ -57,7 +58,7 @@ export function EventRow({
         )}
       </TableCell>
       <TableCell className="text-sm" data-cy="event-actor">
-        {event.actor?.username ?? NONE}
+        {eventActorLabel(event, t) ?? NONE}
       </TableCell>
       <TableCell
         className="text-muted-foreground text-sm"

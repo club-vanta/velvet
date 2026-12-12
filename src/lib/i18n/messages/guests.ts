@@ -66,6 +66,35 @@ export const en = {
   gender: "Gender",
   pronouns: "Pronouns",
   guestDetails: "Details",
+  // Phone and guest conflicts
+  phone: "Phone",
+  phoneOptional: "Phone (optional)",
+  invalidPhone: "Check the number: include the area code.",
+  phoneTaken:
+    "This number already belongs to another guest of this organization.",
+  compareAndMerge: "Compare and merge",
+  // Merging guests
+  mergeGuest: "Merge with another guest",
+  mergeTitle: "Merge guests",
+  backToGuest: "Guest",
+  mergeAdminOnly: "Only an admin of this organization can merge guests.",
+  mergeAskAdmin: "An admin can merge them.",
+  mergeKeeps: "Stays",
+  mergeAbsorbed: "Merged in and deleted",
+  mergeResult: "Result",
+  mergeSwap: "Swap",
+  mergeConfirm: "Merge",
+  merging: "Merging…",
+  mergePickGuest: "Search the guest to merge",
+  mergeConflictMazmo:
+    "Both guests have different Mazmo accounts. Unlink one first.",
+  mergeConflictPhone: "Both guests have different phones. Edit one first.",
+  mergeWarning:
+    "RSVPs, vants and history move to the guest that stays. This cannot be undone from Velvet.",
+  guestsMerged: "Guests merged",
+  failedMergeGuests: "Failed to merge the guests.",
+  mazmoTaken:
+    "This Mazmo account already belongs to another guest of this organization.",
 };
 
 export const es: Record<keyof typeof en, string> = {
@@ -133,4 +162,33 @@ export const es: Record<keyof typeof en, string> = {
   gender: "Género",
   pronouns: "Pronombres",
   guestDetails: "Datos",
+  // Phone and guest conflicts
+  phone: "Teléfono",
+  phoneOptional: "Teléfono (opcional)",
+  invalidPhone: "Revisá el número: tiene que tener código de área.",
+  phoneTaken: "Ese número ya es de otro invitado de esta organización.",
+  compareAndMerge: "Comparar y fusionar",
+  // Merging guests
+  mergeGuest: "Fusionar con otro invitado",
+  mergeTitle: "Fusionar invitados",
+  backToGuest: "Invitado",
+  mergeAdminOnly:
+    "Solo un admin de esta organización puede fusionar invitados.",
+  mergeAskAdmin: "Un admin puede fusionarlos.",
+  mergeKeeps: "Queda",
+  mergeAbsorbed: "Se fusiona y se borra",
+  mergeResult: "Resultado",
+  mergeSwap: "Invertir",
+  mergeConfirm: "Fusionar",
+  merging: "Fusionando…",
+  mergePickGuest: "Buscá el invitado a fusionar",
+  mergeConflictMazmo:
+    "Los dos tienen cuentas de Mazmo distintas. Desvinculá una primero.",
+  mergeConflictPhone: "Los dos tienen teléfonos distintos. Editá uno primero.",
+  mergeWarning:
+    "Los RSVPs, vanteos e historial pasan al invitado que queda. No se puede deshacer desde Velvet.",
+  guestsMerged: "Invitados fusionados",
+  failedMergeGuests: "No se pudieron fusionar los invitados.",
+  mazmoTaken:
+    "Esa cuenta de Mazmo ya es de otro invitado de esta organización.",
 };

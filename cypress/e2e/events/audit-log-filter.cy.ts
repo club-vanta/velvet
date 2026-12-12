@@ -51,6 +51,11 @@ describe("Filtering and paging the audit log", () => {
         "Payment recorded",
         "Payment revoked",
         "Guest type changed",
+        "Guests merged",
+        "Sign-up requested",
+        "Request approved",
+        "Request rejected",
+        "Contacted on WhatsApp",
       ]);
     });
     cy.checkA11yAA();
