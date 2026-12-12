@@ -115,4 +115,5 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 ### Cypress
 
 - A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.
+- Phone and Instagram render only for an org admin (`useIsOrgAdmin`). A component test that mounts without `as`, or `as: "staff"`, sees "Only visible to admins" instead of the value: mount with `as: "orgAdmin"` to assert contact data, and keep a staff case for the hidden text.
 - In headless Electron a short CSS transition (the focus ring after `Esc` closes a menu) can stall short of its end for seconds. `checkA11yAA` finishes finite animations instead of waiting for them; don't bring back a wait that asserts none are running.
