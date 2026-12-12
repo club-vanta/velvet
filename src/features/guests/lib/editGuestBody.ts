@@ -2,7 +2,7 @@ import type { components } from "@/api/types";
 
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "displayname" | "instagram_username" | "phone"
+  "displayname" | "instagram_username" | "phone" | "telegram_username"
 >;
 type UpdateGuestRequest = components["schemas"]["UpdateGuestRequest"];
 
@@ -11,12 +11,13 @@ export type EditGuestForm = {
   displayname: string;
   instagram?: string;
   phone?: string;
+  telegram?: string;
 };
 
 /**
  * The PATCH body for an edit: only the fields that changed. The backend
  * leaves an omitted key alone, so an unchanged field is never sent, and a
- * cleared Instagram handle or phone is sent as an explicit null. A blank name
+ * cleared Instagram handle, phone or Telegram handle is sent as an explicit null. A blank name
  * is never sent, since a guest's name cannot be cleared. A contact field the
  * form does not have is never sent: the backend refuses the key from staff.
  */
@@ -33,6 +34,8 @@ export function editGuestBody(
   if (instagram !== undefined) body.instagram_username = instagram;
   const phone = changedValue(form.phone, guest.phone);
   if (phone !== undefined) body.phone = phone;
+  const telegram = changedValue(form.telegram, guest.telegram_username);
+  if (telegram !== undefined) body.telegram_username = telegram;
   return body;
 }
 

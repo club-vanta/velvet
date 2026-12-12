@@ -6,11 +6,11 @@ import { ExternalProfileLink } from "./ExternalProfileLink";
 
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "mazmo_user_id" | "instagram_username" | "phone"
+  "mazmo_user_id" | "instagram_username" | "phone" | "telegram_username"
 >;
 
 /**
- * The card's footer: Mazmo ID, phone and Instagram. Staff see that the
+ * The card's footer: Mazmo ID, phone, Instagram and Telegram. Staff see that the
  * contact fields exist but not their values, which the backend withholds.
  */
 export function ProfileIds({ guest }: { guest: Guest }) {
@@ -18,6 +18,7 @@ export function ProfileIds({ guest }: { guest: Guest }) {
   const canSeeContact = useIsOrgAdmin();
   const notSet = <span className="text-muted-foreground">{t("notSet")}</span>;
   const instagram = guest.instagram_username;
+  const telegram = guest.telegram_username;
   return (
     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t bg-muted/30 px-4 py-3 text-sm @md:px-6">
       <dl className="contents">
@@ -44,6 +45,23 @@ export function ProfileIds({ guest }: { guest: Guest }) {
                 label={t("instagramProfileLink").replace("{0}", instagram)}
               >
                 @{instagram}
+              </ExternalProfileLink>
+            ) : (
+              notSet
+            )}
+          </dd>
+        </div>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <dt className="text-xs text-muted-foreground">{t("telegramCol")}</dt>
+          <dd className="min-w-0" data-cy="guest-profile-telegram">
+            {!canSeeContact ? (
+              <AdminOnlyValue />
+            ) : telegram ? (
+              <ExternalProfileLink
+                href={`https://t.me/${encodeURIComponent(telegram)}`}
+                label={t("telegramProfileLink").replace("{0}", telegram)}
+              >
+                @{telegram}
               </ExternalProfileLink>
             ) : (
               notSet

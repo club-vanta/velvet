@@ -195,7 +195,8 @@ export function invalidateGuestsMerged(
 /**
  * A guest's identity (name, Mazmo link, profile snapshot) shows up in the
  * org's guest list, its vanted list, every meetup guest list, the guest's own
- * profile and the org's stats. A guest belongs to one org, so no other org's
+ * profile and the org's stats, and the guest's Telegram feeds the signals of
+ * the org's sign-up requests. A guest belongs to one org, so no other org's
  * caches are touched.
  */
 export function invalidateGuestIdentity(
@@ -208,6 +209,9 @@ export function invalidateGuestIdentity(
   void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
   void queryClient.invalidateQueries({ queryKey: guestKey(orgId, guestId) });
   void queryClient.invalidateQueries({ queryKey: statsOrgKey(orgId) });
+  void queryClient.invalidateQueries({
+    queryKey: orgRegistrationRequestsKey(orgId),
+  });
 }
 
 /**
@@ -327,8 +331,9 @@ export function invalidateRegistrationRejected(
 }
 
 /**
- * Approving also RSVPs the guest to the meetup, and may create the guest,
- * so the guest list and the org's guests are refreshed too.
+ * Approving also RSVPs the guest to the meetup, may create the guest and
+ * may change their Telegram, so the org's guests, every guest profile and
+ * every meetup guest list (which carry the handle) are refreshed too.
  */
 export function invalidateRegistrationApproved(
   queryClient: QueryClient,
@@ -338,4 +343,6 @@ export function invalidateRegistrationApproved(
   invalidateRegistrationRejected(queryClient, orgId, meetupId);
   invalidateMeetupGuests(queryClient, orgId, meetupId);
   void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: guestOrgKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: orgMeetupGuestsKey(orgId) });
 }

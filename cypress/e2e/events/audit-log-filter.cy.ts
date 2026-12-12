@@ -55,7 +55,7 @@ describe("Filtering and paging the audit log", () => {
         "Sign-up requested",
         "Request approved",
         "Request rejected",
-        "Contacted on WhatsApp",
+        "Contacted",
       ]);
     });
     cy.checkA11yAA();

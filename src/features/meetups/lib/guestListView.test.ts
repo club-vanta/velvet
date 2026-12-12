@@ -24,6 +24,7 @@ function mg(
       displayname: name,
       instagram_username: null,
       phone: null,
+      telegram_username: null,
       is_banned: false,
       mazmo_profile: null,
     },

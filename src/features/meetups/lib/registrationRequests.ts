@@ -44,3 +44,18 @@ export function splitApproved(approved: readonly RegistrationRequest[]): {
     contacted: approved.filter((r) => r.contacted_at !== null),
   };
 }
+
+/**
+ * The Telegram handle approving `request` would replace: the one saved on
+ * the guest its phone belongs to, when it differs from the request's. Null
+ * when nothing is saved (approving just stores it) or for staff, who never
+ * get either handle.
+ */
+export function replacedTelegram(request: RegistrationRequest): string | null {
+  const saved = request.signals.guest_telegram_username;
+  return saved &&
+    request.telegram_username &&
+    saved !== request.telegram_username
+    ? saved
+    : null;
+}

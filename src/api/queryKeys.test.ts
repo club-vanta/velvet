@@ -24,6 +24,7 @@ import {
   meetupGuestsKey,
   registrationRequestsKey,
   orgMeetupGuestsKey,
+  orgRegistrationRequestsKey,
   pendingStaffKey,
   staffKey,
   statsOrgKey,
@@ -96,9 +97,10 @@ describe("guest identity invalidation", () => {
         bannedGuestsKey("A"),
         orgMeetupGuestsKey("A"),
         statsOrgKey("A"),
+        orgRegistrationRequestsKey("A"),
       ]),
     );
-    expect(keys).toHaveLength(5);
+    expect(keys).toHaveLength(6);
   });
 
   it("refreshes only the org's caches after a Mazmo sync, stats included", () => {
@@ -263,6 +265,9 @@ describe("registration invalidation", () => {
     expect(keys).toContainEqual(meetupsKey("A"));
     expect(keys).toContainEqual(meetupGuestsKey("A", "m1"));
     expect(keys).toContainEqual(allGuestsKey("A"));
+    // The approval may replace the guest's Telegram, shown on their profile and in every list.
+    expect(keys).toContainEqual(guestOrgKey("A"));
+    expect(keys).toContainEqual(orgMeetupGuestsKey("A"));
     expect(keys).not.toContainEqual(registrationRequestsKey("A", "m2"));
   });
 

@@ -10,6 +10,7 @@ export function makeRegistrationRequest(
     id: "req-1",
     alias: "Nube",
     phone: "+5491155551234",
+    telegram_username: "nube_tg",
     referred_by: null,
     status: "pending",
     created_at: "2026-09-25T18:00:00Z",
@@ -25,6 +26,8 @@ export function makeRegistrationRequest(
       already_rsvped: false,
       previous_requests: 0,
       previous_rejected: 0,
+      guest_telegram_username: null,
+      telegram_owner: null,
     },
     ...overrides,
   };

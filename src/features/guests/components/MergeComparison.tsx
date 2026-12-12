@@ -114,6 +114,11 @@ function GuestColumn({
       "instagram",
       fields.instagram_username ? `@${fields.instagram_username}` : null,
     ],
+    [
+      "telegramCol",
+      "telegram",
+      fields.telegram_username ? `@${fields.telegram_username}` : null,
+    ],
   ];
   return (
     <section className="rounded-lg border p-4" data-cy={dataCy}>

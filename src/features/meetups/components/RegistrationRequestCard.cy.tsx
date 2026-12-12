@@ -1,6 +1,8 @@
 import { formatDateTime } from "@/lib/format";
 import { makeMeetup, makeRegistrationRequest } from "@/tests/factories";
-import { approvalMessage, whatsAppUrl } from "../lib/whatsapp";
+import { approvalMessage } from "../lib/approvalMessage";
+import { telegramUrl } from "../lib/telegram";
+import { whatsAppUrl } from "../lib/whatsapp";
 import { RegistrationRequestCard } from "./RegistrationRequestCard";
 
 type Props = Parameters<typeof RegistrationRequestCard>[0];
@@ -37,6 +39,7 @@ describe("<RegistrationRequestCard />", () => {
     mountCard({ request: { ...pending, referred_by: "Luz" } });
     cy.getBySel("request-alias").should("have.text", "Nube");
     cy.getBySel("request-phone").should("have.text", "+5491155551234");
+    cy.getBySel("request-telegram").should("have.text", "@nube_tg");
     cy.getBySel("request-referred-by").should("have.text", "Referred by Luz");
     cy.getBySel("request-date").should(
       "have.text",
@@ -86,9 +89,15 @@ describe("<RegistrationRequestCard />", () => {
     cy.getBySel("request-reject").should("be.enabled");
   });
 
-  it("staff sees no phone and no buttons", () => {
-    mountCard({ isAdmin: false, request: { ...pending, phone: null } });
+  it("staff sees no phone, no Telegram and no buttons", () => {
+    mountCard({
+      isAdmin: false,
+      request: { ...pending, phone: null, telegram_username: null },
+    });
     cy.getBySel("request-phone").within(() => {
+      cy.getBySel("admin-only").should("have.text", "Only visible to admins");
+    });
+    cy.getBySel("request-telegram").within(() => {
       cy.getBySel("admin-only").should("have.text", "Only visible to admins");
     });
     cy.getBySel("request-approve").should("not.exist");
@@ -99,23 +108,20 @@ describe("<RegistrationRequestCard />", () => {
     );
   });
 
-  it("offers WhatsApp and marks a request as contacted", () => {
+  it("offers WhatsApp and Telegram and marks a request as contacted", () => {
+    const message = approvalMessage({
+      alias: "Nube",
+      meetupName: meetup.name,
+      date: meetup.date,
+    });
     mountCard({ request: approved });
     cy.getBySel("request-decided").should("have.text", "Approved by rami");
     cy.getBySel("whatsapp-button")
-      .should(
-        "have.attr",
-        "href",
-        whatsAppUrl(
-          approved.phone!,
-          approvalMessage({
-            alias: "Nube",
-            meetupName: meetup.name,
-            date: meetup.date,
-          }),
-        ),
-      )
+      .should("have.attr", "href", whatsAppUrl(approved.phone!, message))
       .and("contain.text", "Write on WhatsApp");
+    cy.getBySel("telegram-button")
+      .should("have.attr", "href", telegramUrl("nube_tg", message))
+      .and("contain.text", "Write on Telegram");
     cy.getBySel("request-mark-contacted")
       .should("have.text", "I wrote to them")
       .click();
@@ -135,7 +141,14 @@ describe("<RegistrationRequestCard />", () => {
       `rami wrote to them, ${formatDateTime("2026-09-26T21:30:00Z")}`,
     );
     cy.getBySel("request-mark-contacted").should("not.exist");
-    cy.getBySel("whatsapp-button").should("contain.text", "Write again");
+    cy.getBySel("whatsapp-button").should(
+      "contain.text",
+      "Write again on WhatsApp",
+    );
+    cy.getBySel("telegram-button").should(
+      "contain.text",
+      "Write again on Telegram",
+    );
   });
 
   it("finalized meetup is read-only", () => {
@@ -145,10 +158,11 @@ describe("<RegistrationRequestCard />", () => {
     cy.getBySel("request-admin-decides").should("not.exist");
   });
 
-  it("finalized meetup offers no WhatsApp or contacted mark", () => {
+  it("finalized meetup offers no chat buttons or contacted mark", () => {
     mountCard({ readOnly: true, request: approved });
     cy.getBySel("request-decided").should("have.text", "Approved by rami");
     cy.getBySel("whatsapp-button").should("not.exist");
+    cy.getBySel("telegram-button").should("not.exist");
     cy.getBySel("request-mark-contacted").should("not.exist");
   });
 });

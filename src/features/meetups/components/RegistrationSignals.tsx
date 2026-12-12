@@ -6,19 +6,21 @@ import { useLanguage } from "@/lib/i18n";
 type Signals = components["schemas"]["RegistrationSignalsPublic"];
 
 /**
- * What the org already knows about a request's phone: a guest it belongs
- * to, a ban, an RSVP to this meetup, and earlier requests. Nothing known,
- * nothing shown.
+ * What the org already knows about a request: a guest its phone belongs
+ * to, a ban, an RSVP to this meetup, earlier requests, and another guest
+ * with its Telegram (admins only). Nothing known, nothing shown.
  */
 export function RegistrationSignals({ signals }: { signals: Signals }) {
   const { t } = useLanguage();
   const asked = signals.previous_requests;
   const rejected = signals.previous_rejected;
+  const owner = signals.telegram_owner;
   if (
     !signals.guest_id &&
     !signals.guest_banned &&
     !signals.already_rsvped &&
-    asked === 0
+    asked === 0 &&
+    !owner
   )
     return null;
 
@@ -51,6 +53,15 @@ export function RegistrationSignals({ signals }: { signals: Signals }) {
         <Badge variant="outline" data-cy="signal-rsvped">
           {t("signalRsvped")}
         </Badge>
+      )}
+      {owner && (
+        <Link
+          to={`/guests/${owner.id}`}
+          className="rounded-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-cy="signal-telegram-owner"
+        >
+          {t("signalTelegramOwner").replace("{0}", () => owner.displayname)}
+        </Link>
       )}
       {asked > 0 && (
         <span className="text-muted-foreground" data-cy="signal-previous">

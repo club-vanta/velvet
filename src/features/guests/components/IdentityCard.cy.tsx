@@ -7,6 +7,7 @@ const LUNA = makeGuest({
   mazmo_handle: "luna",
   mazmo_user_id: 1001,
   instagram_username: "luna.ig",
+  telegram_username: "luna_tg",
   mazmo_profile: makeMazmoProfile({ pronoun: "FEMALE" }),
 });
 
@@ -47,6 +48,15 @@ describe("<IdentityCard />", () => {
     );
   });
 
+  it("shows the Telegram link to an admin", () => {
+    mount();
+    cy.getByRole("link", { name: "@luna_tg on Telegram" }).should(
+      "have.attr",
+      "href",
+      "https://t.me/luna_tg",
+    );
+  });
+
   it("shows the phone to an admin", () => {
     mount({ ...LUNA, phone: "+5491155551234" });
     cy.getBySel("guest-profile-phone").should("have.text", "+5491155551234");
@@ -58,18 +68,24 @@ describe("<IdentityCard />", () => {
         mazmo_user_id: null,
         instagram_username: null,
         phone: null,
+        telegram_username: null,
         mazmo_profile: null,
       }),
     );
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "Not set");
     cy.getBySel("guest-profile-phone").should("have.text", "Not set");
     cy.getBySel("guest-profile-instagram").should("have.text", "Not set");
+    cy.getBySel("guest-profile-telegram").should("have.text", "Not set");
   });
 
-  it("tells staff that phone and Instagram are for admins", () => {
+  it("tells staff that phone, Instagram and Telegram are for admins", () => {
     mount(makeGuest({ instagram_username: null, phone: null }), false, "staff");
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "1001");
-    cy.getBySel("admin-only").should("have.length", 2);
+    cy.getBySel("admin-only").should("have.length", 3);
+    cy.getBySel("guest-profile-telegram").should(
+      "have.text",
+      "Only visible to admins",
+    );
     cy.getBySel("guest-profile-phone").should(
       "have.text",
       "Only visible to admins",

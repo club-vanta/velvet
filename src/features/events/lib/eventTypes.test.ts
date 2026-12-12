@@ -32,8 +32,16 @@ describe("eventTypeLabel", () => {
     expect(eventTypeLabel("REGISTRATION_REQUESTED", tEs)).toBe(
       "Solicitud recibida",
     );
-    expect(eventTypeLabel("REGISTRATION_CONTACTED", t)).toBe(
-      "Contacted on WhatsApp",
+    expect(eventTypeLabel("REGISTRATION_CONTACTED", t)).toBe("Contacted");
+    expect(eventTypeLabel("REGISTRATION_CONTACTED", tEs)).toBe("Contactado");
+  });
+
+  it("labels a Telegram change in both languages", () => {
+    expect(eventTypeLabel("GUEST_TELEGRAM_CHANGED", t)).toBe(
+      "Telegram changed",
+    );
+    expect(eventTypeLabel("GUEST_TELEGRAM_CHANGED", tEs)).toBe(
+      "Telegram cambiado",
     );
   });
 });

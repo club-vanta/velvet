@@ -40,6 +40,10 @@ const EVENT_TYPES = {
     variant: "outline",
   },
   GUEST_PHONE_CHANGED: { label: "eventGuestPhoneChanged", variant: "outline" },
+  GUEST_TELEGRAM_CHANGED: {
+    label: "eventGuestTelegramChanged",
+    variant: "outline",
+  },
   GUESTS_MERGED: { label: "eventGuestsMerged", variant: "secondary" },
   API_TOKEN_CREATED: { label: "eventApiTokenCreated", variant: "outline" },
   API_TOKEN_ROLLED: { label: "eventApiTokenRolled", variant: "outline" },
