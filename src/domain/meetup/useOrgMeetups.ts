@@ -4,7 +4,10 @@ import { useLanguage } from "@/lib/i18n";
 import { meetupsKey } from "@/api/queryKeys";
 
 /** Every meetup of an org. */
-export function useOrgMeetups(orgId: string) {
+export function useOrgMeetups(
+  orgId: string,
+  options?: { refetchInterval?: number },
+) {
   const { t } = useLanguage();
   return useQuery({
     queryKey: meetupsKey(orgId),
@@ -17,5 +20,6 @@ export function useOrgMeetups(orgId: string) {
       return data;
     },
     enabled: !!orgId,
+    refetchInterval: options?.refetchInterval,
   });
 }

@@ -9,6 +9,9 @@ export const en = {
   pendingRequestsOne: "1 pending request",
   pendingRequestsMany: "{0} pending requests",
   reviewRequests: "Review",
+  pendingBadgeOne: "1 pending",
+  pendingBadge: "{0} pending",
+  pendingBadgeSuffix: " (sign-up requests)",
 
   // The requests tab
   requestFilterPending: "Pending",
@@ -69,6 +72,9 @@ export const es: Record<keyof typeof en, string> = {
   pendingRequestsOne: "1 solicitud pendiente",
   pendingRequestsMany: "{0} solicitudes pendientes",
   reviewRequests: "Revisar",
+  pendingBadgeOne: "1 pendiente",
+  pendingBadge: "{0} pendientes",
+  pendingBadgeSuffix: " (solicitudes)",
 
   // The requests tab
   requestFilterPending: "Pendientes",

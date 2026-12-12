@@ -3,11 +3,13 @@ import { ChevronRight } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { meetupTiming, useRelativeDay } from "@/domain/meetup";
+import { useIsOrgAdmin } from "@/domain/session";
 import { cn } from "@/lib/utils";
 import type { components } from "@/api/types";
 import { DateTile } from "./DateTile";
 import { MazmoUrlLink } from "./MazmoUrlLink";
 import { MeetupBadges } from "./MeetupBadges";
+import { PendingRequestsBadge } from "./PendingRequestsBadge";
 
 type Meetup = components["schemas"]["MeetupPublic"];
 
@@ -18,6 +20,7 @@ type Meetup = components["schemas"]["MeetupPublic"];
 export function MeetupRow({ meetup }: { meetup: Meetup }) {
   const { t } = useLanguage();
   const relativeDay = useRelativeDay();
+  const isOrgAdmin = useIsOrgAdmin();
   const timing = meetupTiming(meetup.date);
 
   return (
@@ -39,6 +42,13 @@ export function MeetupRow({ meetup }: { meetup: Meetup }) {
             {meetup.name}
           </Link>
           <MeetupBadges meetup={meetup} timing={timing} />
+          {isOrgAdmin && (
+            <PendingRequestsBadge
+              meetupId={meetup.id}
+              count={meetup.pending_requests_count}
+              className="relative z-10"
+            />
+          )}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
           <span data-cy="meetup-when">
