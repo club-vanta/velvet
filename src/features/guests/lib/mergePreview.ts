@@ -8,7 +8,11 @@ export type MergeConflict = "mazmo" | "phone";
 export type MergePreview = {
   result: Pick<
     Guest,
-    "displayname" | "mazmo_handle" | "phone" | "instagram_username"
+    | "displayname"
+    | "mazmo_handle"
+    | "phone"
+    | "instagram_username"
+    | "telegram_username"
   >;
   conflicts: MergeConflict[];
 };
@@ -17,8 +21,8 @@ export type MergePreview = {
  * What the guest that stays looks like after absorbing the other, with the
  * backend's rules: the name of `keep`; the Mazmo account and the phone of
  * whichever has one, and a conflict if both have different ones (Mazmo
- * compared by user id); the Instagram of `keep`, or of `absorb` if `keep`
- * has none.
+ * compared by user id); the Instagram and the Telegram of `keep`, or of
+ * `absorb` if `keep` has none.
  */
 export function mergePreview(keep: Guest, absorb: Guest): MergePreview {
   const conflicts: MergeConflict[] = [];
@@ -39,6 +43,7 @@ export function mergePreview(keep: Guest, absorb: Guest): MergePreview {
       mazmo_handle: mazmoFrom.mazmo_handle,
       phone: keep.phone ?? absorb.phone,
       instagram_username: keep.instagram_username ?? absorb.instagram_username,
+      telegram_username: keep.telegram_username ?? absorb.telegram_username,
     },
     conflicts,
   };

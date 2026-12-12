@@ -10,15 +10,16 @@ import {
 import { GuestProfile } from "@/features/guests";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
-import { approvalMessage } from "../lib/whatsapp";
-import { WhatsAppButton } from "./WhatsAppButton";
+import { approvalMessage } from "../lib/approvalMessage";
+import { ChatButton } from "./ChatButton";
 
 type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 type Meetup = components["schemas"]["MeetupPublic"];
 
 /**
  * A guest's profile beside the list, with a link to their full page. An
- * admin, the only one who gets phones, can also write to them on WhatsApp.
+ * admin, the only one who gets phones and Telegram handles, can also write
+ * to them on WhatsApp or Telegram.
  */
 export function GuestProfileSheet({
   orgId,
@@ -37,6 +38,16 @@ export function GuestProfileSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useLanguage();
+  // The message invites them to this meetup: not after it closed, and never
+  // to a banned guest.
+  const message =
+    guest && meetup && !meetup.is_finalized && !guest.guest.is_banned
+      ? approvalMessage({
+          alias: guest.guest.displayname,
+          meetupName: meetup.name,
+          date: meetup.date,
+        })
+      : null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -61,21 +72,20 @@ export function GuestProfileSheet({
               />
             </div>
             <SheetFooter>
-              {/* The message invites them to this meetup: not after it
-                  closed, and never to a banned guest. */}
-              {guest.guest.phone &&
-                meetup &&
-                !meetup.is_finalized &&
-                !guest.guest.is_banned && (
-                  <WhatsAppButton
-                    phone={guest.guest.phone}
-                    text={approvalMessage({
-                      alias: guest.guest.displayname,
-                      meetupName: meetup.name,
-                      date: meetup.date,
-                    })}
-                  />
-                )}
+              {message && guest.guest.phone && (
+                <ChatButton
+                  channel="whatsapp"
+                  to={guest.guest.phone}
+                  text={message}
+                />
+              )}
+              {message && guest.guest.telegram_username && (
+                <ChatButton
+                  channel="telegram"
+                  to={guest.guest.telegram_username}
+                  text={message}
+                />
+              )}
               <Link
                 to={`/guests/${guest.guest.id}`}
                 className={buttonVariants({ variant: "outline" })}

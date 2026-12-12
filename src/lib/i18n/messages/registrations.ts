@@ -30,6 +30,7 @@ export const en = {
   // One request
   requestReferredBy: "Referred by {0}",
   requestPhone: "Phone",
+  requestTelegram: "Telegram",
   approveRequest: "Approve",
   approvingRequest: "Approving…",
   rejectRequest: "Reject",
@@ -42,7 +43,9 @@ export const en = {
   markingContacted: "Saving…",
   contactedBy: "{0} wrote to them, {1}",
   writeOnWhatsApp: "Write on WhatsApp",
-  writeAgain: "Write again",
+  writeAgainOnWhatsApp: "Write again on WhatsApp",
+  writeOnTelegram: "Write on Telegram",
+  writeAgainOnTelegram: "Write again on Telegram",
   opensInNewTab: "(opens in a new tab)",
 
   // What staff should know about the phone
@@ -53,6 +56,13 @@ export const en = {
   signalAskedMany: "Asked {0} times before",
   signalRejectedOne: "1 rejected",
   signalRejectedMany: "{0} rejected",
+  signalTelegramOwner: "This Telegram belongs to another guest: {0}",
+
+  // Approving replaces a saved Telegram
+  telegramConflictTitle: "Replace the saved Telegram?",
+  telegramConflictBody:
+    "{0} says their Telegram is @{1}, but we have @{2} saved. If you continue, it is replaced with @{1}.",
+  telegramConflictContinue: "Continue",
 
   // Errors
   requestAlreadyDecided: "Another admin already decided this request.",
@@ -95,6 +105,7 @@ export const es: Record<keyof typeof en, string> = {
   // One request
   requestReferredBy: "Recomendado por {0}",
   requestPhone: "Teléfono",
+  requestTelegram: "Telegram",
   approveRequest: "Aprobar",
   approvingRequest: "Aprobando…",
   rejectRequest: "Rechazar",
@@ -107,7 +118,9 @@ export const es: Record<keyof typeof en, string> = {
   markingContacted: "Guardando…",
   contactedBy: "Le escribió {0}, {1}",
   writeOnWhatsApp: "Escribir por WhatsApp",
-  writeAgain: "Escribir de nuevo",
+  writeAgainOnWhatsApp: "Escribir de nuevo por WhatsApp",
+  writeOnTelegram: "Escribir por Telegram",
+  writeAgainOnTelegram: "Escribir de nuevo por Telegram",
   opensInNewTab: "(se abre en otra pestaña)",
 
   // What staff should know about the phone
@@ -118,6 +131,13 @@ export const es: Record<keyof typeof en, string> = {
   signalAskedMany: "Pidió {0} veces antes",
   signalRejectedOne: "1 rechazada",
   signalRejectedMany: "{0} rechazadas",
+  signalTelegramOwner: "Este Telegram es de otro invitado: {0}",
+
+  // Approving replaces a saved Telegram
+  telegramConflictTitle: "¿Reemplazar el Telegram guardado?",
+  telegramConflictBody:
+    "{0} dice que su Telegram es @{1}, pero tenemos guardado @{2}. Si seguís, se reemplaza por @{1}.",
+  telegramConflictContinue: "Continuar",
 
   // Errors
   requestAlreadyDecided: "Otro admin ya decidió esta solicitud.",

@@ -5,6 +5,7 @@ const GUEST = {
   displayname: "Luna",
   instagram_username: "luna.ig",
   phone: null,
+  telegram_username: null,
 };
 
 describe("editGuestBody", () => {
@@ -38,7 +39,12 @@ describe("editGuestBody", () => {
   it("sends a new Instagram handle, trimmed, also when there was none", () => {
     expect(
       editGuestBody(
-        { displayname: "Luna", instagram_username: null, phone: null },
+        {
+          displayname: "Luna",
+          instagram_username: null,
+          phone: null,
+          telegram_username: null,
+        },
         { displayname: "Luna", instagram: " luna.roja " },
       ),
     ).toEqual({ instagram_username: "luna.roja" });
@@ -47,7 +53,12 @@ describe("editGuestBody", () => {
   it("leaves a missing Instagram handle alone when it stays empty", () => {
     expect(
       editGuestBody(
-        { displayname: "Luna", instagram_username: null, phone: null },
+        {
+          displayname: "Luna",
+          instagram_username: null,
+          phone: null,
+          telegram_username: null,
+        },
         { displayname: "Luna", instagram: "" },
       ),
     ).toEqual({});
@@ -84,9 +95,33 @@ describe("editGuestBody", () => {
   it("never sends contact fields the form does not have", () => {
     expect(
       editGuestBody(
-        { displayname: "Luna", instagram_username: null, phone: null },
+        {
+          displayname: "Luna",
+          instagram_username: null,
+          phone: null,
+          telegram_username: null,
+        },
         { displayname: "Luna Roja" },
       ),
     ).toEqual({ displayname: "Luna Roja" });
+  });
+
+  it("sends a changed Telegram handle, trimmed", () => {
+    expect(
+      editGuestBody(GUEST, {
+        displayname: "Luna",
+        instagram: "luna.ig",
+        telegram: " @Luna_TG ",
+      }),
+    ).toEqual({ telegram_username: "@Luna_TG" });
+  });
+
+  it("sends an explicit null when the Telegram handle is cleared", () => {
+    expect(
+      editGuestBody(
+        { ...GUEST, telegram_username: "luna_tg" },
+        { displayname: "Luna", instagram: "luna.ig", telegram: "" },
+      ),
+    ).toEqual({ telegram_username: null });
   });
 });

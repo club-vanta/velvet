@@ -91,6 +91,42 @@ describe("Sign-up requests", () => {
         .findBySel("whatsapp-button")
         .should("have.attr", "href")
         .and("match", /^https:\/\/wa\.me\/5491155551234\?text=/);
+      cy.getBySel("request-approved-req-1")
+        .findBySel("telegram-button")
+        .should("have.attr", "href")
+        .and("match", /^https:\/\/t\.me\/nube_tg\?text=/);
+    });
+
+    it("asks before replacing a saved Telegram, and shows another owner", () => {
+      const REPLACING: Request = {
+        ...NUBE,
+        signals: {
+          ...NUBE.signals,
+          guest_id: "g-web",
+          guest_telegram_username: "viejo_tg",
+          telegram_owner: { id: "g-luz", displayname: "Luz" },
+        },
+      };
+      stubRegistrationRequests("m-1", [REPLACING]);
+      cy.stubApi("POST", `${ACTION}/approve`, {
+        body: decided(NUBE, "approved"),
+        params: { request_id: "req-1" },
+      }).as("approve");
+      openRequests();
+      cy.getBySel("request-pending-req-1")
+        .findBySel("signal-telegram-owner")
+        .should("have.text", "This Telegram belongs to another guest: Luz");
+
+      cy.getBySel("request-pending-req-1").findBySel("request-approve").click();
+      cy.getBySel("request-telegram-conflict-dialog").should(
+        "contain.text",
+        "Nube says their Telegram is @nube_tg, but we have @viejo_tg saved. If you continue, it is replaced with @nube_tg.",
+      );
+      checkDialogA11y("request-telegram-conflict-dialog");
+      cy.getBySel("request-telegram-conflict-dialog")
+        .findBySel("dialog-confirm")
+        .click();
+      cy.wait("@approve");
     });
 
     it("opens straight on the requests from a link", () => {
@@ -123,17 +159,24 @@ describe("Sign-up requests", () => {
     beforeEach(() => {
       cy.loginAs("staff");
       stubMeetupPage({ meetup: MEETUP });
-      stubRegistrationRequests("m-1", [{ ...NUBE, phone: null }]);
+      stubRegistrationRequests("m-1", [
+        { ...NUBE, phone: null, telegram_username: null },
+      ]);
       visitMeetup("m-1");
     });
 
-    it("sees the requests but cannot decide or read phones", () => {
+    it("sees the requests but cannot decide or read phones or Telegram", () => {
       cy.getBySel("pending-requests-notice").should("not.exist");
       cy.getBySel("meetup-tab-requests-count").should("have.text", "2");
       cy.getBySel("meetup-tab-requests").click();
       cy.wait("@requests");
       cy.getBySel("request-pending-req-1").within(() => {
-        cy.getBySel("admin-only").should("have.text", "Only visible to admins");
+        cy.getBySel("request-phone")
+          .findBySel("admin-only")
+          .should("have.text", "Only visible to admins");
+        cy.getBySel("request-telegram")
+          .findBySel("admin-only")
+          .should("have.text", "Only visible to admins");
         cy.getBySel("request-approve").should("not.exist");
         cy.getBySel("request-admin-decides").should("be.visible");
       });
@@ -142,7 +185,12 @@ describe("Sign-up requests", () => {
 
   context("the guest profile", () => {
     const WEB = makeMeetupGuest({
-      guest: { id: "g-web", displayname: "Nube", phone: "+5491155551234" },
+      guest: {
+        id: "g-web",
+        displayname: "Nube",
+        phone: "+5491155551234",
+        telegram_username: "nube_tg",
+      },
       rsvp: { source: "WEB" },
     });
     const MAZMO = makeMeetupGuest({
@@ -163,13 +211,17 @@ describe("Sign-up requests", () => {
       cy.wait("@profileGuest");
     }
 
-    it("offers WhatsApp for a guest with a phone, from any source", () => {
+    it("offers WhatsApp and Telegram for a guest with both, from any source", () => {
       visitMeetup("m-1");
       openProfile(WEB);
       cy.getBySel("guest-profile-sheet")
         .findBySel("whatsapp-button")
         .should("have.attr", "href")
         .and("match", /^https:\/\/wa\.me\/5491155551234\?text=/);
+      cy.getBySel("guest-profile-sheet")
+        .findBySel("telegram-button")
+        .should("have.attr", "href")
+        .and("match", /^https:\/\/t\.me\/nube_tg\?text=/);
       checkDialogA11y("guest-profile-sheet");
     });
 
@@ -187,6 +239,7 @@ describe("Sign-up requests", () => {
           id: "g-banned",
           displayname: "Sombra",
           phone: "+5491122220000",
+          telegram_username: "sombra_tg",
           is_banned: true,
         },
       });
@@ -195,6 +248,7 @@ describe("Sign-up requests", () => {
       openProfile(BANNED);
       cy.getBySel("guest-profile-open-full").should("be.visible");
       cy.getBySel("whatsapp-button").should("not.exist");
+      cy.getBySel("telegram-button").should("not.exist");
     });
 
     it("offers no WhatsApp once the meetup is finalized", () => {
@@ -206,6 +260,7 @@ describe("Sign-up requests", () => {
       openProfile(WEB);
       cy.getBySel("guest-profile-open-full").should("be.visible");
       cy.getBySel("whatsapp-button").should("not.exist");
+      cy.getBySel("telegram-button").should("not.exist");
     });
 
     it("offers no WhatsApp without a phone", () => {
@@ -213,6 +268,7 @@ describe("Sign-up requests", () => {
       openProfile(NO_PHONE);
       cy.getBySel("guest-profile-open-full").should("be.visible");
       cy.getBySel("whatsapp-button").should("not.exist");
+      cy.getBySel("telegram-button").should("not.exist");
     });
   });
 });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { components } from "@/api/types";
 import { useIsOrgAdmin } from "@/domain/session";
-import { useLanguage } from "@/lib/i18n";
+import { fillPlaceholders, useLanguage } from "@/lib/i18n";
 import {
   useApproveRegistration,
   useMarkContacted,
@@ -12,6 +12,7 @@ import {
 } from "../api/useRegistrationRequests";
 import {
   groupRequests,
+  replacedTelegram,
   splitApproved,
   type RequestFilter,
 } from "../lib/registrationRequests";
@@ -26,7 +27,8 @@ type Meetup = components["schemas"]["MeetupPublic"];
 /**
  * The meetup's sign-up requests from the site, every status, filtered by
  * status. Approved ones split into who still needs a message and who got
- * one. On a finalized meetup the history stays, read only.
+ * one. On a finalized meetup the history stays, read only. Approving a
+ * request that would replace the guest's saved Telegram asks first.
  */
 export function RegistrationRequestsTab({
   orgId,
@@ -39,6 +41,10 @@ export function RegistrationRequestsTab({
   const isAdmin = useIsOrgAdmin();
   const [filter, setFilter] = useState<RequestFilter>("pending");
   const [rejecting, setRejecting] = useState<RegistrationRequest | null>(null);
+  const [replacing, setReplacing] = useState<{
+    request: RegistrationRequest;
+    saved: string;
+  } | null>(null);
   const requestsQ = useRegistrationRequests(orgId, meetup.id);
   const approve = useApproveRegistration(orgId, meetup.id);
   const reject = useRejectRegistration(orgId, meetup.id);
@@ -69,7 +75,11 @@ export function RegistrationRequestsTab({
           readOnly={readOnly}
           deciding={deciding}
           marking={action === "contacted"}
-          onApprove={() => approve.mutate(request.id)}
+          onApprove={() => {
+            const saved = replacedTelegram(request);
+            if (saved) setReplacing({ request, saved });
+            else approve.mutate(request.id);
+          }}
           onReject={() => setRejecting(request)}
           onMarkContacted={() => markContacted.mutate(request.id)}
         />
@@ -185,6 +195,26 @@ export function RegistrationRequestsTab({
           }
           onClose={() => setRejecting(null)}
           data-cy="request-reject-dialog"
+        />
+      )}
+      {replacing && (
+        <ConfirmDialog
+          title={t("telegramConflictTitle")}
+          description={fillPlaceholders(t("telegramConflictBody"), [
+            replacing.request.alias,
+            replacing.request.telegram_username ?? "",
+            replacing.saved,
+          ])}
+          confirmLabel={t("telegramConflictContinue")}
+          pendingLabel={t("approvingRequest")}
+          isPending={inFlight.get(replacing.request.id) === "approve"}
+          onConfirm={() =>
+            approve.mutate(replacing.request.id, {
+              onSettled: () => setReplacing(null),
+            })
+          }
+          onClose={() => setReplacing(null)}
+          data-cy="request-telegram-conflict-dialog"
         />
       )}
     </section>

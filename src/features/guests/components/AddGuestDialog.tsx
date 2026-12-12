@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/i18n";
 import { useAddManualGuest, useAddMazmoGuest } from "../api/useAddGuest";
 import { DialogField } from "./DialogField";
 import { GuestActionDialog } from "./GuestActionDialog";
-import { InstagramField } from "./InstagramField";
+import { HandleField } from "./HandleField";
 
 type Source = "mazmo" | "manual";
 
@@ -86,7 +86,8 @@ export function AddGuestDialog({
             />
           </DialogField>
           {canEditContact && (
-            <InstagramField
+            <HandleField
+              network="instagram"
               id="add-guest-instagram-mazmo"
               value={instagram}
               onChange={setInstagram}
@@ -106,7 +107,8 @@ export function AddGuestDialog({
             />
           </DialogField>
           {canEditContact && (
-            <InstagramField
+            <HandleField
+              network="instagram"
               id="add-guest-instagram-manual"
               value={instagram}
               onChange={setInstagram}

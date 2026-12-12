@@ -9,6 +9,7 @@ const WEB = makeGuest({
   mazmo_user_id: null,
   phone: "+5491155551234",
   instagram_username: null,
+  telegram_username: "luna_tg",
 });
 const MAZMO = makeGuest({
   id: "g-mazmo",
@@ -27,6 +28,7 @@ describe("mergePreview", () => {
         mazmo_handle: "luna",
         phone: "+5491155551234",
         instagram_username: "luna.ig",
+        telegram_username: "luna_tg",
       },
       conflicts: [],
     });
@@ -54,5 +56,13 @@ describe("mergePreview", () => {
       mergePreview({ ...WEB, instagram_username: "web.ig" }, MAZMO).result
         .instagram_username,
     ).toBe("web.ig");
+  });
+
+  it("keeps the Telegram handle of the guest that stays, or takes the other's", () => {
+    expect(
+      mergePreview({ ...MAZMO, telegram_username: "mazmo_tg" }, WEB).result
+        .telegram_username,
+    ).toBe("mazmo_tg");
+    expect(mergePreview(MAZMO, WEB).result.telegram_username).toBe("luna_tg");
   });
 });

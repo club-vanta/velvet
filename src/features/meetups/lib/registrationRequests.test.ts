@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { makeRegistrationRequest } from "@/tests/factories";
-import { groupRequests, splitApproved } from "./registrationRequests";
+import {
+  groupRequests,
+  replacedTelegram,
+  splitApproved,
+} from "./registrationRequests";
 
 const request = (
   id: string,
@@ -52,5 +56,32 @@ describe("splitApproved", () => {
 
     expect(toContact.map((r) => r.id)).toEqual(["a-1", "a-3"]);
     expect(contacted.map((r) => r.id)).toEqual(["a-2"]);
+  });
+});
+
+describe("replacedTelegram", () => {
+  const withSaved = (saved: string | null, telegram: string | null) =>
+    makeRegistrationRequest({
+      telegram_username: telegram,
+      signals: {
+        ...makeRegistrationRequest().signals,
+        guest_telegram_username: saved,
+      },
+    });
+
+  it("is the saved handle when the request brings another one", () => {
+    expect(replacedTelegram(withSaved("viejo_tg", "nube_tg"))).toBe("viejo_tg");
+  });
+
+  it("is null when the guest has the same handle", () => {
+    expect(replacedTelegram(withSaved("nube_tg", "nube_tg"))).toBeNull();
+  });
+
+  it("is null when nothing is saved: approving just stores it", () => {
+    expect(replacedTelegram(withSaved(null, "nube_tg"))).toBeNull();
+  });
+
+  it("is null for staff, who get neither handle", () => {
+    expect(replacedTelegram(withSaved(null, null))).toBeNull();
   });
 });

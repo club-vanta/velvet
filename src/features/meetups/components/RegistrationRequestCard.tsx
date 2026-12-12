@@ -4,17 +4,18 @@ import { Button } from "@/components/ui/button";
 import type { components } from "@/api/types";
 import { formatDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
-import { approvalMessage } from "../lib/whatsapp";
+import { approvalMessage } from "../lib/approvalMessage";
+import { ChatButton } from "./ChatButton";
 import { RegistrationSignals } from "./RegistrationSignals";
-import { WhatsAppButton } from "./WhatsAppButton";
 
 type RegistrationRequest = components["schemas"]["RegistrationRequestOut"];
 type Meetup = components["schemas"]["MeetupPublic"];
 
 /**
- * One sign-up request: who asked, their phone (admins only), who referred
- * them and what the org knows about them. An admin decides pending ones and,
- * once approved, writes to them on WhatsApp and records it.
+ * One sign-up request: who asked, their phone and Telegram (admins only),
+ * who referred them and what the org knows about them. An admin decides
+ * pending ones and, once approved, writes to them on WhatsApp or Telegram
+ * and records it.
  */
 export function RegistrationRequestCard({
   request,
@@ -81,6 +82,12 @@ export function RegistrationRequestCard({
           <dt className="text-muted-foreground">{t("requestPhone")}</dt>
           <dd data-cy="request-phone">
             {isAdmin ? request.phone : <AdminOnlyValue />}
+          </dd>
+        </div>
+        <div className="flex min-w-0 gap-2">
+          <dt className="text-muted-foreground">{t("requestTelegram")}</dt>
+          <dd className="min-w-0 break-words" data-cy="request-telegram">
+            {isAdmin ? `@${request.telegram_username}` : <AdminOnlyValue />}
           </dd>
         </div>
       </dl>
@@ -170,13 +177,24 @@ export function RegistrationRequestCard({
         </div>
       )}
 
-      {request.status === "approved" && canAct && request.phone && (
+      {request.status === "approved" && canAct && !banned && (
         <div className="flex flex-wrap gap-2">
-          <WhatsAppButton
-            phone={request.phone}
-            text={message}
-            again={request.contacted_at !== null}
-          />
+          {request.phone && (
+            <ChatButton
+              channel="whatsapp"
+              to={request.phone}
+              text={message}
+              again={request.contacted_at !== null}
+            />
+          )}
+          {request.telegram_username && (
+            <ChatButton
+              channel="telegram"
+              to={request.telegram_username}
+              text={message}
+              again={request.contacted_at !== null}
+            />
+          )}
           {request.contacted_at === null && (
             <Button
               size="sm"

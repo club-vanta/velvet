@@ -25,6 +25,10 @@ export const en = {
   displaynamePlaceholder: "e.g. Cindy Dark",
   instagramLabel: "Instagram (optional)",
   instagramPlaceholder: "cindydark",
+  telegramCol: "Telegram",
+  telegramLabel: "Telegram (optional)",
+  telegramPlaceholder: "username",
+  telegramProfileLink: "@{0} on Telegram",
   mazmoUserNotFound: "Mazmo user not found. Check the handle.",
   guestAlreadyRegistered: "This guest is already registered in the system.",
   mazmoUnreachable: "Could not connect to Mazmo. Try again.",
@@ -70,6 +74,8 @@ export const en = {
   phone: "Phone",
   phoneOptional: "Phone (optional)",
   invalidPhone: "Check the number: include the area code.",
+  invalidTelegram:
+    "Check the Telegram username: 5 to 32 letters, numbers or _.",
   phoneTaken:
     "This number already belongs to another guest of this organization.",
   compareAndMerge: "Compare and merge",
@@ -120,6 +126,10 @@ export const es: Record<keyof typeof en, string> = {
   displaynamePlaceholder: "ej. Cindy Dark",
   instagramLabel: "Instagram (opcional)",
   instagramPlaceholder: "cindydark",
+  telegramCol: "Telegram",
+  telegramLabel: "Telegram (opcional)",
+  telegramPlaceholder: "usuario",
+  telegramProfileLink: "@{0} en Telegram",
   mazmoUserNotFound: "No se encontró el usuario en Mazmo. Revisá el handle.",
   guestAlreadyRegistered: "Este guest ya está registrado en el sistema.",
   mazmoUnreachable: "No se pudo conectar a Mazmo. Intentá de nuevo.",
@@ -166,6 +176,8 @@ export const es: Record<keyof typeof en, string> = {
   phone: "Teléfono",
   phoneOptional: "Teléfono (opcional)",
   invalidPhone: "Revisá el número: tiene que tener código de área.",
+  invalidTelegram:
+    "Revisá el usuario de Telegram: de 5 a 32 letras, números o _.",
   phoneTaken: "Ese número ya es de otro invitado de esta organización.",
   compareAndMerge: "Comparar y fusionar",
   // Merging guests

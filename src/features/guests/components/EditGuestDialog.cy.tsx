@@ -7,6 +7,7 @@ const LUNA = makeGuest({
   id: "g-1",
   displayname: "Luna",
   instagram_username: "luna.ig",
+  telegram_username: "luna_tg",
 });
 
 const PATCH_GUEST = "/organizations/{org_id}/guests/{guest_id}";
@@ -37,6 +38,40 @@ describe("<EditGuestDialog />", () => {
     cy.getByRole("textbox", { name: "Instagram (optional)" }).should(
       "have.value",
       "luna.ig",
+    );
+    cy.getByRole("textbox", { name: "Telegram (optional)" }).should(
+      "have.value",
+      "luna_tg",
+    );
+  });
+
+  it("saves a new Telegram handle", () => {
+    cy.stubApi("PATCH", PATCH_GUEST, {
+      body: LUNA,
+      params: { guest_id: "g-1" },
+    }).as("edit");
+    cy.getBySel("edit-guest-telegram").clear();
+    cy.getBySel("edit-guest-telegram").type("@Luna_Nueva");
+    cy.getBySel("edit-guest-dialog-confirm").click();
+
+    cy.wait("@edit")
+      .its("request.body")
+      .should("deep.equal", { telegram_username: "@Luna_Nueva" });
+  });
+
+  it("explains an invalid Telegram handle", () => {
+    cy.stubApiError("PATCH", PATCH_GUEST, {
+      statusCode: 422,
+      detail: "invalid_telegram",
+    }).as("edit");
+    cy.getBySel("edit-guest-telegram").clear();
+    cy.getBySel("edit-guest-telegram").type("luna");
+    cy.getBySel("edit-guest-dialog-confirm").click();
+
+    cy.wait("@edit");
+    cy.get('[data-sonner-toast][data-type="error"] [data-title]').should(
+      "have.text",
+      "Check the Telegram username: 5 to 32 letters, numbers or _.",
     );
   });
 
@@ -134,13 +169,14 @@ describe("<EditGuestDialog />", () => {
 describe("<EditGuestDialog /> for staff", () => {
   beforeEach(() => mount(false));
 
-  it("hides phone and Instagram from staff", () => {
+  it("hides phone, Instagram and Telegram from staff", () => {
     cy.stubApi("PATCH", PATCH_GUEST, {
       body: LUNA,
       params: { guest_id: "g-1" },
     }).as("edit");
     cy.getBySel("edit-guest-phone").should("not.exist");
     cy.getBySel("edit-guest-instagram").should("not.exist");
+    cy.getBySel("edit-guest-telegram").should("not.exist");
     cy.getBySel("edit-guest-displayname").clear();
     cy.getBySel("edit-guest-displayname").type("Luna Roja");
     cy.getBySel("edit-guest-dialog-confirm").click();

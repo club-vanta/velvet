@@ -8,17 +8,17 @@ import { GuestConflictError } from "../lib/guestConflict";
 import { DialogField } from "./DialogField";
 import { GuestActionDialog } from "./GuestActionDialog";
 import { GuestConflictNotice } from "./GuestConflictNotice";
-import { InstagramField } from "./InstagramField";
+import { HandleField } from "./HandleField";
 
 // Only the identity fields are needed, so both GuestPublic and the
 // meetup-scoped GuestWithBanPublic can be passed in.
 type Guest = Pick<
   components["schemas"]["GuestPublic"],
-  "id" | "displayname" | "instagram_username" | "phone"
+  "id" | "displayname" | "instagram_username" | "phone" | "telegram_username"
 >;
 
 /**
- * Edits a guest. Phone and Instagram are only for those who can edit
+ * Edits a guest. Phone, Instagram and Telegram are only for those who can edit
  * contact data (`canEditContact`, an org admin): without it the fields are
  * not shown and their keys are never sent.
  */
@@ -35,11 +35,12 @@ export function EditGuestDialog({
   const [displayname, setDisplayname] = useState(guest.displayname);
   const [instagram, setInstagram] = useState(guest.instagram_username ?? "");
   const [phone, setPhone] = useState(guest.phone ?? "");
+  const [telegram, setTelegram] = useState(guest.telegram_username ?? "");
   const mutation = useEditGuest(guest.id);
   const conflict =
     mutation.error instanceof GuestConflictError ? mutation.error : null;
   const form = canEditContact
-    ? { displayname, instagram, phone }
+    ? { displayname, instagram, phone, telegram }
     : { displayname };
 
   return (
@@ -78,10 +79,18 @@ export function EditGuestDialog({
                 disabled={mutation.isPending}
               />
             </DialogField>
-            <InstagramField
+            <HandleField
+              network="instagram"
               id="edit-guest-instagram"
               value={instagram}
               onChange={setInstagram}
+              disabled={mutation.isPending}
+            />
+            <HandleField
+              network="telegram"
+              id="edit-guest-telegram"
+              value={telegram}
+              onChange={setTelegram}
               disabled={mutation.isPending}
             />
           </>

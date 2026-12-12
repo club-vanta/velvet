@@ -115,7 +115,7 @@ describe("<RegistrationRequestsTab />", () => {
     cy.getBySel("requests-contacted").should("not.exist");
   });
 
-  it("approves and offers WhatsApp", () => {
+  it("approves and offers WhatsApp and Telegram", () => {
     stubList([nube]);
     cy.stubApi("POST", `${ACTION}/approve`, {
       body: approvedNube,
@@ -132,7 +132,86 @@ describe("<RegistrationRequestsTab />", () => {
     cy.getBySel("request-filter-approved").click();
     cy.getBySel("request-approved-req-1").within(() => {
       cy.getBySel("whatsapp-button").should("be.visible");
+      cy.getBySel("telegram-button").should("be.visible");
     });
+  });
+
+  describe("when approving would replace a saved Telegram", () => {
+    const replacing: Request = {
+      ...nube,
+      signals: { ...nube.signals, guest_telegram_username: "viejo_tg" },
+    };
+
+    beforeEach(() => {
+      stubList([replacing]);
+      cy.stubApi("POST", `${ACTION}/approve`, {
+        body: approvedNube,
+        params: { request_id: "req-1" },
+      }).as("approve");
+      mountTab();
+      cy.wait("@getRequests");
+      cy.getBySel("request-approve").click();
+    });
+
+    it("asks first, and approves on Continue", () => {
+      cy.getBySel("request-telegram-conflict-dialog")
+        .should(
+          "contain.text",
+          "Nube says their Telegram is @nube_tg, but we have @viejo_tg saved. If you continue, it is replaced with @nube_tg.",
+        )
+        .within(() =>
+          cy.getBySel("dialog-confirm").should("have.text", "Continue").click(),
+        );
+      cy.wait("@approve");
+      cy.getBySel("request-telegram-conflict-dialog").should("not.exist");
+    });
+
+    it("approves nothing on Cancel", () => {
+      cy.getBySel("request-telegram-conflict-dialog").within(() =>
+        cy.getBySel("dialog-cancel").click(),
+      );
+      cy.getBySel("request-telegram-conflict-dialog").should("not.exist");
+      cy.get("@approve.all").should("have.length", 0);
+    });
+  });
+
+  it("closes the Telegram question and explains when the approval fails", () => {
+    stubList([
+      {
+        ...nube,
+        signals: { ...nube.signals, guest_telegram_username: "viejo_tg" },
+      },
+    ]);
+    cy.stubApiError("POST", `${ACTION}/approve`, {
+      statusCode: 409,
+      detail: "guest_banned",
+    }).as("approve");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-approve").click();
+    cy.getBySel("request-telegram-conflict-dialog")
+      .findBySel("dialog-confirm")
+      .click();
+    cy.wait("@approve");
+    cy.getBySel("request-telegram-conflict-dialog").should("not.exist");
+    cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
+      "have.text",
+      "This phone belongs to a vanted guest. Lift the ban before approving.",
+    );
+    cy.wait("@getRequests");
+  });
+
+  it("approves without asking when the guest has no Telegram saved", () => {
+    stubList([nube]);
+    cy.stubApi("POST", `${ACTION}/approve`, {
+      body: approvedNube,
+      params: { request_id: "req-1" },
+    }).as("approve");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-approve").click();
+    cy.wait("@approve");
+    cy.getBySel("request-telegram-conflict-dialog").should("not.exist");
   });
 
   it("marks a request as contacted", () => {

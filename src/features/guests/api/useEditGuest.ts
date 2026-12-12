@@ -15,7 +15,8 @@ import {
 type UpdateGuestBody = components["schemas"]["UpdateGuestRequest"];
 
 /**
- * Edits a guest's name, Instagram handle and phone (see editGuestBody). A
+ * Edits a guest's name, Instagram handle, phone and Telegram handle (see
+ * editGuestBody). A
  * phone that belongs to another guest throws a GuestConflictError with no
  * toast: the dialog shows it and offers the merge.
  */
@@ -34,9 +35,9 @@ export function useEditGuest(guestId: string) {
         if (response.status === 409 && otherGuestId) {
           throw new GuestConflictError(t("phoneTaken"), otherGuestId);
         }
-        if (apiErrorCode(error) === "invalid_phone") {
-          throw new Error(t("invalidPhone"));
-        }
+        const code = apiErrorCode(error);
+        if (code === "invalid_phone") throw new Error(t("invalidPhone"));
+        if (code === "invalid_telegram") throw new Error(t("invalidTelegram"));
         throw new Error(
           apiErrorMessage(response.status, error, {}, "failedEditGuest", t),
         );

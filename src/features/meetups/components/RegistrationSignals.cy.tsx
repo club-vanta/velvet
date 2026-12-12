@@ -40,6 +40,21 @@ describe("<RegistrationSignals />", () => {
     cy.getBySel("signal-previous").should("have.text", "Asked once before");
   });
 
+  it("names another guest who has the request's Telegram", () => {
+    cy.mount(
+      <RegistrationSignals
+        signals={{
+          ...none,
+          telegram_owner: { id: "g-7", displayname: "Luz" },
+        }}
+      />,
+    );
+    cy.getBySel("signal-telegram-owner")
+      .should("have.attr", "href", "/guests/g-7")
+      .and("have.text", "This Telegram belongs to another guest: Luz");
+    cy.checkA11yAA();
+  });
+
   it("shows nothing when nothing is known", () => {
     cy.mount(
       <div data-cy="signals-host">
