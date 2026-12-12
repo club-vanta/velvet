@@ -71,6 +71,17 @@ describe("<GuestProfileActions />", () => {
     cy.getBySel("guest-profile-unban").should("not.exist");
   });
 
+  it("never offers the merge to staff", () => {
+    mount(LINKED);
+    cy.getBySel("guest-profile-merge").should("not.exist");
+  });
+
+  it("offers an admin the merge", () => {
+    mount(LINKED, { isOrgAdmin: true });
+    cy.getByRole("button", { name: "Merge with another guest" }).click();
+    cy.get("@onAction").should("have.been.calledOnceWith", "merge", LINKED);
+  });
+
   it("offers an admin Vant for a guest known not to be vanted", () => {
     mount(LINKED, { isOrgAdmin: true });
     cy.getByRole("button", { name: "Vant" }).click();

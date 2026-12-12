@@ -35,7 +35,7 @@ export function AllGuestsTab({
     () => new Set(bannedQ.data?.guests.map((g) => g.id) ?? []),
     [bannedQ.data],
   );
-  const view = useDirectoryView(data?.guests, vantedIds);
+  const view = useDirectoryView(data?.guests, vantedIds, isOrgAdmin);
   // "Vanted only" needs the org's vant list. Until it loads, or when it
   // failed, nobody is known to be vanted, which must not read as "no match".
   const vantFilterUnknown = view.filters.vantedOnly && !bannedQ.isSuccess;
@@ -72,6 +72,7 @@ export function AllGuestsTab({
           searching={view.searching}
           shown={view.shown}
           total={total}
+          canSeeContact={isOrgAdmin}
         />
       )}
       <GuestList

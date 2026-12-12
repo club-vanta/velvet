@@ -142,6 +142,10 @@ describe("Guest directory sorting", () => {
   });
 
   it("sorts by Instagram, guests without one last by name", () => {
+    // Only an admin gets Instagram handles, so only an admin sorts by them.
+    cy.loginAs("orgAdmin");
+    cy.visit("/guests");
+    cy.wait("@getGuests");
     sortBy("Instagram");
     shouldListNames("guests-directory", [
       "Dani",

@@ -4,7 +4,10 @@ import {
 } from "../lib/guestDirectoryView";
 import { DirectoryToolbar } from "./DirectoryToolbar";
 
-function mount(filters: DirectoryFilters = DEFAULT_DIRECTORY_FILTERS) {
+function mount(
+  filters: DirectoryFilters = DEFAULT_DIRECTORY_FILTERS,
+  canSeeContact = true,
+) {
   cy.mount(
     <div className="@container">
       <DirectoryToolbar
@@ -17,6 +20,7 @@ function mount(filters: DirectoryFilters = DEFAULT_DIRECTORY_FILTERS) {
         searching={false}
         shown={2}
         total={5}
+        canSeeContact={canSeeContact}
       />
     </div>,
   );
@@ -70,6 +74,22 @@ describe("<DirectoryToolbar />", () => {
       key: "instagram",
       dir: "asc",
     });
+  });
+
+  it("offers staff no Instagram filter", () => {
+    mount(DEFAULT_DIRECTORY_FILTERS, false);
+    cy.getBySel("list-filter").click();
+    cy.getByRole("group", { name: "Pronouns", native: false }).should("exist");
+    cy.getByRole("group", { name: "Instagram", native: false }).should(
+      "not.exist",
+    );
+  });
+
+  it("offers staff no Instagram sort", () => {
+    mount(DEFAULT_DIRECTORY_FILTERS, false);
+    cy.getBySel("list-sort").click();
+    cy.getByRole("menuitemradio", { name: "Name" }).should("exist");
+    cy.getByRole("menuitemradio", { name: "Instagram" }).should("not.exist");
   });
 
   it("passes the search up", () => {

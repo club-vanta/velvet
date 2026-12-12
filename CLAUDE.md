@@ -112,7 +112,17 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 - The "Cypress smoke (real backend)" job checks out the backend branch with the same name as the Velvet branch, and falls back to backend `main`. A change that spans both repos needs the backend branch pushed under the Velvet branch's name. Otherwise smoke runs against `main` and can pass for the wrong reason.
 - `npm run test:smoke` locally needs the same env as the CI job: `E2E_PASSWORD` (15+ characters, CI uses `ci-smoke-password-not-a-secret`) for `scripts/seed_e2e.py`, and a backend on `:8000` already migrated. Point that backend and the seed at a scratch database (`DATABASE_URL`), not the dev one: the seed resets the smoke organization.
 
+### Manual testing against a local backend
+
+- The backend's CORS allows only ports 5173, 5200 and 4173 on localhost: a dev server on any other port gets every API call blocked. Use `vite --mode smoke --port 5200` (stop it before running Cypress, which needs 5200).
+- To see the sign-up requests with real data: seed with `scripts/seed_e2e.py`, create a token in the org page, and POST to `/integrations/registrations` with it. A request is accepted only for the org's next open alter (date in the future, not finalized), and the seeded meetups are today's, so move one forward in the scratch database first.
+
 ### Cypress
 
 - A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.
+- Phone and Instagram render only for an org admin (`useIsOrgAdmin`). A component test that mounts without `as`, or `as: "staff"`, sees "Only visible to admins" instead of the value: mount with `as: "orgAdmin"` to assert contact data, and keep a staff case for the hidden text.
+- A new request on a page breaks the E2E specs that stub that page piece by piece (loading and error cases skip the `stub<Page>Detail` helper). Add the stub to the page helper, then grep the specs that visit the page for the hand-built cases.
+- Hiding something from a role, or adding to a list the UI offers (audit log types, sort keys), breaks E2E specs of other pages that log in as that role or assert the whole list (`directory-sort`, `audit-log-filter`). Grep `cypress/e2e` for the label before pushing; the specs run only for the files touched miss them.
+- `cy.mount` has no `<Toaster />`: a component spec that asserts a toast mounts one next to the component and calls `toast.dismiss()` first (see `MergeGuestsRoute.cy.tsx`).
+- A `SelectTrigger`'s text includes its chevron, so `have.text` on the combobox fails. Give the `SelectValue` a `data-cy` (`<name>-value`) and assert on that.
 - In headless Electron a short CSS transition (the focus ring after `Esc` closes a menu) can stall short of its end for seconds. `checkA11yAA` finishes finite animations instead of waiting for them; don't bring back a wait that asserts none are running.

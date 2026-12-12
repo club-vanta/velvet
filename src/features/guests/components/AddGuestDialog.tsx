@@ -13,9 +13,16 @@ type Source = "mazmo" | "manual";
 /**
  * Registers a guest, by Mazmo handle (the default: the backend fills in the
  * rest) or by name for guests without a Mazmo account. The Instagram handle
- * is shared by both tabs.
+ * is shared by both tabs, and only offered to those who can edit contact
+ * data (`canEditContact`, an org admin): staff send no `instagram_username`.
  */
-export function AddGuestDialog({ onClose }: { onClose: () => void }) {
+export function AddGuestDialog({
+  canEditContact,
+  onClose,
+}: {
+  canEditContact: boolean;
+  onClose: () => void;
+}) {
   const { t } = useLanguage();
   const [source, setSource] = useState<Source>("mazmo");
   const [username, setUsername] = useState("");
@@ -24,17 +31,19 @@ export function AddGuestDialog({ onClose }: { onClose: () => void }) {
   const addMazmo = useAddMazmoGuest();
   const addManual = useAddManualGuest();
   const isPending = addMazmo.isPending || addManual.isPending;
-  const instagram_username = instagram.trim() || null;
+  const contact = canEditContact
+    ? { instagram_username: instagram.trim() || null }
+    : {};
 
   const submit = () => {
     if (source === "mazmo") {
       addMazmo.mutate(
-        { username: username.trim(), instagram_username },
+        { username: username.trim(), ...contact },
         { onSuccess: onClose },
       );
     } else {
       addManual.mutate(
-        { displayname: displayname.trim(), instagram_username },
+        { displayname: displayname.trim(), ...contact },
         { onSuccess: onClose },
       );
     }
@@ -76,12 +85,14 @@ export function AddGuestDialog({ onClose }: { onClose: () => void }) {
               autoFocus
             />
           </DialogField>
-          <InstagramField
-            id="add-guest-instagram-mazmo"
-            value={instagram}
-            onChange={setInstagram}
-            disabled={isPending}
-          />
+          {canEditContact && (
+            <InstagramField
+              id="add-guest-instagram-mazmo"
+              value={instagram}
+              onChange={setInstagram}
+              disabled={isPending}
+            />
+          )}
         </TabsContent>
         <TabsContent value="manual" className="space-y-3 py-2">
           <DialogField htmlFor="add-guest-displayname" label={t("displayName")}>
@@ -94,12 +105,14 @@ export function AddGuestDialog({ onClose }: { onClose: () => void }) {
               disabled={isPending}
             />
           </DialogField>
-          <InstagramField
-            id="add-guest-instagram-manual"
-            value={instagram}
-            onChange={setInstagram}
-            disabled={isPending}
-          />
+          {canEditContact && (
+            <InstagramField
+              id="add-guest-instagram-manual"
+              value={instagram}
+              onChange={setInstagram}
+              disabled={isPending}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </GuestActionDialog>

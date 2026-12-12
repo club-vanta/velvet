@@ -43,6 +43,7 @@ const CARLA = guest("g-carla", "carla", {
 const NICOLAS = guest("g-nicolas", "Nicolás", {
   rsvp_time: "2026-09-02T12:00:00Z",
   is_walkin: true,
+  source: "WALKIN",
 });
 const NANDU = guest(
   "g-nandu",

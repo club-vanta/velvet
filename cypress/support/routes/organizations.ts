@@ -65,13 +65,26 @@ export function stubMembers(
   }).as("getMembers");
 }
 
-/** The detail page of `org`: the org itself and its members. */
+/** The org's API tokens (`@getApiTokens`), never with their secrets. */
+export function stubApiTokens(
+  tokens: Schema<"ApiToken">[] = [],
+  { orgId = ORG_ID, delay }: { orgId?: string; delay?: number } = {},
+): void {
+  cy.stubApi("GET", "/organizations/{org_id}/api-tokens", {
+    body: tokens,
+    params: { org_id: orgId },
+    delay,
+  }).as("getApiTokens");
+}
+
+/** The detail page of `org`: the org itself, its members and its tokens. */
 export function stubOrganizationDetail(
   org: Org = VANTA,
   members: Member[] = MEMBERS,
 ): void {
   stubOrganization(org);
   stubMembers(members, { orgId: org.id });
+  stubApiTokens([], { orgId: org.id });
 }
 
 /** The add-member search (`@searchUsers`), whatever was typed. */

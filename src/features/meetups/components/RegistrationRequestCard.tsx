@@ -1,0 +1,194 @@
+import { useId } from "react";
+import { AdminOnlyValue } from "@/components/AdminOnlyValue";
+import { Button } from "@/components/ui/button";
+import type { components } from "@/api/types";
+import { formatDateTime } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n";
+import { approvalMessage } from "../lib/whatsapp";
+import { RegistrationSignals } from "./RegistrationSignals";
+import { WhatsAppButton } from "./WhatsAppButton";
+
+type RegistrationRequest = components["schemas"]["RegistrationRequestOut"];
+type Meetup = components["schemas"]["MeetupPublic"];
+
+/**
+ * One sign-up request: who asked, their phone (admins only), who referred
+ * them and what the org knows about them. An admin decides pending ones and,
+ * once approved, writes to them on WhatsApp and records it.
+ */
+export function RegistrationRequestCard({
+  request,
+  meetup,
+  headingLevel = "h3",
+  isAdmin,
+  readOnly,
+  deciding,
+  marking,
+  onApprove,
+  onReject,
+  onMarkContacted,
+}: {
+  request: RegistrationRequest;
+  meetup: Meetup;
+  /** h4 when the card sits under a group heading. */
+  headingLevel?: "h3" | "h4";
+  isAdmin: boolean;
+  /** The meetup is finalized: nothing can change. */
+  readOnly: boolean;
+  /** This request's approve or reject in flight. */
+  deciding: "approve" | "reject" | null;
+  /** This request's "I wrote to them" in flight. */
+  marking: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  onMarkContacted: () => void;
+}) {
+  const { t } = useLanguage();
+  const hintId = useId();
+  const Heading = headingLevel;
+  const canAct = isAdmin && !readOnly;
+  const banned = request.signals.guest_banned;
+  const message = approvalMessage({
+    alias: request.alias,
+    meetupName: meetup.name,
+    date: meetup.date,
+  });
+
+  return (
+    <article
+      className="space-y-2 rounded-lg border bg-card p-3 text-card-foreground"
+      aria-labelledby={`${hintId}-alias`}
+      data-cy={`request-${request.status}-${request.id}`}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <Heading
+          id={`${hintId}-alias`}
+          className="min-w-0 font-medium break-words"
+          data-cy="request-alias"
+        >
+          {request.alias}
+        </Heading>
+        <span
+          className="shrink-0 text-xs text-muted-foreground"
+          data-cy="request-date"
+        >
+          {formatDateTime(request.created_at)}
+        </span>
+      </div>
+
+      <dl className="space-y-1 text-sm">
+        <div className="flex gap-2">
+          <dt className="text-muted-foreground">{t("requestPhone")}</dt>
+          <dd data-cy="request-phone">
+            {isAdmin ? request.phone : <AdminOnlyValue />}
+          </dd>
+        </div>
+      </dl>
+      {request.referred_by && (
+        <p
+          className="text-sm text-muted-foreground"
+          data-cy="request-referred-by"
+        >
+          {t("requestReferredBy").replace(
+            "{0}",
+            () => request.referred_by ?? "",
+          )}
+        </p>
+      )}
+
+      {/* Signals help decide. After approval they describe the guest the
+          approval itself created or RSVPed, so they would mislead. */}
+      {request.status === "pending" && (
+        <RegistrationSignals signals={request.signals} />
+      )}
+
+      {request.status === "approved" && request.decided_by && (
+        <p className="text-xs text-muted-foreground" data-cy="request-decided">
+          {t("approvedBy").replace("{0}", request.decided_by.username)}
+        </p>
+      )}
+      {request.status === "rejected" && request.decided_by && (
+        <p className="text-xs text-muted-foreground" data-cy="request-decided">
+          {t("rejectedBy").replace("{0}", request.decided_by.username)}
+        </p>
+      )}
+      {request.contacted_at && request.contacted_by && (
+        <p
+          className="text-xs text-muted-foreground"
+          data-cy="request-contacted"
+        >
+          {t("contactedBy")
+            .replace("{0}", request.contacted_by.username)
+            .replace("{1}", formatDateTime(request.contacted_at))}
+        </p>
+      )}
+
+      {request.status === "pending" && !isAdmin && !readOnly && (
+        <p
+          className="text-xs text-muted-foreground"
+          data-cy="request-admin-decides"
+        >
+          {t("requestAdminDecides")}
+        </p>
+      )}
+
+      {request.status === "pending" && canAct && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              data-cy="request-approve"
+              disabled={banned || deciding !== null}
+              aria-describedby={banned ? hintId : undefined}
+              onClick={onApprove}
+            >
+              {deciding === "approve"
+                ? t("approvingRequest")
+                : t("approveRequest")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              data-cy="request-reject"
+              disabled={deciding !== null}
+              onClick={onReject}
+            >
+              {deciding === "reject"
+                ? t("rejectingRequest")
+                : t("rejectRequest")}
+            </Button>
+          </div>
+          {banned && (
+            <p
+              id={hintId}
+              className="text-xs text-muted-foreground"
+              data-cy="request-approve-hint"
+            >
+              {t("requestBannedHint")}
+            </p>
+          )}
+        </div>
+      )}
+
+      {request.status === "approved" && canAct && request.phone && (
+        <div className="flex flex-wrap gap-2">
+          <WhatsAppButton
+            phone={request.phone}
+            text={message}
+            again={request.contacted_at !== null}
+          />
+          {request.contacted_at === null && (
+            <Button
+              size="sm"
+              data-cy="request-mark-contacted"
+              disabled={marking}
+              onClick={onMarkContacted}
+            >
+              {marking ? t("markingContacted") : t("markContacted")}
+            </Button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

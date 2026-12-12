@@ -7,7 +7,7 @@ import { ChartEmptyNote } from "../../components/ChartEmptyNote";
 import { ChartTextTable } from "../../components/ChartTextTable";
 import { StatsEmptyState } from "../../components/StatsEmptyState";
 import { ViewToggle } from "../../components/ViewToggle";
-import { useUrlView } from "../../hooks/useUrlView";
+import { useUrlView } from "@/hooks/useUrlView";
 import { formatCount } from "../../lib/statsFormat";
 import { BandsChart } from "./BandsChart";
 import { BandsTable } from "./BandsTable";

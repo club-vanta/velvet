@@ -5,10 +5,13 @@ import { invalidateGuestIdentity } from "@/api/queryKeys";
 import { useActiveOrgId } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { MAZMO_LOOKUP_ERRORS, apiErrorMessage } from "../lib/apiErrorMessage";
+import { conflictGuestId, GuestConflictError } from "../lib/guestConflict";
 
 /**
  * Links a guest to a Mazmo account. The backend takes the name and profile
- * from Mazmo, so the guest's identity changes everywhere it is shown.
+ * from Mazmo, so the guest's identity changes everywhere it is shown. An
+ * account that belongs to another guest throws a GuestConflictError with no
+ * toast: the dialog shows it and points to the merge.
  */
 export function useLinkMazmo(guestId: string) {
   const { t } = useLanguage();
@@ -24,6 +27,10 @@ export function useLinkMazmo(guestId: string) {
         },
       );
       if (error) {
+        const otherGuestId = conflictGuestId(error);
+        if (response.status === 409 && otherGuestId) {
+          throw new GuestConflictError(t("mazmoTaken"), otherGuestId);
+        }
         throw new Error(
           apiErrorMessage(
             response.status,
@@ -39,7 +46,9 @@ export function useLinkMazmo(guestId: string) {
       invalidateGuestIdentity(queryClient, orgId, guestId);
       toast.success(t("mazmoLinked"));
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => {
+      if (!(err instanceof GuestConflictError)) toast.error(err.message);
+    },
   });
 }
 

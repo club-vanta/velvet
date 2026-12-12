@@ -3,7 +3,13 @@ import { DoorOpen } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { components } from "@/api/types";
 import { type MeetupTiming, useRelativeDay } from "@/domain/meetup";
-import { DateTile, MazmoUrlLink, MeetupBadges } from "@/features/meetups";
+import { useIsOrgAdmin } from "@/domain/session";
+import {
+  DateTile,
+  MazmoUrlLink,
+  MeetupBadges,
+  PendingRequestsNotice,
+} from "@/features/meetups";
 import { formatDate } from "@/lib/format";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -32,6 +38,7 @@ export function FeaturedMeetup({
 }) {
   const { t } = useLanguage();
   const relativeDay = useRelativeDay();
+  const isOrgAdmin = useIsOrgAdmin();
 
   return (
     <section
@@ -92,6 +99,15 @@ export function FeaturedMeetup({
           {t("openMeetup")}
         </Link>
       </div>
+
+      {isOrgAdmin && meetup.pending_requests_count > 0 && (
+        <div className="px-4 pb-4 @md:px-6">
+          <PendingRequestsNotice
+            count={meetup.pending_requests_count}
+            action={{ to: `/meetups/${meetup.id}?tab=requests` }}
+          />
+        </div>
+      )}
 
       <FeaturedStats orgId={orgId} meetupId={meetup.id} />
 

@@ -36,7 +36,7 @@ function openDialog() {
 
 describe("Adding a guest", () => {
   beforeEach(() => {
-    cy.loginAs("staff");
+    cy.loginAs("orgAdmin");
     stubGuestsPage({ guests: [EXISTING] });
     cy.visit("/guests");
     cy.wait("@getGuests");
@@ -242,3 +242,24 @@ function shouldFitDialog() {
     expect(right).to.be.at.most(375);
   });
 }
+
+describe("Adding a guest as staff", () => {
+  it("offers no Instagram field and sends no Instagram key", () => {
+    cy.loginAs("staff");
+    stubGuestsPage({ guests: [EXISTING] });
+    cy.visit("/guests");
+    cy.wait("@getGuests");
+    cy.stubApi("POST", "/organizations/{org_id}/guests/mazmo", {
+      body: CINDY,
+    }).as("addMazmo");
+    openDialog();
+
+    cy.getBySel("add-guest-instagram-mazmo").should("not.exist");
+    cy.getBySel("add-guest-username").type("cindydark");
+    addButton().click();
+
+    cy.wait("@addMazmo")
+      .its("request.body")
+      .should("deep.equal", { username: "cindydark" });
+  });
+});

@@ -2,6 +2,7 @@ import {
   NOCTURNA,
   VANTA,
   stubAllOrganizations,
+  stubApiTokens,
   stubMembers,
   stubOrganization,
   stubOrganizationDetail,
@@ -163,6 +164,7 @@ describe("Organization detail", () => {
         delay: 1000,
       }).as("getOrg");
       stubMembers();
+      stubApiTokens();
       cy.visit(`/organizations/${VANTA.id}`);
 
       cy.getBySel("org-loading").should("be.visible");
@@ -180,6 +182,10 @@ describe("Organization detail", () => {
         statusCode: 403,
         detail: "Not a member of this organization",
       }).as("getMembers");
+      cy.stubApiError("GET", "/organizations/{org_id}/api-tokens", {
+        statusCode: 403,
+        detail: "Not a member of this organization",
+      });
       cy.visit("/organizations/org-other");
       cy.wait(["@getOrg", "@getMembers"]);
 
