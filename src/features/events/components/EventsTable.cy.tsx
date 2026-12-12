@@ -54,6 +54,23 @@ describe("<EventsTable />", () => {
     cy.getBySel("event-reason").should("have.text", "Something else");
   });
 
+  it("names the token that created a request", () => {
+    mountTable({
+      events: [
+        makeEventLog({
+          id: 9,
+          event_type: "REGISTRATION_REQUESTED",
+          actor: null,
+          actor_token: { id: "tok-1", name: "Sitio club-vanta.com" },
+        }),
+      ],
+    });
+    cy.getBySel("event-actor").should(
+      "have.text",
+      "Sitio club-vanta.com (API token)",
+    );
+  });
+
   it("shows an event type it does not know as written", () => {
     mountTable({ events: [makeEventLog({ event_type: "SOMETHING_NEW" })] });
     cy.getBySel("event-type").should("have.text", "SOMETHING_NEW");

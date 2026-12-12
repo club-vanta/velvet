@@ -39,6 +39,28 @@ const EVENT_TYPES = {
     label: "eventGuestDisplaynameChanged",
     variant: "outline",
   },
+  GUEST_PHONE_CHANGED: { label: "eventGuestPhoneChanged", variant: "outline" },
+  GUESTS_MERGED: { label: "eventGuestsMerged", variant: "secondary" },
+  API_TOKEN_CREATED: { label: "eventApiTokenCreated", variant: "outline" },
+  API_TOKEN_ROLLED: { label: "eventApiTokenRolled", variant: "outline" },
+  API_TOKEN_UPDATED: { label: "eventApiTokenUpdated", variant: "outline" },
+  API_TOKEN_DELETED: { label: "eventApiTokenDeleted", variant: "secondary" },
+  REGISTRATION_REQUESTED: {
+    label: "eventRegistrationRequested",
+    variant: "outline",
+  },
+  REGISTRATION_APPROVED: {
+    label: "eventRegistrationApproved",
+    variant: "default",
+  },
+  REGISTRATION_REJECTED: {
+    label: "eventRegistrationRejected",
+    variant: "secondary",
+  },
+  REGISTRATION_CONTACTED: {
+    label: "eventRegistrationContacted",
+    variant: "outline",
+  },
 } as const satisfies Record<
   string,
   { label: TranslationKey; variant: EventBadgeVariant }
@@ -60,6 +82,11 @@ export const FILTER_EVENT_TYPES: readonly EventType[] = [
   "PAYMENT_RECORDED",
   "PAYMENT_REVOKED",
   "GUEST_TYPE_CHANGED",
+  "GUESTS_MERGED",
+  "REGISTRATION_REQUESTED",
+  "REGISTRATION_APPROVED",
+  "REGISTRATION_REJECTED",
+  "REGISTRATION_CONTACTED",
 ];
 
 /** The type's name in the UI language; an unknown type shows as is. */
@@ -69,6 +96,17 @@ export function eventTypeLabel(type: string, t: Translate): string {
 
 export function eventBadgeVariant(type: string): EventBadgeVariant {
   return isEventType(type) ? EVENT_TYPES[type].variant : "outline";
+}
+
+/**
+ * Who made the change: the user's name, or the API token's name with a
+ * marker when a token acted. Null when nobody is recorded.
+ */
+export function eventActorLabel(event: EventLog, t: Translate): string | null {
+  if (event.actor) return event.actor.username;
+  if (event.actor_token)
+    return t("eventActorToken").replace("{0}", event.actor_token.name);
+  return null;
 }
 
 const GUEST_TYPE_CHANGE_REASON = /^Changed guest_type from (\w+) to (\w+)$/;
