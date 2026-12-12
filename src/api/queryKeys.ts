@@ -155,6 +155,22 @@ export function invalidateAllGuestIdentities(
 }
 
 /**
+ * A merge deletes the absorbed guest and moves its RSVPs, vants and history
+ * to the guest that stays, so the absorbed guest's cache is dropped (a
+ * refetch would 404), and every guest identity and attendance of the org is
+ * refreshed.
+ */
+export function invalidateGuestsMerged(
+  queryClient: QueryClient,
+  orgId: string,
+  absorbedId: string,
+): void {
+  queryClient.removeQueries({ queryKey: guestKey(orgId, absorbedId) });
+  invalidateAllGuestIdentities(queryClient, orgId);
+  void queryClient.invalidateQueries({ queryKey: guestMeetupsOrgKey(orgId) });
+}
+
+/**
  * A guest's identity (name, Mazmo link, profile snapshot) shows up in the
  * org's guest list, its vanted list, every meetup guest list, the guest's own
  * profile and the org's stats. A guest belongs to one org, so no other org's

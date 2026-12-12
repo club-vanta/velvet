@@ -14,7 +14,11 @@ import { canAccess, useViewer, type Access } from "./access";
 import { Shell } from "./layout/Shell";
 import { DashboardPage } from "@/features/dashboard";
 import { MeetupsPage, MeetupDetailRoute } from "@/features/meetups";
-import { GuestsPage, GuestDetailRoute } from "@/features/guests";
+import {
+  GuestsPage,
+  GuestDetailRoute,
+  MergeGuestsRoute,
+} from "@/features/guests";
 import { StaffPage } from "@/features/staff";
 import { EventsPage } from "@/features/events";
 import {
@@ -51,6 +55,7 @@ function AuthenticatedRoutes() {
         <Route path="/meetups/:id" element={<MeetupDetailRoute />} />
         <Route path="/guests" element={<GuestsPage />} />
         <Route path="/guests/:guestId" element={<GuestDetailRoute />} />
+        <Route path="/guests/:guestId/merge" element={<MergeGuestsRoute />} />
         {can("orgAdmin") && (
           <Route
             path="/stats"

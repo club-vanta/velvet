@@ -11,6 +11,7 @@ import {
   invalidateAllGuestIdentities,
   invalidateGuestBan,
   invalidateGuestIdentity,
+  invalidateGuestsMerged,
   invalidateMeetupGuests,
   invalidateMeetupLocation,
   invalidateMeetupWeather,
@@ -108,6 +109,27 @@ describe("guest identity invalidation", () => {
       ]),
     );
     expect(keys).toHaveLength(5);
+  });
+
+  it("drops the absorbed guest and refreshes the org after a merge", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(guestKey("A", "g2"), {});
+    queryClient.setQueryData(allGuestsKey("A"), []);
+    queryClient.setQueryData(guestMeetupsOrgKey("A"), []);
+    queryClient.setQueryData(allGuestsKey("B"), []);
+
+    invalidateGuestsMerged(queryClient, "A", "g2");
+
+    expect(queryClient.getQueryState(guestKey("A", "g2"))).toBeUndefined();
+    expect(queryClient.getQueryState(allGuestsKey("A"))?.isInvalidated).toBe(
+      true,
+    );
+    expect(
+      queryClient.getQueryState(guestMeetupsOrgKey("A"))?.isInvalidated,
+    ).toBe(true);
+    expect(queryClient.getQueryState(allGuestsKey("B"))?.isInvalidated).toBe(
+      false,
+    );
   });
 
   it("leaves another org's guest caches alone", async () => {
