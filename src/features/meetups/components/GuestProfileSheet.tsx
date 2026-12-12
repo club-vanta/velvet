@@ -10,18 +10,26 @@ import {
 import { GuestProfile } from "@/features/guests";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
+import { approvalMessage } from "../lib/whatsapp";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
+type Meetup = components["schemas"]["MeetupPublic"];
 
-/** A guest's profile beside the list, with a link to their full page. */
+/**
+ * A guest's profile beside the list, with a link to their full page. An
+ * admin, the only one who gets phones, can also write to them on WhatsApp.
+ */
 export function GuestProfileSheet({
   orgId,
+  meetup,
   orgName,
   guest,
   open,
   onOpenChange,
 }: {
   orgId: string;
+  meetup: Meetup | undefined;
   orgName: string;
   /** Kept while the sheet slides out, so its content stays put. */
   guest: MeetupGuest | null;
@@ -53,6 +61,16 @@ export function GuestProfileSheet({
               />
             </div>
             <SheetFooter>
+              {guest.guest.phone && meetup && (
+                <WhatsAppButton
+                  phone={guest.guest.phone}
+                  text={approvalMessage({
+                    alias: guest.guest.displayname,
+                    meetupName: meetup.name,
+                    date: meetup.date,
+                  })}
+                />
+              )}
               <Link
                 to={`/guests/${guest.guest.id}`}
                 className={buttonVariants({ variant: "outline" })}

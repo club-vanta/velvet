@@ -11,7 +11,7 @@ import { StatsEmptyState } from "../../components/StatsEmptyState";
 import { StatsTabGate } from "../../components/StatsTabGate";
 import { ViewToggle } from "../../components/ViewToggle";
 import { useComparisonLine } from "../../hooks/useComparisonLine";
-import { useUrlView } from "../../hooks/useUrlView";
+import { useUrlView } from "@/hooks/useUrlView";
 import { useGroupLabels } from "../../lib/groupLabels";
 import { headlineGrid } from "../../lib/headlineGrid";
 import {

@@ -8,6 +8,7 @@ import * as mazmo from "./messages/mazmo";
 import * as meetups from "./messages/meetups";
 import * as navigation from "./messages/navigation";
 import * as organizations from "./messages/organizations";
+import * as registrations from "./messages/registrations";
 import * as staff from "./messages/staff";
 import * as stats from "./messages/stats";
 import * as statsSegment from "./messages/statsSegment";
@@ -25,6 +26,7 @@ export const messageModules = {
   auth,
   dashboard,
   meetups,
+  registrations,
   guests,
   guestTypes,
   mazmo,
@@ -42,6 +44,7 @@ export const translations = {
     ...auth.en,
     ...dashboard.en,
     ...meetups.en,
+    ...registrations.en,
     ...guests.en,
     ...guestTypes.en,
     ...mazmo.en,
@@ -57,6 +60,7 @@ export const translations = {
     ...auth.es,
     ...dashboard.es,
     ...meetups.es,
+    ...registrations.es,
     ...guests.es,
     ...guestTypes.es,
     ...mazmo.es,

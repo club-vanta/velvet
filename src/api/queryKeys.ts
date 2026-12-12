@@ -13,6 +13,10 @@ export const orgMeetupGuestsKey = (orgId: string) =>
 export const meetupGuestsKey = (orgId: string, meetupId: string) =>
   [...orgMeetupGuestsKey(orgId), meetupId] as const;
 
+// A meetup's sign-up requests from the site, every status.
+export const registrationRequestsKey = (orgId: string, meetupId: string) =>
+  ["registration-requests", orgId, meetupId] as const;
+
 export const meetupWeatherKey = (orgId: string, meetupId: string) =>
   ["meetup-weather", orgId, meetupId] as const;
 
@@ -280,4 +284,34 @@ export function invalidateMeetup(
 ): void {
   void queryClient.invalidateQueries({ queryKey: meetupKey(orgId, meetupId) });
   invalidateMeetups(queryClient, orgId);
+}
+
+/**
+ * A rejected request (or one another admin already decided) changes the
+ * request list and the meetup's pending count, shown on its page and in the
+ * meetup list.
+ */
+export function invalidateRegistrationRejected(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: registrationRequestsKey(orgId, meetupId),
+  });
+  invalidateMeetup(queryClient, orgId, meetupId);
+}
+
+/**
+ * Approving also RSVPs the guest to the meetup, and may create the guest,
+ * so the guest list and the org's guests are refreshed too.
+ */
+export function invalidateRegistrationApproved(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  invalidateRegistrationRejected(queryClient, orgId, meetupId);
+  invalidateMeetupGuests(queryClient, orgId, meetupId);
+  void queryClient.invalidateQueries({ queryKey: allGuestsKey(orgId) });
 }

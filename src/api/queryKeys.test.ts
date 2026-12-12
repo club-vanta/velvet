@@ -15,9 +15,13 @@ import {
   invalidateMeetupGuests,
   invalidateMeetupLocation,
   invalidateMeetupWeather,
+  invalidateRegistrationApproved,
+  invalidateRegistrationRejected,
   meetupKey,
   meetupsKey,
   meetupWeatherKey,
+  meetupGuestsKey,
+  registrationRequestsKey,
   orgMeetupGuestsKey,
   pendingStaffKey,
   staffKey,
@@ -232,5 +236,36 @@ describe("pendingStaffKey", () => {
 
   it("keeps the key the staff and dashboard pages read", () => {
     expect(pendingStaffKey).toEqual(["staff", "pending"]);
+  });
+});
+
+describe("registration invalidation", () => {
+  function invalidatedKeys(run: (qc: QueryClient) => void) {
+    const queryClient = new QueryClient();
+    const spy = vi.spyOn(queryClient, "invalidateQueries");
+    run(queryClient);
+    return spy.mock.calls.map(([filters]) => filters?.queryKey);
+  }
+
+  it("refreshes the requests, the meetup, its guests and the org's guests on approve", () => {
+    const keys = invalidatedKeys((qc) =>
+      invalidateRegistrationApproved(qc, "A", "m1"),
+    );
+    expect(keys).toContainEqual(registrationRequestsKey("A", "m1"));
+    expect(keys).toContainEqual(meetupKey("A", "m1"));
+    expect(keys).toContainEqual(meetupsKey("A"));
+    expect(keys).toContainEqual(meetupGuestsKey("A", "m1"));
+    expect(keys).toContainEqual(allGuestsKey("A"));
+    expect(keys).not.toContainEqual(registrationRequestsKey("A", "m2"));
+  });
+
+  it("leaves the guest list alone on reject", () => {
+    const keys = invalidatedKeys((qc) =>
+      invalidateRegistrationRejected(qc, "A", "m1"),
+    );
+    expect(keys).toContainEqual(registrationRequestsKey("A", "m1"));
+    expect(keys).toContainEqual(meetupKey("A", "m1"));
+    expect(keys).toContainEqual(meetupsKey("A"));
+    expect(keys).not.toContainEqual(meetupGuestsKey("A", "m1"));
   });
 });
