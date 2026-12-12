@@ -19,6 +19,7 @@ type Meetup = components["schemas"]["MeetupPublic"];
 export function RegistrationRequestCard({
   request,
   meetup,
+  headingLevel = "h3",
   isAdmin,
   readOnly,
   deciding,
@@ -29,6 +30,8 @@ export function RegistrationRequestCard({
 }: {
   request: RegistrationRequest;
   meetup: Meetup;
+  /** h4 when the card sits under a group heading. */
+  headingLevel?: "h3" | "h4";
   isAdmin: boolean;
   /** The meetup is finalized: nothing can change. */
   readOnly: boolean;
@@ -42,6 +45,7 @@ export function RegistrationRequestCard({
 }) {
   const { t } = useLanguage();
   const hintId = useId();
+  const Heading = headingLevel;
   const canAct = isAdmin && !readOnly;
   const banned = request.signals.guest_banned;
   const message = approvalMessage({
@@ -57,13 +61,13 @@ export function RegistrationRequestCard({
       data-cy={`request-${request.status}-${request.id}`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3
+        <Heading
           id={`${hintId}-alias`}
           className="min-w-0 font-medium break-words"
           data-cy="request-alias"
         >
           {request.alias}
-        </h3>
+        </Heading>
         <span
           className="shrink-0 text-xs text-muted-foreground"
           data-cy="request-date"
@@ -85,11 +89,18 @@ export function RegistrationRequestCard({
           className="text-sm text-muted-foreground"
           data-cy="request-referred-by"
         >
-          {t("requestReferredBy").replace("{0}", request.referred_by)}
+          {t("requestReferredBy").replace(
+            "{0}",
+            () => request.referred_by ?? "",
+          )}
         </p>
       )}
 
-      <RegistrationSignals signals={request.signals} />
+      {/* Signals help decide. After approval they describe the guest the
+          approval itself created or RSVPed, so they would mislead. */}
+      {request.status === "pending" && (
+        <RegistrationSignals signals={request.signals} />
+      )}
 
       {request.status === "approved" && request.decided_by && (
         <p className="text-xs text-muted-foreground" data-cy="request-decided">

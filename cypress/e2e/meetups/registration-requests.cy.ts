@@ -181,6 +181,33 @@ describe("Sign-up requests", () => {
         .should("be.visible");
     });
 
+    it("offers no WhatsApp to a banned guest", () => {
+      const BANNED = makeMeetupGuest({
+        guest: {
+          id: "g-banned",
+          displayname: "Sombra",
+          phone: "+5491122220000",
+          is_banned: true,
+        },
+      });
+      stubMeetupPage({ meetup: MEETUP, guests: [BANNED] });
+      visitMeetup("m-1");
+      openProfile(BANNED);
+      cy.getBySel("guest-profile-open-full").should("be.visible");
+      cy.getBySel("whatsapp-button").should("not.exist");
+    });
+
+    it("offers no WhatsApp once the meetup is finalized", () => {
+      stubMeetupPage({
+        meetup: { ...MEETUP, is_finalized: true },
+        guests: [WEB],
+      });
+      visitMeetup("m-1");
+      openProfile(WEB);
+      cy.getBySel("guest-profile-open-full").should("be.visible");
+      cy.getBySel("whatsapp-button").should("not.exist");
+    });
+
     it("offers no WhatsApp without a phone", () => {
       visitMeetup("m-1");
       openProfile(NO_PHONE);

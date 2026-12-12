@@ -132,7 +132,7 @@ describe("<RegistrationRequestCard />", () => {
     });
     cy.getBySel("request-contacted").should(
       "have.text",
-      `Written by rami, ${formatDateTime("2026-09-26T21:30:00Z")}`,
+      `rami wrote to them, ${formatDateTime("2026-09-26T21:30:00Z")}`,
     );
     cy.getBySel("request-mark-contacted").should("not.exist");
     cy.getBySel("whatsapp-button").should("contain.text", "Write again");

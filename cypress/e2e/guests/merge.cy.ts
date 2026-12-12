@@ -78,6 +78,15 @@ describe("Merging two guests", () => {
     mergesTheWebGuestIntoItsMazmoTwin,
   );
 
+  it("shows the picker when the URL names the same guest twice", () => {
+    cy.loginAs("orgAdmin");
+    stubGuestProfile(WEB);
+    stubGuestsPage({ guests: [WEB, MAZMO, OTHER] });
+    cy.visit("/guests/guest-web/merge?with=guest-web");
+    cy.getBySel("merge-picker").should("be.visible");
+    cy.getBySel("merge-confirm").should("not.exist");
+  });
+
   it("tells staff who open the URL that only admins merge", () => {
     cy.loginAs("staff");
     cy.visit("/guests/guest-web/merge?with=guest-mazmo");

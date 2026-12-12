@@ -50,7 +50,8 @@ export function ApiTokensSection({ orgId }: { orgId: string }) {
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
           {t("apiTokens")}
         </h2>
-        {!forbidden && (
+        {/* Not before the list answers: a viewer who is not admin gets a 403. */}
+        {!tokensQ.isPending && !forbidden && (
           <Button
             size="sm"
             data-cy="api-token-new"

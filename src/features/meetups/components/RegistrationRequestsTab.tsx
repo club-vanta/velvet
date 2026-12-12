@@ -8,6 +8,7 @@ import {
   useMarkContacted,
   useRegistrationRequests,
   useRejectRegistration,
+  useRequestsInFlight,
 } from "../api/useRegistrationRequests";
 import {
   groupRequests,
@@ -42,6 +43,7 @@ export function RegistrationRequestsTab({
   const approve = useApproveRegistration(orgId, meetup.id);
   const reject = useRejectRegistration(orgId, meetup.id);
   const markContacted = useMarkContacted(orgId, meetup.id);
+  const inFlight = useRequestsInFlight(orgId, meetup.id);
   const readOnly = meetup.is_finalized;
 
   const requests = requestsQ.data ?? [];
@@ -53,24 +55,20 @@ export function RegistrationRequestsTab({
     expired: groups.expired.length,
   };
 
-  function card(request: RegistrationRequest) {
+  function card(request: RegistrationRequest, headingLevel: "h3" | "h4") {
+    const action = inFlight.get(request.id);
     const deciding =
-      approve.isPending && approve.variables === request.id
-        ? "approve"
-        : reject.isPending && reject.variables === request.id
-          ? "reject"
-          : null;
+      action === "approve" || action === "reject" ? action : null;
     return (
       <li key={request.id}>
         <RegistrationRequestCard
           request={request}
           meetup={meetup}
+          headingLevel={headingLevel}
           isAdmin={isAdmin}
           readOnly={readOnly}
           deciding={deciding}
-          marking={
-            markContacted.isPending && markContacted.variables === request.id
-          }
+          marking={action === "contacted"}
           onApprove={() => approve.mutate(request.id)}
           onReject={() => setRejecting(request)}
           onMarkContacted={() => markContacted.mutate(request.id)}
@@ -79,10 +77,15 @@ export function RegistrationRequestsTab({
     );
   }
 
-  function list(items: RegistrationRequest[], dataCy: string) {
+  // Under a group heading (h3) the cards' own headings go one level down.
+  function list(
+    items: RegistrationRequest[],
+    dataCy: string,
+    headingLevel: "h3" | "h4" = "h3",
+  ) {
     return (
       <ul className="grid gap-3 @2xl:grid-cols-2" data-cy={dataCy}>
-        {items.map(card)}
+        {items.map((request) => card(request, headingLevel))}
       </ul>
     );
   }
@@ -149,7 +152,7 @@ export function RegistrationRequestsTab({
                   <h3 className="text-sm font-medium text-muted-foreground">
                     {t("requestsToContact")}
                   </h3>
-                  {list(toContact, "requests-to-contact")}
+                  {list(toContact, "requests-to-contact", "h4")}
                 </div>
               )}
               {contacted.length > 0 && (
@@ -157,7 +160,7 @@ export function RegistrationRequestsTab({
                   <h3 className="text-sm font-medium text-muted-foreground">
                     {t("requestsContacted")}
                   </h3>
-                  {list(contacted, "requests-contacted")}
+                  {list(contacted, "requests-contacted", "h4")}
                 </div>
               )}
             </div>
@@ -169,7 +172,10 @@ export function RegistrationRequestsTab({
 
       {rejecting && (
         <ConfirmDialog
-          title={t("requestRejectConfirm").replace("{0}", rejecting.alias)}
+          title={t("requestRejectConfirm").replace(
+            "{0}",
+            () => rejecting.alias,
+          )}
           confirmLabel={t("rejectRequest")}
           pendingLabel={t("rejectingRequest")}
           destructive

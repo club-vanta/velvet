@@ -27,7 +27,9 @@ export function MergeGuestsPage() {
   const { t } = useLanguage();
   const { guestId = "" } = useParams<{ guestId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const otherId = searchParams.get("with") ?? "";
+  // A guest cannot be merged into itself: show the picker instead.
+  const withId = searchParams.get("with") ?? "";
+  const otherId = withId === guestId ? "" : withId;
   const { activeOrg } = useOrg();
   const isOrgAdmin = useIsOrgAdmin();
   useLeaveOnOrgSwitch(activeOrg?.org_id ?? "");

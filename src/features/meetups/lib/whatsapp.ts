@@ -18,9 +18,11 @@ export function approvalMessage({
   meetupName: string;
   date: string;
 }): string {
-  return WHATSAPP_APPROVAL_TEMPLATE.replace("{alias}", alias)
-    .replace("{meetup}", meetupName)
-    .replace("{fecha}", formatDate(date));
+  // Replacer functions: the alias comes from the public form, and a "$&" in
+  // a replacement string would be read as a pattern.
+  return WHATSAPP_APPROVAL_TEMPLATE.replace("{alias}", () => alias)
+    .replace("{meetup}", () => meetupName)
+    .replace("{fecha}", () => formatDate(date));
 }
 
 /** A link that opens a WhatsApp chat with `phone` (E.164) and `text` typed. */

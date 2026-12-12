@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { extractApiError } from "@/api/errors";
-import { apiTokensKey } from "@/api/queryKeys";
+import { apiTokensKey, invalidateApiTokens } from "@/api/queryKeys";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 
@@ -40,8 +40,7 @@ export function useApiTokens(orgId: string) {
 
 function useInvalidateApiTokens(orgId: string) {
   const queryClient = useQueryClient();
-  return () =>
-    void queryClient.invalidateQueries({ queryKey: apiTokensKey(orgId) });
+  return () => invalidateApiTokens(queryClient, orgId);
 }
 
 export function useCreateApiToken(orgId: string) {

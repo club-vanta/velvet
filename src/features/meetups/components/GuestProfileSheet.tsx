@@ -61,16 +61,21 @@ export function GuestProfileSheet({
               />
             </div>
             <SheetFooter>
-              {guest.guest.phone && meetup && (
-                <WhatsAppButton
-                  phone={guest.guest.phone}
-                  text={approvalMessage({
-                    alias: guest.guest.displayname,
-                    meetupName: meetup.name,
-                    date: meetup.date,
-                  })}
-                />
-              )}
+              {/* The message invites them to this meetup: not after it
+                  closed, and never to a banned guest. */}
+              {guest.guest.phone &&
+                meetup &&
+                !meetup.is_finalized &&
+                !guest.guest.is_banned && (
+                  <WhatsAppButton
+                    phone={guest.guest.phone}
+                    text={approvalMessage({
+                      alias: guest.guest.displayname,
+                      meetupName: meetup.name,
+                      date: meetup.date,
+                    })}
+                  />
+                )}
               <Link
                 to={`/guests/${guest.guest.id}`}
                 className={buttonVariants({ variant: "outline" })}

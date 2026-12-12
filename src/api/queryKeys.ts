@@ -13,9 +13,13 @@ export const orgMeetupGuestsKey = (orgId: string) =>
 export const meetupGuestsKey = (orgId: string, meetupId: string) =>
   [...orgMeetupGuestsKey(orgId), meetupId] as const;
 
+/** Every meetup's sign-up requests of the org (the prefix of registrationRequestsKey). */
+export const orgRegistrationRequestsKey = (orgId: string) =>
+  ["registration-requests", orgId] as const;
+
 // A meetup's sign-up requests from the site, every status.
 export const registrationRequestsKey = (orgId: string, meetupId: string) =>
-  ["registration-requests", orgId, meetupId] as const;
+  [...orgRegistrationRequestsKey(orgId), meetupId] as const;
 
 export const meetupWeatherKey = (orgId: string, meetupId: string) =>
   ["meetup-weather", orgId, meetupId] as const;
@@ -116,6 +120,13 @@ export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 // An org's API tokens, never with their secrets.
 export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
 
+export function invalidateApiTokens(
+  queryClient: QueryClient,
+  orgId: string,
+): void {
+  void queryClient.invalidateQueries({ queryKey: apiTokensKey(orgId) });
+}
+
 // Users matching the add-member search; the query is the text typed so far.
 export const userSearchKey = (q: string) => ["user-search", q] as const;
 
@@ -175,6 +186,10 @@ export function invalidateGuestsMerged(
   queryClient.removeQueries({ queryKey: guestKey(orgId, absorbedId) });
   invalidateAllGuestIdentities(queryClient, orgId);
   void queryClient.invalidateQueries({ queryKey: guestMeetupsOrgKey(orgId) });
+  // A request's signals can point at the absorbed guest.
+  void queryClient.invalidateQueries({
+    queryKey: orgRegistrationRequestsKey(orgId),
+  });
 }
 
 /**
@@ -286,6 +301,17 @@ export function invalidateMeetup(
   invalidateMeetups(queryClient, orgId);
 }
 
+/** Marking a request as contacted changes only the request list. */
+export function invalidateRegistrationRequests(
+  queryClient: QueryClient,
+  orgId: string,
+  meetupId: string,
+): void {
+  void queryClient.invalidateQueries({
+    queryKey: registrationRequestsKey(orgId, meetupId),
+  });
+}
+
 /**
  * A rejected request (or one another admin already decided) changes the
  * request list and the meetup's pending count, shown on its page and in the
@@ -296,9 +322,7 @@ export function invalidateRegistrationRejected(
   orgId: string,
   meetupId: string,
 ): void {
-  void queryClient.invalidateQueries({
-    queryKey: registrationRequestsKey(orgId, meetupId),
-  });
+  invalidateRegistrationRequests(queryClient, orgId, meetupId);
   invalidateMeetup(queryClient, orgId, meetupId);
 }
 

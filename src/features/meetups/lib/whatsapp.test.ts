@@ -22,4 +22,14 @@ describe("approvalMessage", () => {
     expect(message).toContain(formatDate("2026-10-01T22:00:00Z"));
     expect(message).not.toMatch(/\{alias\}|\{meetup\}|\{fecha\}/);
   });
+
+  it("keeps dollar signs in an alias as typed", () => {
+    const message = approvalMessage({
+      alias: "Ana$&$'",
+      meetupName: "Alter $1",
+      date: "2026-10-01T22:00:00Z",
+    });
+    expect(message).toContain("Ana$&$'");
+    expect(message).toContain("Alter $1");
+  });
 });

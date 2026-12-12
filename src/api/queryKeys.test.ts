@@ -17,6 +17,7 @@ import {
   invalidateMeetupWeather,
   invalidateRegistrationApproved,
   invalidateRegistrationRejected,
+  invalidateRegistrationRequests,
   meetupKey,
   meetupsKey,
   meetupWeatherKey,
@@ -120,6 +121,7 @@ describe("guest identity invalidation", () => {
     queryClient.setQueryData(guestKey("A", "g2"), {});
     queryClient.setQueryData(allGuestsKey("A"), []);
     queryClient.setQueryData(guestMeetupsOrgKey("A"), []);
+    queryClient.setQueryData(registrationRequestsKey("A", "m1"), []);
     queryClient.setQueryData(allGuestsKey("B"), []);
 
     invalidateGuestsMerged(queryClient, "A", "g2");
@@ -130,6 +132,11 @@ describe("guest identity invalidation", () => {
     );
     expect(
       queryClient.getQueryState(guestMeetupsOrgKey("A"))?.isInvalidated,
+    ).toBe(true);
+    // A request's signals can point at the absorbed guest.
+    expect(
+      queryClient.getQueryState(registrationRequestsKey("A", "m1"))
+        ?.isInvalidated,
     ).toBe(true);
     expect(queryClient.getQueryState(allGuestsKey("B"))?.isInvalidated).toBe(
       false,
@@ -257,6 +264,13 @@ describe("registration invalidation", () => {
     expect(keys).toContainEqual(meetupGuestsKey("A", "m1"));
     expect(keys).toContainEqual(allGuestsKey("A"));
     expect(keys).not.toContainEqual(registrationRequestsKey("A", "m2"));
+  });
+
+  it("refreshes only the meetup's requests after a contact", () => {
+    const keys = invalidatedKeys((qc) =>
+      invalidateRegistrationRequests(qc, "A", "m1"),
+    );
+    expect(keys).toEqual([registrationRequestsKey("A", "m1")]);
   });
 
   it("leaves the guest list alone on reject", () => {

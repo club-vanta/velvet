@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -10,6 +11,7 @@ import { extractApiError } from "@/api/errors";
 import {
   invalidateRegistrationApproved,
   invalidateRegistrationRejected,
+  invalidateRegistrationRequests,
   registrationRequestsKey,
 } from "@/api/queryKeys";
 import type { components } from "@/api/types";
@@ -22,13 +24,17 @@ const CONFLICTS: Record<string, TranslationKey> = {
   already_decided: "requestAlreadyDecided",
   meetup_finalized: "requestMeetupFinalized",
   guest_banned: "requestGuestBanned",
-  not_approved: "requestAlreadyDecided",
+  not_approved: "requestNotApproved",
 };
 
 /** A 409: the request changed under the viewer, so the list is stale. */
 class RequestConflictError extends Error {}
 
-type RequestAction = "approve" | "reject" | "contacted";
+export type RequestAction = "approve" | "reject" | "contacted";
+
+/** Every action in flight on the meetup's requests shares this prefix. */
+const requestActionKey = (orgId: string, meetupId: string) =>
+  ["registration-request-action", orgId, meetupId] as const;
 
 const FAILED: Record<RequestAction, TranslationKey> = {
   approve: "failedApproveRequest",
@@ -50,6 +56,7 @@ function usePostRequestAction(
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   return useMutation<RegistrationRequest, Error, string>({
+    mutationKey: [...requestActionKey(orgId, meetupId), action],
     mutationFn: async (requestId) => {
       const { data, error, response } = await api.POST(
         `/organizations/{org_id}/meetups/{meetup_id}/registration-requests/{request_id}/${action}`,
@@ -74,6 +81,29 @@ function usePostRequestAction(
         invalidateRegistrationRejected(queryClient, orgId, meetupId);
     },
   });
+}
+
+/**
+ * The action in flight on each request of the meetup, by request id. Reads
+ * every running mutation, not just the last one, so approving one request
+ * while another is still being decided keeps both disabled.
+ */
+export function useRequestsInFlight(
+  orgId: string,
+  meetupId: string,
+): Map<string, RequestAction> {
+  const running = useMutationState({
+    filters: {
+      mutationKey: requestActionKey(orgId, meetupId),
+      status: "pending",
+    },
+    select: (mutation) =>
+      [
+        mutation.state.variables as string,
+        mutation.options.mutationKey?.at(-1) as RequestAction,
+      ] as const,
+  });
+  return new Map(running);
 }
 
 /**
@@ -111,13 +141,7 @@ export function useRejectRegistration(orgId: string, meetupId: string) {
 
 /** Records that the viewer wrote to an approved guest on WhatsApp. */
 export function useMarkContacted(orgId: string, meetupId: string) {
-  return usePostRequestAction(
-    orgId,
-    meetupId,
-    "contacted",
-    (qc) =>
-      void qc.invalidateQueries({
-        queryKey: registrationRequestsKey(orgId, meetupId),
-      }),
+  return usePostRequestAction(orgId, meetupId, "contacted", (qc) =>
+    invalidateRegistrationRequests(qc, orgId, meetupId),
   );
 }

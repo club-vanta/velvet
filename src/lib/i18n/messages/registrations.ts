@@ -40,7 +40,7 @@ export const en = {
   rejectedBy: "Rejected by {0}",
   markContacted: "I wrote to them",
   markingContacted: "Saving…",
-  contactedBy: "Written by {0}, {1}",
+  contactedBy: "{0} wrote to them, {1}",
   writeOnWhatsApp: "Write on WhatsApp",
   writeAgain: "Write again",
   opensInNewTab: "(opens in a new tab)",
@@ -55,7 +55,8 @@ export const en = {
   signalRejectedMany: "{0} rejected",
 
   // Errors
-  requestAlreadyDecided: "Another staff member already decided this request.",
+  requestAlreadyDecided: "Another admin already decided this request.",
+  requestNotApproved: "This request is no longer approved.",
   requestMeetupFinalized:
     "The meetup is finalized: its requests can no longer change.",
   requestGuestBanned:
@@ -104,7 +105,7 @@ export const es: Record<keyof typeof en, string> = {
   rejectedBy: "Rechazó {0}",
   markContacted: "Ya le escribí",
   markingContacted: "Guardando…",
-  contactedBy: "Escrito por {0}, {1}",
+  contactedBy: "Le escribió {0}, {1}",
   writeOnWhatsApp: "Escribir por WhatsApp",
   writeAgain: "Escribir de nuevo",
   opensInNewTab: "(se abre en otra pestaña)",
@@ -119,7 +120,8 @@ export const es: Record<keyof typeof en, string> = {
   signalRejectedMany: "{0} rechazadas",
 
   // Errors
-  requestAlreadyDecided: "Otro miembro del staff ya decidió esta solicitud.",
+  requestAlreadyDecided: "Otro admin ya decidió esta solicitud.",
+  requestNotApproved: "Esta solicitud ya no está aprobada.",
   requestMeetupFinalized:
     "El evento está finalizado: sus solicitudes ya no cambian.",
   requestGuestBanned:

@@ -166,7 +166,7 @@ describe("<RegistrationRequestsTab />", () => {
     cy.getBySel("request-reject-dialog").should("not.exist");
   });
 
-  it("says when another staffer already decided", () => {
+  it("says when another admin already decided", () => {
     stubList([nube]);
     cy.stubApiError("POST", `${ACTION}/approve`, {
       statusCode: 409,
@@ -179,11 +179,100 @@ describe("<RegistrationRequestsTab />", () => {
     cy.wait("@approve");
     cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
       "have.text",
-      "Another staff member already decided this request.",
+      "Another admin already decided this request.",
     );
     cy.wait("@getRequests");
     cy.getBySel("request-filter-approved").click();
     cy.getBySel("request-decided").should("have.text", "Approved by mar");
+  });
+
+  it("keeps a request busy while another one is being approved", () => {
+    stubList([nube, sol]);
+    cy.stubApi("POST", `${ACTION}/approve`, {
+      body: approvedNube,
+      delay: 800,
+    }).as("approve");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-pending-req-1").within(() =>
+      cy.getBySel("request-approve").click(),
+    );
+    cy.getBySel("request-pending-req-2").within(() =>
+      cy.getBySel("request-approve").click(),
+    );
+    cy.getBySel("request-pending-req-1").within(() => {
+      cy.getBySel("request-approve")
+        .should("be.disabled")
+        .and("have.text", "Approving…");
+      cy.getBySel("request-reject").should("be.disabled");
+    });
+    cy.getBySel("request-pending-req-2")
+      .findBySel("request-approve")
+      .should("be.disabled");
+    cy.wait(["@approve", "@approve"]);
+  });
+
+  it("says when the request failed for another reason, and keeps the list", () => {
+    stubList([nube]);
+    cy.stubApiError("POST", `${ACTION}/approve`, {
+      statusCode: 500,
+      detail: "Database unavailable",
+    }).as("approve");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-approve").click();
+    cy.wait("@approve");
+    cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
+      "have.text",
+      "Database unavailable",
+    );
+    cy.getBySel("request-approve").should("be.enabled");
+    cy.get("@getRequests.all").should("have.length", 1);
+  });
+
+  it("says when the meetup was finalized before the contact was recorded", () => {
+    stubList([approvedNube]);
+    cy.stubApiError("POST", `${ACTION}/contacted`, {
+      statusCode: 409,
+      detail: "meetup_finalized",
+    }).as("contacted");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-filter-approved").click();
+    cy.getBySel("request-mark-contacted").click();
+    cy.wait("@contacted");
+    cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
+      "have.text",
+      "The meetup is finalized: its requests can no longer change.",
+    );
+    cy.wait("@getRequests");
+  });
+
+  it("says when the request is no longer approved", () => {
+    stubList([approvedNube]);
+    cy.stubApiError("POST", `${ACTION}/contacted`, {
+      statusCode: 409,
+      detail: "not_approved",
+    }).as("contacted");
+    mountTab();
+    cy.wait("@getRequests");
+    cy.getBySel("request-filter-approved").click();
+    cy.getBySel("request-mark-contacted").click();
+    cy.wait("@contacted");
+    cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
+      "have.text",
+      "This request is no longer approved.",
+    );
+    cy.wait("@getRequests");
+  });
+
+  it("nests the cards under the approved groups' headings", () => {
+    stubList([approvedNube]);
+    mountTab();
+    cy.getBySel("request-filter-approved").click();
+    cy.getBySel("requests-to-contact")
+      .findBySel("request-alias")
+      .should("match", "h4");
   });
 
   it("staff sees the requests without phones or buttons", () => {

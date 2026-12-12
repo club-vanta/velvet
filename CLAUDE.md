@@ -112,6 +112,11 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 - The "Cypress smoke (real backend)" job checks out the backend branch with the same name as the Velvet branch, and falls back to backend `main`. A change that spans both repos needs the backend branch pushed under the Velvet branch's name. Otherwise smoke runs against `main` and can pass for the wrong reason.
 - `npm run test:smoke` locally needs the same env as the CI job: `E2E_PASSWORD` (15+ characters, CI uses `ci-smoke-password-not-a-secret`) for `scripts/seed_e2e.py`, and a backend on `:8000` already migrated. Point that backend and the seed at a scratch database (`DATABASE_URL`), not the dev one: the seed resets the smoke organization.
 
+### Manual testing against a local backend
+
+- The backend's CORS allows only ports 5173, 5200 and 4173 on localhost: a dev server on any other port gets every API call blocked. Use `vite --mode smoke --port 5200` (stop it before running Cypress, which needs 5200).
+- To see the sign-up requests with real data: seed with `scripts/seed_e2e.py`, create a token in the org page, and POST to `/integrations/registrations` with it. A request is accepted only for the org's next open alter (date in the future, not finalized), and the seeded meetups are today's, so move one forward in the scratch database first.
+
 ### Cypress
 
 - A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.

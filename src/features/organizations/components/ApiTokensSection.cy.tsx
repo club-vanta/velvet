@@ -18,7 +18,9 @@ describe("<ApiTokensSection />", () => {
     }).as("getApiTokens");
     mountSection();
     cy.getBySel("api-token-row-loading").should("be.visible");
+    cy.getBySel("api-token-new").should("not.exist");
     cy.wait("@getApiTokens");
+    cy.getBySel("api-token-new").should("be.visible");
     cy.getBySel("api-token-row-loading").should("not.exist");
     cy.getBySel("api-token-row-tok-1").should("be.visible");
     cy.checkA11yAA();
