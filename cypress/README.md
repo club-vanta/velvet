@@ -48,7 +48,9 @@ While you work, run only what your change touches:
   Tracing all of `src/` takes about two minutes. The E2E specs import only
   `cypress/` and the factories, so a change to app code alone selects no E2E
   spec: run the feature's flows with `VELVET_SPEC`, and the whole suite before
-  you open a PR.
+  you open a PR. find-cypress-specs diffs against `origin/main`, so a new spec
+  file that is not committed yet (untracked) is not found: `git add` it first
+  or pass it with `VELVET_SPEC`.
 
 Failed tests are retried twice on CI only (`CI` is set there), so locally a
 broken test fails on the first attempt.
