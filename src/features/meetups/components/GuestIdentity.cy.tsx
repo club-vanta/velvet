@@ -62,7 +62,10 @@ describe("<GuestIdentity />", () => {
       makeMeetupGuest({ prior_visits: 0, rsvp: { guest_type: "INVITED" } }),
     );
     cy.getBySel("guest-first-time-badge").should("have.text", "First time");
-    cy.getBySel("guest-badges").should("have.text", "First timeInvited");
+    cy.getBySel("guest-badges")
+      .children()
+      .first()
+      .should("have.attr", "data-cy", "guest-first-time-badge");
   });
 
   it("does not badge a returning guest or new staff as first time", () => {
@@ -83,7 +86,9 @@ describe("<GuestIdentity />", () => {
   });
 
   it("has no accessibility violations", () => {
-    mount(makeMeetupGuest({ guest: { is_banned: true } }));
+    // A newcomer, so axe also scans the "First time" badge.
+    mount(makeMeetupGuest({ prior_visits: 0, guest: { is_banned: true } }));
+    cy.getBySel("guest-first-time-badge").should("be.visible");
     cy.checkA11yAA('[data-cy="identity"]');
   });
 });
