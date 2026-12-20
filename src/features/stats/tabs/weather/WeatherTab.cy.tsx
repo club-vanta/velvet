@@ -431,6 +431,10 @@ describe("<WeatherTab />", () => {
 
     it("walks the hours of the strips with the keyboard", () => {
       mountTab({ query: ONE_EVENT });
+      // The arrivals strip exists only once its request is answered. Tabbing
+      // before that skips it, which is what failed on slow runs.
+      cy.wait("@getArrivals");
+      cy.getBySel("stats-meteogram-arrivals").should("be.visible");
       cy.getByRole("button", { name: "Acercar" }).focus();
       // The scrolling chart first, then each strip.
       cy.press(Cypress.Keyboard.Keys.TAB);
