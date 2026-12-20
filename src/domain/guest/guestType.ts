@@ -47,3 +47,16 @@ export function isGuestType(value: string): value is GuestType {
 export function isPaymentExempt(guestType: string): boolean {
   return guestType !== "NORMAL";
 }
+
+/**
+ * The guest types that count as visitors in the stats. Staff and vendors work
+ * the event, so they are never "new" or counted as attendance.
+ */
+export const AUDIENCE_GUEST_TYPES: ReadonlySet<GuestType> = new Set([
+  "NORMAL",
+  "INVITED",
+]);
+
+export function isAudience(guestType: string): boolean {
+  return isGuestType(guestType) && AUDIENCE_GUEST_TYPES.has(guestType);
+}

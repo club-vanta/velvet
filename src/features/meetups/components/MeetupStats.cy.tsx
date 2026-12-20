@@ -45,8 +45,10 @@ describe("<MeetupStats />", () => {
       body: STATS,
       params: { org_id: "org-1", meetup_id: "meetup-1" },
     }).as("stats");
-    mount();
+    // Mounted with newcomers so the axe scan also covers the "New" card.
+    mount(true, { total: 2, arrived: 1 });
     cy.wait("@stats");
+    cy.getBySel("meetup-stats-first-time").should("have.text", "2");
     cy.getBySel("meetup-stats-arrived").should("have.text", "3 / 12");
     cy.getBySel("meetup-stats-percent").should("have.text", "25%");
     cy.getByRole("progressbar", { name: "Check-ins", native: false }).should(

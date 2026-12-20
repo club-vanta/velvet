@@ -85,8 +85,8 @@ export function GuestTable({
           {loading &&
             Array.from({ length: 5 }).map((_, i) => (
               <TableRow key={i} data-cy="guest-list-loading">
-                {["w-8", "w-48", "w-24", "w-20", "w-20"].map((width) => (
-                  <TableCell key={width}>
+                {["w-8", "w-48", "w-24", "w-20", "w-20"].map((width, col) => (
+                  <TableCell key={col}>
                     <Skeleton className={`h-4 ${width}`} />
                   </TableCell>
                 ))}
