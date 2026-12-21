@@ -1,0 +1,188 @@
+import { useEffect, useState } from "react";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { pushDeviceKey } from "@/api/queryKeys";
+import { useAuth } from "@/domain/session";
+import { useLanguage } from "@/lib/i18n";
+import { usePushConfig } from "../api/usePushConfig";
+import {
+  PushEndpointTakenError,
+  useDeletePushSubscription,
+  useSavePushSubscription,
+} from "../api/usePushSubscriptionMutations";
+import { sameKey } from "../lib/base64url";
+import { pushBrowser } from "../lib/pushBrowser";
+import type { DeviceSupport } from "../lib/pushSupport";
+
+export type DeviceState =
+  Exclude<DeviceSupport, "supported"> | "denied" | "off" | "on";
+
+const READY_TIMEOUT_MS = 10_000;
+
+// One re-sync per session and user, however many components use the hook.
+const syncedUsers = new WeakMap<QueryClient, number>();
+
+async function readDeviceState(): Promise<DeviceState> {
+  const support = pushBrowser.support();
+  if (support !== "supported") return support;
+  if (pushBrowser.permission() === "denied") return "denied";
+  return (await pushBrowser.getSubscription()) ? "on" : "off";
+}
+
+// `ready` never settles when no worker is registered: do not leave the UI busy forever.
+function readyOrTimeout(): Promise<ServiceWorkerRegistration> {
+  return Promise.race([
+    pushBrowser.ready(),
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new Error("service worker not ready")),
+        READY_TIMEOUT_MS,
+      ),
+    ),
+  ]);
+}
+
+/**
+ * The device's alert state for the signed-in admin, and the actions on it.
+ * It does nothing unless the backend has push on and the user is eligible.
+ */
+export function usePushDevice() {
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { data: config } = usePushConfig();
+  const save = useSavePushSubscription();
+  const remove = useDeletePushSubscription();
+  const [busy, setBusy] = useState(false);
+
+  const publicKey = config?.public_key ?? null;
+  const available =
+    !!user && !!config?.enabled && config.eligible && !!publicKey;
+  const userId = user?.id ?? 0;
+  const stateKey = pushDeviceKey(userId);
+  const setState = (state: DeviceState) =>
+    queryClient.setQueryData(stateKey, state);
+
+  const { data: state } = useQuery({
+    queryKey: stateKey,
+    queryFn: readDeviceState,
+    enabled: available,
+    staleTime: Infinity,
+  });
+
+  // Stores a subscription. When its endpoint belongs to another user (a shared
+  // browser) it is replaced by a fresh one, once. A subscription this call made
+  // is removed on any failure: the backend does not know it. One that existed
+  // before is kept on a transient failure, so the next load retries it.
+  async function saveSubscription(
+    key: string,
+    subscription: PushSubscription,
+    created: boolean,
+  ): Promise<void> {
+    try {
+      await save.mutateAsync(subscription);
+      return;
+    } catch (error) {
+      const taken = error instanceof PushEndpointTakenError;
+      if (created || taken) {
+        await pushBrowser.unsubscribe(subscription).catch(() => false);
+      }
+      if (!taken) throw error;
+    }
+    const fresh = await pushBrowser.subscribe(await readyOrTimeout(), key);
+    try {
+      await save.mutateAsync(fresh);
+    } catch (error) {
+      await pushBrowser.unsubscribe(fresh).catch(() => false);
+      throw error;
+    }
+  }
+
+  async function subscribeAndSave(key: string): Promise<void> {
+    const subscription = await pushBrowser.subscribe(
+      await readyOrTimeout(),
+      key,
+    );
+    await saveSubscription(key, subscription, true);
+  }
+
+  // Registers the worker, and keeps an existing subscription alive and current.
+  useEffect(() => {
+    if (!available || !publicKey) return;
+    if (pushBrowser.support() !== "supported") return;
+    if (syncedUsers.get(queryClient) === userId) return;
+    syncedUsers.set(queryClient, userId);
+
+    async function sync(key: string) {
+      try {
+        await pushBrowser.register();
+        if (pushBrowser.permission() !== "granted") return;
+        const existing = await pushBrowser.getSubscription();
+        if (!existing) return;
+        if (sameKey(existing.options.applicationServerKey, key)) {
+          await saveSubscription(key, existing, false);
+        } else {
+          await remove.mutateAsync(existing.endpoint).catch(() => undefined);
+          await pushBrowser.unsubscribe(existing);
+          await subscribeAndSave(key);
+        }
+        setState("on");
+      } catch {
+        // Best effort: the menu still shows what the browser has.
+        syncedUsers.delete(queryClient);
+        void queryClient.invalidateQueries({ queryKey: stateKey });
+      }
+    }
+    void sync(publicKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per user and query client
+  }, [available, publicKey, userId, queryClient]);
+
+  // Called straight from a click: the permission prompt has to be the first
+  // asynchronous thing it does, or Safari refuses to show it.
+  async function enable() {
+    if (!publicKey) return;
+    setBusy(true);
+    try {
+      const permission = await pushBrowser.requestPermission();
+      if (permission !== "granted") {
+        setState(permission === "denied" ? "denied" : "off");
+        return;
+      }
+      await subscribeAndSave(publicKey);
+      setState("on");
+      toast.success(t("pushEnabledToast"));
+    } catch (error) {
+      setState("off");
+      toast.error(
+        error instanceof Error && error.message === t("pushUnsupported")
+          ? error.message
+          : t("pushEnableFailed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disable() {
+    setBusy(true);
+    try {
+      const subscription = await pushBrowser.getSubscription();
+      if (subscription) {
+        await remove.mutateAsync(subscription.endpoint).catch(() => undefined);
+        await pushBrowser.unsubscribe(subscription);
+      }
+      setState("off");
+      toast.success(t("pushDisabledToast"));
+    } catch {
+      toast.error(t("pushEnableFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return { available, state, busy, enable, disable };
+}

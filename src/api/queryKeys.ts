@@ -121,6 +121,12 @@ export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 export const pushConfigKey = (userId: number) =>
   ["push-config", userId] as const;
 
+// What this browser can do about alerts: unsupported, needs-install, denied,
+// off or on. It is read from the browser, not the backend, but it is shared by
+// every component that shows it, so it lives in the cache.
+export const pushDeviceKey = (userId: number) =>
+  ["push-device", userId] as const;
+
 // An org's API tokens, never with their secrets.
 export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
 
