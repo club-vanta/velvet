@@ -1846,7 +1846,8 @@ export interface paths {
     get?: never;
     /**
      * Save this browser's push subscription
-     * @description Errors, in this order: 409 push_disabled, 403 push_not_eligible, 422 unsupported_push_service.
+     * @description Errors, in this order: 409 push_disabled, 403 push_not_eligible, 422 unsupported_push_service,
+     *     409 push_endpoint_taken (the endpoint belongs to another user: the browser has to unsubscribe and subscribe again).
      */
     put: operations["put_subscription_push_subscriptions_put"];
     post?: never;
