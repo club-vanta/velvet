@@ -10,7 +10,12 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "../../src/lib/i18n";
 import { AuthProvider, OrgProvider } from "../../src/domain/session";
-import { ORG_ID, USERS, type Role } from "../../src/tests/factories";
+import {
+  ORG_ID,
+  USERS,
+  type Role,
+  type Schema,
+} from "../../src/tests/factories";
 import { failOnUnstubbedApiRequests } from "./commands/api";
 import { stubSessionRequests } from "./commands/session";
 
@@ -25,6 +30,8 @@ export type AppMountOptions = MountOptions & {
   path?: string;
   /** A route pattern such as "/meetups/:id" when the component reads params. */
   route?: string;
+  /** What GET /push/config answers (default: push off). Needs `as`. */
+  pushConfig?: Schema<"PushConfigPublic">;
 };
 
 declare global {
@@ -43,12 +50,19 @@ declare global {
 Cypress.Commands.add(
   "mount",
   (component: ReactNode, options: AppMountOptions = {}) => {
-    const { lang = "en", as, path = "/", route, ...mountOptions } = options;
+    const {
+      lang = "en",
+      as,
+      path = "/",
+      route,
+      pushConfig,
+      ...mountOptions
+    } = options;
     window.localStorage.setItem("lang", lang);
     if (as) {
       window.localStorage.setItem("auth_token", `stub-token-${as}`);
       window.localStorage.setItem("active_org_id", ORG_ID);
-      stubSessionRequests(USERS[as]);
+      stubSessionRequests(USERS[as], pushConfig);
     } else {
       cy.stubApiError("GET", "/auth/userinfo", { statusCode: 401 });
     }

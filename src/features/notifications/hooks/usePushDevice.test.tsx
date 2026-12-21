@@ -75,13 +75,10 @@ function mockBrowser(opts: {
   vi.spyOn(pushBrowser, "getSubscription").mockResolvedValue(
     opts.subscription ?? null,
   );
-  vi.spyOn(pushBrowser, "subscribe").mockImplementation(((
-    _r: unknown,
-    _k: string,
-  ) => {
+  vi.spyOn(pushBrowser, "subscribe").mockImplementation(() => {
     calls.push("subscribe");
     return Promise.resolve(fakeSubscription("https://push.example/new"));
-  }) as typeof pushBrowser.subscribe);
+  });
   vi.spyOn(pushBrowser, "unsubscribe").mockResolvedValue(true);
   return calls;
 }
