@@ -1816,6 +1816,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/push/config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Web push configuration for the current user
+     * @description enabled: the backend has VAPID keys. eligible: the user is an ADMIN member of some org.
+     */
+    get: operations["get_push_config_push_config_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/push/subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save this browser's push subscription
+     * @description Errors, in this order: 409 push_disabled, 403 push_not_eligible, 422 unsupported_push_service.
+     */
+    put: operations["put_subscription_push_subscriptions_put"];
+    post?: never;
+    /**
+     * Remove this browser's push subscription
+     * @description Deletes the row only if it is the user's; otherwise it does nothing and answers the same.
+     */
+    delete: operations["delete_subscription_route_push_subscriptions_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3485,6 +3529,52 @@ export interface components {
     PublicAltersResponse: {
       /** Alters */
       alters: components["schemas"]["PublicAlter"][];
+    };
+    /**
+     * PushConfigPublic
+     * @description What Velvet needs to offer push: is it on, the public key, and may this user turn it on.
+     */
+    PushConfigPublic: {
+      /** Enabled */
+      enabled: boolean;
+      /** Public Key */
+      public_key: string | null;
+      /** Eligible */
+      eligible: boolean;
+    };
+    /**
+     * PushKeys
+     * @description The keys of PushSubscription.toJSON().
+     */
+    PushKeys: {
+      /** P256Dh */
+      p256dh: string;
+      /** Auth */
+      auth: string;
+    };
+    /**
+     * PushLang
+     * @description Language of a push subscription: the language of the push text. Stored as VARCHAR(2).
+     * @enum {string}
+     */
+    PushLang: "es" | "en";
+    /**
+     * PushSubscriptionDelete
+     * @description Body of DELETE /push/subscriptions.
+     */
+    PushSubscriptionDelete: {
+      /** Endpoint */
+      endpoint: string;
+    };
+    /**
+     * PushSubscriptionUpsert
+     * @description Body of PUT /push/subscriptions: PushSubscription.toJSON() plus the language (extra fields are ignored).
+     */
+    PushSubscriptionUpsert: {
+      /** Endpoint */
+      endpoint: string;
+      keys: components["schemas"]["PushKeys"];
+      lang: components["schemas"]["PushLang"];
     };
     /** RecoveryCodeResponse */
     RecoveryCodeResponse: {
@@ -9383,6 +9473,151 @@ export interface operations {
       };
       /** @description Cannot mark as contacted */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_push_config_push_config_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Push configuration for this user */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PushConfigPublic"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Account not approved or disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  put_subscription_push_subscriptions_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PushSubscriptionUpsert"];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Account not approved or disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Push is off */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Unsupported push service */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  delete_subscription_route_push_subscriptions_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PushSubscriptionDelete"];
+      };
+    };
+    responses: {
+      /** @description Removed, or there was nothing of this user to remove */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Account not approved or disabled */
+      403: {
         headers: {
           [name: string]: unknown;
         };
