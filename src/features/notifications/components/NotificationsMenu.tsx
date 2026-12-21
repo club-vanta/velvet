@@ -30,11 +30,16 @@ export function NotificationsMenu() {
   if (!available || !state) return null;
 
   const Icon = state === "on" ? Bell : BellOff;
+  // The icon is decorative, so the on or off state goes in the name.
+  const label =
+    state === "on" || state === "off"
+      ? `${t("pushMenuLabel")}: ${t(EXPLANATIONS[state])}`
+      : t("pushMenuLabel");
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={t("pushMenuLabel")}
+        aria-label={label}
         data-cy="shell-push-menu"
         className={MENU_TRIGGER_CLASS}
       >

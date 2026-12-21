@@ -21,7 +21,7 @@ function mount(config = ELIGIBLE) {
 }
 
 function open() {
-  cy.getByRole("button", { name: "Sign-up alerts" }).click();
+  cy.getBySel("shell-push-menu").click();
 }
 
 describe("<NotificationsMenu />", () => {

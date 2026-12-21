@@ -155,13 +155,18 @@ describe("usePushDevice", () => {
     expect(pushBrowser.requestPermission).not.toHaveBeenCalled();
   });
 
-  it("asks for permission first when enabling, then only waits for the worker and subscribes", async () => {
+  it("asks for permission first when enabling, then only registers, waits for the worker and subscribes", async () => {
     const calls = mockBrowser({ permission: "default" });
     const { result } = setup();
     await waitFor(() => expect(result.current.state).toBe("off"));
     calls.length = 0;
     await act(() => result.current.enable());
-    expect(calls).toEqual(["requestPermission", "ready", "subscribe"]);
+    expect(calls).toEqual([
+      "requestPermission",
+      "register",
+      "ready",
+      "subscribe",
+    ]);
   });
 
   it("stays denied and sends nothing when the permission is denied", async () => {
@@ -285,6 +290,45 @@ describe("usePushDevice", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(mockPut).toHaveBeenCalledTimes(1);
     expect(pushBrowser.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("waits for the running sync before enabling, so the two do not race", async () => {
+    let finishRegister: () => void = () => {};
+    const calls = mockBrowser({ permission: "default" });
+    // Only the first call (the sync on mount) waits; later ones resolve.
+    vi.spyOn(pushBrowser, "register")
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            calls.push("register");
+            finishRegister = () => resolve({} as ServiceWorkerRegistration);
+          }),
+      )
+      .mockResolvedValue({} as ServiceWorkerRegistration);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.available).toBe(true));
+    await waitFor(() => expect(calls).toContain("register"));
+    calls.length = 0;
+    let enabling: Promise<void> = Promise.resolve();
+    act(() => {
+      enabling = result.current.enable();
+    });
+    await waitFor(() => expect(calls).toContain("requestPermission"));
+    expect(calls).not.toContain("subscribe");
+    finishRegister();
+    await act(() => enabling);
+    expect(calls).toContain("subscribe");
+  });
+
+  it("still turns off locally when the server delete fails", async () => {
+    const existing = fakeSubscription("https://push.example/1");
+    mockBrowser({ permission: "granted", subscription: existing });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.state).toBe("on"));
+    mockDelete.mockResolvedValue({ response: { ok: false, status: 500 } });
+    await act(() => result.current.disable());
+    expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(existing);
+    expect(result.current.state).toBe("off");
   });
 
   it("keeps an existing subscription when a re-sync fails for a transient reason", async () => {

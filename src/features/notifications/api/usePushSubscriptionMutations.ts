@@ -8,6 +8,9 @@ import { useLanguage } from "@/lib/i18n";
 /** The endpoint is stored for another user: a fresh subscription fixes it. */
 export class PushEndpointTakenError extends Error {}
 
+/** The push service of this browser is not one the backend sends to. */
+export class PushUnsupportedServiceError extends Error {}
+
 /** Saves this browser's subscription for the signed-in user (upsert). */
 export function useSavePushSubscription() {
   const { t, lang } = useLanguage();
@@ -35,7 +38,7 @@ export function useSavePushSubscription() {
       }
       if (detail === "push_endpoint_taken") throw new PushEndpointTakenError();
       if (detail === "unsupported_push_service") {
-        throw new Error(t("pushUnsupported"));
+        throw new PushUnsupportedServiceError(t("pushUnsupported"));
       }
       throw new Error(extractApiError(error, t("pushEnableFailed")));
     },

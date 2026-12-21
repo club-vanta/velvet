@@ -51,11 +51,9 @@ describe("useOrgFromUrl", () => {
     expect(result.current.org.switching).toBe(false);
   });
 
-  it("switches to another org of the list and waits, keeping the parameter", () => {
-    const { result } = setup("?tab=requests&org=org-b");
+  it("switches to another org of the list", () => {
+    setup("?tab=requests&org=org-b");
     expect(setActiveOrg).toHaveBeenCalledWith(B);
-    expect(result.current.org.switching).toBe(true);
-    expect(result.current.params.get("org")).toBe("org-b");
   });
 
   it("drops the parameter once the org is active", async () => {
@@ -85,6 +83,21 @@ describe("useOrgFromUrl", () => {
     orgState = { orgs: [A, B], activeOrg: A, isLoading: false };
     rerender();
     await waitFor(() => expect(setActiveOrg).toHaveBeenCalledWith(B));
-    expect(result.current.org.switching).toBe(true);
+  });
+
+  it("gives up when the switch does not take, instead of waiting for good", async () => {
+    const { result } = setup("?tab=requests&org=org-b");
+    expect(setActiveOrg).toHaveBeenCalledTimes(1);
+    // activeOrg stays A: the mock never applies the switch.
+    await waitFor(() => expect(result.current.params.has("org")).toBe(false));
+    expect(result.current.org.switching).toBe(false);
+    expect(setActiveOrg).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the parameter when the user has no orgs and nothing is loading", async () => {
+    orgState = { orgs: [], activeOrg: null, isLoading: false };
+    const { result } = setup("?org=org-b");
+    await waitFor(() => expect(result.current.params.has("org")).toBe(false));
+    expect(setActiveOrg).not.toHaveBeenCalled();
   });
 });

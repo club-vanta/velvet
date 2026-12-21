@@ -11,6 +11,7 @@ import { useLanguage } from "@/lib/i18n";
 import { usePushConfig } from "../api/usePushConfig";
 import {
   PushEndpointTakenError,
+  PushUnsupportedServiceError,
   useDeletePushSubscription,
   useSavePushSubscription,
 } from "../api/usePushSubscriptionMutations";
@@ -25,6 +26,8 @@ const READY_TIMEOUT_MS = 10_000;
 
 // One re-sync per session and user, however many components use the hook.
 const syncedUsers = new WeakMap<QueryClient, number>();
+// The running sync, so a click during it waits instead of racing it.
+const syncing = new WeakMap<QueryClient, Promise<void>>();
 
 async function readDeviceState(): Promise<DeviceState> {
   const support = pushBrowser.support();
@@ -34,9 +37,11 @@ async function readDeviceState(): Promise<DeviceState> {
 }
 
 // `ready` never settles when no worker is registered: do not leave the UI busy forever.
+// Registering again is a no-op when the worker is there, and repairs the case
+// where the registration on mount failed.
 function readyOrTimeout(): Promise<ServiceWorkerRegistration> {
   return Promise.race([
-    pushBrowser.ready(),
+    pushBrowser.register().then(() => pushBrowser.ready()),
     new Promise<never>((_, reject) =>
       setTimeout(
         () => reject(new Error("service worker not ready")),
@@ -137,7 +142,7 @@ export function usePushDevice() {
         void queryClient.invalidateQueries({ queryKey: stateKey });
       }
     }
-    void sync(publicKey);
+    syncing.set(queryClient, sync(publicKey));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per user and query client
   }, [available, publicKey, userId, queryClient]);
 
@@ -148,6 +153,7 @@ export function usePushDevice() {
     setBusy(true);
     try {
       const permission = await pushBrowser.requestPermission();
+      await syncing.get(queryClient);
       if (permission !== "granted") {
         setState(permission === "denied" ? "denied" : "off");
         return;
@@ -158,7 +164,7 @@ export function usePushDevice() {
     } catch (error) {
       setState("off");
       toast.error(
-        error instanceof Error && error.message === t("pushUnsupported")
+        error instanceof PushUnsupportedServiceError
           ? error.message
           : t("pushEnableFailed"),
       );
@@ -170,6 +176,7 @@ export function usePushDevice() {
   async function disable() {
     setBusy(true);
     try {
+      await syncing.get(queryClient);
       const subscription = await pushBrowser.getSubscription();
       if (subscription) {
         await remove.mutateAsync(subscription.endpoint).catch(() => undefined);

@@ -26,6 +26,7 @@ describe("forgetThisDevice", () => {
     await forgetThisDevice();
     expect(mockDelete).toHaveBeenCalledWith("/push/subscriptions", {
       body: { endpoint: "https://push.example/1" },
+      signal: expect.any(AbortSignal),
     });
     expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(subscription);
   });
@@ -41,6 +42,22 @@ describe("forgetThisDevice", () => {
   it("does not throw when the request fails", async () => {
     mockDelete.mockRejectedValue(new Error("offline"));
     await expect(forgetThisDevice()).resolves.toBeUndefined();
+  });
+
+  it("unsubscribes locally even when the request fails", async () => {
+    mockDelete.mockRejectedValue(new Error("offline"));
+    await forgetThisDevice();
+    expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(subscription);
+  });
+
+  it("aborts a slow request at the timeout, so it cannot go out later", async () => {
+    vi.useFakeTimers();
+    mockDelete.mockReturnValue(new Promise(() => {}));
+    const done = forgetThisDevice();
+    await vi.advanceTimersByTimeAsync(2000);
+    await done;
+    const { signal } = mockDelete.mock.calls[0][1] as { signal: AbortSignal };
+    expect(signal.aborted).toBe(true);
   });
 
   it("gives up after two seconds", async () => {

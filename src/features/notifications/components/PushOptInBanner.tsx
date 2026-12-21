@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { dismissPrompt, isPromptDismissed } from "../lib/promptDismissal";
 export function PushOptInBanner() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const headingId = useId();
   const { available, state, busy, enable } = usePushDevice();
   // The user loads after the first render, so the stored choice is read
   // per render, not once: a value read before the user exists would hide the
@@ -35,11 +36,13 @@ export function PushOptInBanner() {
   }
 
   return (
-    <Card data-cy="push-optin">
+    <Card role="region" aria-labelledby={headingId} data-cy="push-optin">
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <BellRing className="h-5 w-5 shrink-0 text-primary" aria-hidden />
         <div className="flex-1 space-y-1">
-          <h2 className="font-semibold">{t("pushOptInTitle")}</h2>
+          <h2 id={headingId} className="font-semibold">
+            {t("pushOptInTitle")}
+          </h2>
           <p className="text-sm text-muted-foreground">
             {t(needsInstall ? "pushIosInstall" : "pushOptInBody")}
           </p>
@@ -49,6 +52,7 @@ export function PushOptInBanner() {
             <Button
               data-cy="push-optin-enable"
               disabled={busy}
+              aria-busy={busy}
               onClick={() => void enable()}
             >
               {busy ? t("pushEnabling") : t("pushOptInEnable")}

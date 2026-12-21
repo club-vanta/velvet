@@ -3,15 +3,21 @@ import { pushBrowser } from "./pushBrowser";
 
 const TIMEOUT_MS = 2000;
 
-async function forget(): Promise<void> {
+async function forget(signal: AbortSignal): Promise<void> {
   if (pushBrowser.support() !== "supported") return;
   const subscription = await pushBrowser.getSubscription();
   if (!subscription) return;
-  // The login token is still valid here, which is why this runs before logout.
-  await api.DELETE("/push/subscriptions", {
-    body: { endpoint: subscription.endpoint },
-  });
-  await pushBrowser.unsubscribe(subscription);
+  try {
+    // The login token is still valid here, which is why this runs before
+    // logout. The signal keeps a slow request from going out without it.
+    await api.DELETE("/push/subscriptions", {
+      body: { endpoint: subscription.endpoint },
+      signal,
+    });
+  } finally {
+    // Whatever happened to the request, this device stops getting alerts.
+    await pushBrowser.unsubscribe(subscription);
+  }
 }
 
 /**
@@ -20,12 +26,16 @@ async function forget(): Promise<void> {
  * two seconds, because signing out must not wait on it.
  */
 export async function forgetThisDevice(): Promise<void> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      forget(),
+      forget(controller.signal),
       new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, TIMEOUT_MS);
+        timer = setTimeout(() => {
+          controller.abort();
+          resolve();
+        }, TIMEOUT_MS);
       }),
     ]);
   } catch {

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useOrg } from "@/domain/session";
 
@@ -20,10 +20,17 @@ export function useOrgFromUrl(): { switching: boolean } {
   const wanted = params.get("org");
   const target = wanted ? orgs.find((o) => o.org_id === wanted) : undefined;
   const needsSwitch = !!target && activeOrg?.org_id !== target.org_id;
+  // One attempt per org: if the switch does not take, drop the parameter
+  // instead of leaving the page on its skeleton for good.
+  const [attempted, setAttempted] = useState<string | null>(null);
+  const waitingForSwitch = needsSwitch && attempted !== wanted;
 
   useEffect(() => {
     if (!wanted || isLoading) return;
-    if (target && needsSwitch) {
+    if (target && waitingForSwitch) {
+      // Recorded once per org, to stop retrying: state, so the render sees it.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAttempted(wanted);
       setActiveOrg(target);
       return;
     }
@@ -35,7 +42,7 @@ export function useOrgFromUrl(): { switching: boolean } {
       },
       { replace: true },
     );
-  }, [wanted, isLoading, target, needsSwitch, setActiveOrg, setParams]);
+  }, [wanted, isLoading, target, waitingForSwitch, setActiveOrg, setParams]);
 
-  return { switching: !!wanted && (isLoading || needsSwitch) };
+  return { switching: !!wanted && (isLoading || waitingForSwitch) };
 }
