@@ -117,6 +117,19 @@ export const organizationKey = (orgId: string) => ["org", orgId] as const;
 
 export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 
+// Whether web push is on at the backend and this user may turn it on.
+export const pushConfigKey = (userId: number) =>
+  ["push-config", userId] as const;
+
+// What this browser can do about alerts: unsupported, needs-install, denied,
+// off or on. It is read from the browser, not the backend, but it is shared by
+// every component that shows it, so it lives in the cache.
+export const pushDeviceKey = (userId: number) =>
+  ["push-device", userId] as const;
+
+// Whether this device is turning alerts on or off, shared by every component.
+export const pushBusyKey = (userId: number) => ["push-busy", userId] as const;
+
 // An org's API tokens, never with their secrets.
 export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
 

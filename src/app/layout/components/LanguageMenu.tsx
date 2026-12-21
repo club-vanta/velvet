@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLanguage, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MENU_TRIGGER_CLASS } from "./menuTrigger";
+import { MENU_TRIGGER_CLASS } from "@/components/menuTrigger";
 
 // Each language is named in itself, whatever the UI language, so a viewer
 // who cannot read the current one still finds theirs.

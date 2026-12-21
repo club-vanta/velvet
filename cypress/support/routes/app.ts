@@ -2,12 +2,21 @@
 // (routing, org switcher, language, phones) open these pages but do not test
 // them, so each answers its requests with empty data. The feature specs own
 // the pages' real flows.
-import { makeOrg, type Schema } from "../../../src/tests/factories";
+import {
+  makeOrg,
+  makePushConfig,
+  type Schema,
+} from "../../../src/tests/factories";
 
 const emptyMeetups = { total: 0, meetups: [] };
 
-/** /dashboard: the org's meetups and the guest total. */
+/**
+ * /dashboard: the org's meetups and the guest total, and the alerts config
+ * the top bar asks for. `cy.loginAs` stubs that config too, but a spec that
+ * signs in through the form has no `loginAs`.
+ */
 export function stubDashboardPage(): void {
+  cy.stubApi("GET", "/push/config", { body: makePushConfig() });
   cy.stubApi("GET", "/organizations/{org_id}/meetups/", {
     body: emptyMeetups,
   }).as("meetups");

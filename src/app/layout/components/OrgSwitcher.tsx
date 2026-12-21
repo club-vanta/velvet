@@ -9,7 +9,7 @@ import {
 import { useOrg, type ActiveOrg } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MENU_TRIGGER_CLASS } from "./menuTrigger";
+import { MENU_TRIGGER_CLASS } from "@/components/menuTrigger";
 
 /**
  * Picks the organization every page works in. Switching goes to the

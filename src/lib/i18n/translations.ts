@@ -7,6 +7,7 @@ import * as guests from "./messages/guests";
 import * as mazmo from "./messages/mazmo";
 import * as meetups from "./messages/meetups";
 import * as navigation from "./messages/navigation";
+import * as notifications from "./messages/notifications";
 import * as organizations from "./messages/organizations";
 import * as registrations from "./messages/registrations";
 import * as staff from "./messages/staff";
@@ -35,6 +36,7 @@ export const messageModules = {
   stats,
   statsSegment,
   events,
+  notifications,
 };
 
 export const translations = {
@@ -53,6 +55,7 @@ export const translations = {
     ...stats.en,
     ...statsSegment.en,
     ...events.en,
+    ...notifications.en,
   },
   es: {
     ...navigation.es,
@@ -69,6 +72,7 @@ export const translations = {
     ...stats.es,
     ...statsSegment.es,
     ...events.es,
+    ...notifications.es,
   },
 } satisfies Record<Lang, Record<string, string>>;
 

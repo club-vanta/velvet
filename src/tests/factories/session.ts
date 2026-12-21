@@ -61,3 +61,10 @@ export const USERS = {
 } satisfies Record<string, Schema<"UserPublic">>;
 
 export type Role = keyof typeof USERS;
+
+/** The backend's answer to GET /push/config: push off, nobody eligible. */
+export function makePushConfig(
+  overrides: Partial<Schema<"PushConfigPublic">> = {},
+): Schema<"PushConfigPublic"> {
+  return { enabled: false, public_key: null, eligible: false, ...overrides };
+}

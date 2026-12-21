@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAllGuests } from "@/domain/guest";
 import { featuredMeetup, useOrgMeetups } from "@/domain/meetup";
 import { useAuth, useIsOrgAdmin, useOrg } from "@/domain/session";
+import { PushOptInBanner } from "@/features/notifications";
 import { usePendingStaff } from "@/features/staff";
 import { useLanguage } from "@/lib/i18n";
 import { FeaturedMeetup } from "./components/FeaturedMeetup";
@@ -53,6 +54,8 @@ export function DashboardPage() {
           {t("newMeetup")}
         </Button>
       </div>
+
+      <PushOptInBanner />
 
       {meetupsQ.isLoading && <Skeleton className="h-72 w-full rounded-xl" />}
       {featured && (

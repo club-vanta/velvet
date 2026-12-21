@@ -1,4 +1,5 @@
 import { useAuth } from "@/domain/session";
+import { NotificationsMenu } from "@/features/notifications";
 import { useLanguage } from "@/lib/i18n";
 import { LanguageMenu } from "./LanguageMenu";
 import { LogoutButton } from "./LogoutButton";
@@ -20,6 +21,7 @@ export function TopBar({
       <div className="flex items-center gap-1 flex-1">
         <SidebarToggle open={sidebarOpen} onToggle={onToggleSidebar} />
         <LanguageMenu />
+        <NotificationsMenu />
         <OrgSwitcher />
       </div>
 

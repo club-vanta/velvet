@@ -8,6 +8,7 @@ import {
   ORG_ID,
   USERS,
   makeOrg,
+  makePushConfig,
   type Role,
 } from "../../../src/tests/factories";
 import type { Schema } from "../../../src/tests/factories";
@@ -45,12 +46,18 @@ function seedStorage(token: string, lang: Lang) {
 }
 
 /**
- * Answers the requests every signed-in page makes: who am I, and for site
- * admins the organization list and the pending-staff badge. Later stubs in a
+ * Answers the requests every signed-in page makes: who am I, whether push alerts
+ * are on, and for site admins the organization list and the pending-staff badge. Later stubs in a
  * test take precedence, so a spec can still override any of them.
  */
-export function stubSessionRequests(user: Schema<"UserPublic">): void {
+export function stubSessionRequests(
+  user: Schema<"UserPublic">,
+  pushConfig: Schema<"PushConfigPublic"> = makePushConfig(),
+): void {
   cy.stubApi("GET", "/auth/userinfo", { body: user }).as("userinfo");
+  // Push is off by default, so the alerts banner and bell stay out of every
+  // spec that is not about them. A spec about them passes its own config.
+  cy.stubApi("GET", "/push/config", { body: pushConfig });
   if (user.role.name === "SITE_ADMIN") {
     cy.stubApi("GET", "/organizations/", {
       body: { total: 1, organizations: [makeOrg()] },
