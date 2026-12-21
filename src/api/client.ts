@@ -19,6 +19,27 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
+let sessionExpiredHandler: (() => Promise<void>) | null = null;
+
+/**
+ * Registers what to clean up when the server rejects the token, with the
+ * token already unusable: the composition root passes the alerts feature's
+ * local cleanup, so this layer does not import a feature.
+ */
+export function onSessionExpired(handler: () => Promise<void>): void {
+  sessionExpiredHandler = handler;
+}
+
+/** Drops the invalid token, then runs the registered cleanup (best effort). */
+export async function expireSession(): Promise<void> {
+  setAuthToken(null);
+  try {
+    await sessionExpiredHandler?.();
+  } catch {
+    // Cleanup must never block the sign-out.
+  }
+}
+
 const authMiddleware: Middleware = {
   async onRequest({ request }) {
     if (_token) {
@@ -37,13 +58,13 @@ const networkErrorMiddleware: Middleware = {
 };
 
 const unauthorizedMiddleware: Middleware = {
-  onResponse({ response, request }) {
+  async onResponse({ response, request }) {
     if (
       response.status === 401 &&
       request.headers.get("Authorization") !== null &&
       !request.url.includes("/auth/token")
     ) {
-      setAuthToken(null);
+      await expireSession();
       if (window.location.pathname !== "/") {
         window.location.replace("/");
       }

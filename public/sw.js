@@ -68,9 +68,15 @@ async function openTarget(url) {
     (w) => new URL(w.url).origin === self.location.origin,
   );
   if (open) {
+    // Focus first: the tap's user activation may expire while the page loads.
+    // A window that cannot be focused or navigated falls through to a new one.
     try {
-      const navigated = await open.navigate(url);
-      await (navigated || open).focus();
+      await open.focus();
+    } catch {
+      // Focus is a nicety: still try to navigate.
+    }
+    try {
+      await open.navigate(url);
       return;
     } catch {
       // An uncontrolled window cannot navigate: open a new one.

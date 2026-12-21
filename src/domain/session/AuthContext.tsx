@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, setAuthToken } from "@/api/client";
+import { api, expireSession, setAuthToken } from "@/api/client";
 import { extractApiError } from "@/api/errors";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (data) {
           setUser(data);
         } else if (response.status === 401) {
-          setAuthToken(null);
+          void expireSession();
         }
       })
       .catch(() => {})

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   useQuery,
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { pushDeviceKey } from "@/api/queryKeys";
+import { pushBusyKey, pushDeviceKey } from "@/api/queryKeys";
 import { useAuth } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { usePushConfig } from "../api/usePushConfig";
@@ -16,6 +16,7 @@ import {
   useSavePushSubscription,
 } from "../api/usePushSubscriptionMutations";
 import { sameKey } from "../lib/base64url";
+import { markTurnedOff } from "../lib/promptDismissal";
 import { pushBrowser } from "../lib/pushBrowser";
 import type { DeviceSupport } from "../lib/pushSupport";
 
@@ -62,7 +63,6 @@ export function usePushDevice() {
   const { data: config } = usePushConfig();
   const save = useSavePushSubscription();
   const remove = useDeletePushSubscription();
-  const [busy, setBusy] = useState(false);
 
   const publicKey = config?.public_key ?? null;
   const available =
@@ -72,12 +72,26 @@ export function usePushDevice() {
   const setState = (state: DeviceState) =>
     queryClient.setQueryData(stateKey, state);
 
+  // Re-read on window focus: the person may have changed the permission in
+  // the browser settings meanwhile.
   const { data: state } = useQuery({
     queryKey: stateKey,
     queryFn: readDeviceState,
     enabled: available,
-    staleTime: Infinity,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
   });
+
+  // Whether an enable or disable is running, shared by the banner and the bell.
+  const busyKey = pushBusyKey(userId);
+  const { data: busy = false } = useQuery({
+    queryKey: busyKey,
+    queryFn: () => false,
+    initialData: false,
+    staleTime: Infinity,
+    enabled: false,
+  });
+  const setBusy = (value: boolean) => queryClient.setQueryData(busyKey, value);
 
   // Stores a subscription. When its endpoint belongs to another user (a shared
   // browser) it is replaced by a fresh one, once. A subscription this call made
@@ -159,6 +173,7 @@ export function usePushDevice() {
         return;
       }
       await subscribeAndSave(publicKey);
+      markTurnedOff(userId, false);
       setState("on");
       toast.success(t("pushEnabledToast"));
     } catch (error) {
@@ -182,6 +197,7 @@ export function usePushDevice() {
         await remove.mutateAsync(subscription.endpoint).catch(() => undefined);
         await pushBrowser.unsubscribe(subscription);
       }
+      markTurnedOff(userId, true);
       setState("off");
       toast.success(t("pushDisabledToast"));
     } catch {

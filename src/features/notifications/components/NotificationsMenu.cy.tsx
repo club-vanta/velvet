@@ -8,6 +8,7 @@ import {
   stubBrowser,
 } from "../../../../cypress/support/push";
 import { NotificationsMenu } from "./NotificationsMenu";
+import { PushOptInBanner } from "./PushOptInBanner";
 
 function mount(config = ELIGIBLE) {
   toast.dismiss();
@@ -60,6 +61,33 @@ describe("<NotificationsMenu />", () => {
       "have.text",
       "Alerts off for this device",
     );
+  });
+
+  it("does not bring the banner back after turning alerts off", () => {
+    localStorage.clear();
+    stubBrowser({ permission: "granted", subscription: fakeSubscription() });
+    cy.stubApi("PUT", "/push/subscriptions", {
+      statusCode: 204,
+      body: undefined,
+    });
+    cy.stubApi("DELETE", "/push/subscriptions", {
+      statusCode: 204,
+      body: undefined,
+    }).as("deleteSubscription");
+    toast.dismiss();
+    cy.mount(
+      <>
+        <Toaster />
+        <PushOptInBanner />
+        <NotificationsMenu />
+      </>,
+      { as: "orgAdmin", pushConfig: ELIGIBLE },
+    );
+    open();
+    cy.getBySel("shell-push-turn-off").click();
+    cy.wait("@deleteSubscription");
+    cy.contains("Alerts turned off on this device.");
+    cy.getBySel("push-optin").should("not.exist");
   });
 
   it("off: turns on", () => {

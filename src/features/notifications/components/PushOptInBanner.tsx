@@ -5,7 +5,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { usePushDevice } from "../hooks/usePushDevice";
-import { dismissPrompt, isPromptDismissed } from "../lib/promptDismissal";
+import {
+  dismissPrompt,
+  isPromptDismissed,
+  isTurnedOff,
+} from "../lib/promptDismissal";
 
 /**
  * Asks an org admin to turn on sign-up alerts, at the top of the dashboard.
@@ -24,7 +28,10 @@ export function PushOptInBanner() {
   const [mountedAt] = useState(() => Date.now());
   const [dismissedNow, setDismissedNow] = useState(false);
   const dismissed =
-    dismissedNow || !user || isPromptDismissed(user.id, mountedAt);
+    dismissedNow ||
+    !user ||
+    isTurnedOff(user.id) ||
+    isPromptDismissed(user.id, mountedAt);
 
   const needsInstall = state === "needs-install";
   if (!available || dismissed || (state !== "off" && !needsInstall))

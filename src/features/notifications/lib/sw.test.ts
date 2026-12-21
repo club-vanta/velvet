@@ -121,6 +121,24 @@ describe("sw.js", () => {
     expect(sw.self.clients.openWindow).not.toHaveBeenCalled();
   });
 
+  it("does not open a second window when focus fails but navigate works", async () => {
+    const win = makeWindow(`${ORIGIN}/guests`);
+    win.focus.mockRejectedValue(new TypeError("no user activation"));
+    const sw = loadWorker([win]);
+    await sw.click(payload.url).done;
+    expect(win.navigate).toHaveBeenCalledWith(`${ORIGIN}${payload.url}`);
+    expect(sw.self.clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  it("focuses the window before navigating it", async () => {
+    const win = makeWindow(`${ORIGIN}/guests`);
+    const sw = loadWorker([win]);
+    await sw.click(payload.url).done;
+    expect(win.focus.mock.invocationCallOrder[0]).toBeLessThan(
+      win.navigate.mock.invocationCallOrder[0],
+    );
+  });
+
   it("opens a window when none is open", async () => {
     const sw = loadWorker([]);
     await sw.click(payload.url).done;
@@ -157,6 +175,8 @@ describe("sw.js", () => {
       ["https://evil.example/", `${ORIGIN}/dashboard`],
       ["//evil.example/x", `${ORIGIN}/dashboard`],
       ["http://[bad", `${ORIGIN}/dashboard`],
+      ["javascript:alert(1)", `${ORIGIN}/dashboard`],
+      ["data:text/html,<script>alert(1)</script>", `${ORIGIN}/dashboard`],
       [undefined, `${ORIGIN}/dashboard`],
     ];
     for (const [raw, expected] of cases) {

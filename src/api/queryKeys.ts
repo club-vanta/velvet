@@ -127,6 +127,9 @@ export const pushConfigKey = (userId: number) =>
 export const pushDeviceKey = (userId: number) =>
   ["push-device", userId] as const;
 
+// Whether this device is turning alerts on or off, shared by every component.
+export const pushBusyKey = (userId: number) => ["push-busy", userId] as const;
+
 // An org's API tokens, never with their secrets.
 export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
 

@@ -44,3 +44,18 @@ export async function forgetThisDevice(): Promise<void> {
     clearTimeout(timer);
   }
 }
+
+/**
+ * Unsubscribes this browser without telling the server, for a session the
+ * server already ended (the token is invalid, so a DELETE would fail). It
+ * stops the device from receiving the previous user's alerts. Never throws.
+ */
+export async function forgetLocalSubscription(): Promise<void> {
+  try {
+    if (pushBrowser.support() !== "supported") return;
+    const subscription = await pushBrowser.getSubscription();
+    if (subscription) await pushBrowser.unsubscribe(subscription);
+  } catch {
+    // Nothing to do: the server drops dead subscriptions when it next sends.
+  }
+}

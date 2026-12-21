@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { LanguageProvider } from "@/lib/i18n";
 import { makeUser } from "@/tests/factories";
 import { pushBrowser } from "../lib/pushBrowser";
+import { isTurnedOff } from "../lib/promptDismissal";
 import { usePushDevice } from "./usePushDevice";
 
 const mockGet = vi.fn();
@@ -174,7 +175,7 @@ describe("usePushDevice", () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.state).toBe("off"));
     await act(() => result.current.enable());
-    expect(result.current.state).toBe("denied");
+    await waitFor(() => expect(result.current.state).toBe("denied"));
     expect(mockPut).not.toHaveBeenCalled();
     expect(pushBrowser.subscribe).not.toHaveBeenCalled();
   });
@@ -228,7 +229,7 @@ describe("usePushDevice", () => {
     expect(pushBrowser.subscribe).toHaveBeenCalledTimes(2);
     expect(pushBrowser.unsubscribe).toHaveBeenCalledTimes(1);
     expect(mockPut).toHaveBeenCalledTimes(2);
-    expect(result.current.state).toBe("on");
+    await waitFor(() => expect(result.current.state).toBe("on"));
   });
 
   it("shows the generic error when the retry is also taken", async () => {
@@ -257,7 +258,44 @@ describe("usePushDevice", () => {
       body: { endpoint: "https://push.example/1" },
     });
     expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(existing);
-    expect(result.current.state).toBe("off");
+    await waitFor(() => expect(result.current.state).toBe("off"));
+  });
+
+  it("remembers the turn off, and forgets it when alerts are turned on again", async () => {
+    mockBrowser({
+      permission: "granted",
+      subscription: fakeSubscription("https://push.example/1"),
+    });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.state).toBe("on"));
+    await act(() => result.current.disable());
+    expect(isTurnedOff(makeUser().id)).toBe(true);
+    await act(() => result.current.enable());
+    expect(isTurnedOff(makeUser().id)).toBe(false);
+  });
+
+  it("shares the busy flag between two components", async () => {
+    mockBrowser({ permission: "default" });
+    let finishPermission: (p: NotificationPermission) => void = () => {};
+    vi.spyOn(pushBrowser, "requestPermission").mockImplementation(
+      () => new Promise((resolve) => (finishPermission = resolve)),
+    );
+    const first = setup();
+    await waitFor(() => expect(first.result.current.state).toBe("off"));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={first.client}>
+        <LanguageProvider>{children}</LanguageProvider>
+      </QueryClientProvider>
+    );
+    const second = renderHook(() => usePushDevice(), { wrapper });
+    let enabling: Promise<void> = Promise.resolve();
+    act(() => {
+      enabling = first.result.current.enable();
+    });
+    await waitFor(() => expect(second.result.current.busy).toBe(true));
+    finishPermission("denied");
+    await act(() => enabling);
+    await waitFor(() => expect(second.result.current.busy).toBe(false));
   });
 
   it("replaces a subscription made with an old key", async () => {
@@ -328,7 +366,7 @@ describe("usePushDevice", () => {
     mockDelete.mockResolvedValue({ response: { ok: false, status: 500 } });
     await act(() => result.current.disable());
     expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(existing);
-    expect(result.current.state).toBe("off");
+    await waitFor(() => expect(result.current.state).toBe("off"));
   });
 
   it("keeps an existing subscription when a re-sync fails for a transient reason", async () => {

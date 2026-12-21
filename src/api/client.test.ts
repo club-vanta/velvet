@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, setAuthToken } from "./client";
+import { api, onSessionExpired, setAuthToken } from "./client";
 import { NetworkError } from "./errors";
 
 const offline = () => Promise.reject(new TypeError("Failed to fetch"));
@@ -33,6 +33,23 @@ describe("api client", () => {
     setAuthToken("expired");
     await api.GET("/auth/userinfo", { fetch: status(401) });
     expect(localStorage.getItem("auth_token")).toBeNull();
+  });
+
+  it("runs the registered cleanup when a 401 ends the session", async () => {
+    const cleanup = vi.fn(() => Promise.resolve());
+    onSessionExpired(cleanup);
+    setAuthToken("expired");
+    await api.GET("/auth/userinfo", { fetch: status(401) });
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    onSessionExpired(() => Promise.resolve());
+  });
+
+  it("still signs out when the cleanup fails", async () => {
+    onSessionExpired(() => Promise.reject(new Error("boom")));
+    setAuthToken("expired");
+    await api.GET("/auth/userinfo", { fetch: status(401) });
+    expect(localStorage.getItem("auth_token")).toBeNull();
+    onSessionExpired(() => Promise.resolve());
   });
 
   it("keeps the token on a 401 from the login endpoint", async () => {

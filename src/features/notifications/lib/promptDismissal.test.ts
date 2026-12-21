@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { dismissPrompt, isPromptDismissed } from "./promptDismissal";
+import {
+  dismissPrompt,
+  isPromptDismissed,
+  isTurnedOff,
+  markTurnedOff,
+} from "./promptDismissal";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 21);
@@ -26,5 +31,14 @@ describe("promptDismissal", () => {
   it("treats a broken value as not dismissed", () => {
     localStorage.setItem("push_prompt_dismissed:1", "yesterday");
     expect(isPromptDismissed(1, NOW)).toBe(false);
+  });
+
+  it("remembers a turn off per user until alerts are turned on again", () => {
+    expect(isTurnedOff(1)).toBe(false);
+    markTurnedOff(1, true);
+    expect(isTurnedOff(1)).toBe(true);
+    expect(isTurnedOff(2)).toBe(false);
+    markTurnedOff(1, false);
+    expect(isTurnedOff(1)).toBe(false);
   });
 });

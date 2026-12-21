@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetThisDevice } from "./forgetThisDevice";
+import { forgetLocalSubscription, forgetThisDevice } from "./forgetThisDevice";
 import { pushBrowser } from "./pushBrowser";
 
 const mockDelete = vi.fn();
@@ -66,5 +66,30 @@ describe("forgetThisDevice", () => {
     const done = forgetThisDevice();
     await vi.advanceTimersByTimeAsync(2000);
     await expect(done).resolves.toBeUndefined();
+  });
+});
+
+describe("forgetLocalSubscription", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    vi.spyOn(pushBrowser, "support").mockReturnValue("supported");
+    vi.spyOn(pushBrowser, "getSubscription").mockResolvedValue(subscription);
+    vi.spyOn(pushBrowser, "unsubscribe").mockResolvedValue(true);
+  });
+
+  it("unsubscribes the browser without calling the server", async () => {
+    await forgetLocalSubscription();
+    expect(pushBrowser.unsubscribe).toHaveBeenCalledWith(subscription);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on an unsupported browser and never throws", async () => {
+    vi.spyOn(pushBrowser, "support").mockReturnValue("unsupported");
+    await forgetLocalSubscription();
+    expect(pushBrowser.unsubscribe).not.toHaveBeenCalled();
+    vi.spyOn(pushBrowser, "support").mockReturnValue("supported");
+    vi.spyOn(pushBrowser, "getSubscription").mockRejectedValue(new Error("x"));
+    await expect(forgetLocalSubscription()).resolves.toBeUndefined();
   });
 });
