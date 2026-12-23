@@ -73,6 +73,36 @@ const unauthorizedMiddleware: Middleware = {
   },
 };
 
+let orgForbiddenHandler: (() => void) | null = null;
+
+/**
+ * Registers what to do when an org route answers 403: the viewer's
+ * permissions in that org may have changed since the session loaded.
+ * Returns the function that removes it.
+ */
+export function onOrgForbidden(handler: () => void): () => void {
+  orgForbiddenHandler = handler;
+  return () => {
+    if (orgForbiddenHandler === handler) orgForbiddenHandler = null;
+  };
+}
+
+// Every org-scoped route is /organizations/{org_id} or under it.
+const ORG_ROUTE = /\/organizations\/[^/]+/;
+
+const forbiddenMiddleware: Middleware = {
+  onResponse({ response, request }) {
+    if (
+      response.status === 403 &&
+      request.headers.get("Authorization") !== null &&
+      ORG_ROUTE.test(new URL(request.url).pathname)
+    ) {
+      orgForbiddenHandler?.();
+    }
+    return response;
+  },
+};
+
 export const api = createClient<paths>({
   baseUrl:
     import.meta.env.VITE_API_BASE_URL ??
@@ -82,3 +112,4 @@ export const api = createClient<paths>({
 api.use(authMiddleware);
 api.use(networkErrorMiddleware);
 api.use(unauthorizedMiddleware);
+api.use(forbiddenMiddleware);

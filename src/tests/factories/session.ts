@@ -1,6 +1,11 @@
 // Session factories: signed-in users and their organizations.
 // Type-only imports keep this file importable from Cypress specs, which do not
 // resolve the "@/" alias.
+import {
+  ORG_PERMISSIONS,
+  STAFF_DEFAULT_PERMISSIONS,
+  type OrgPermission,
+} from "../../domain/session/permissions";
 import type { Schema } from "./schemas";
 
 export const ORG_ID = "org-1";
@@ -16,10 +21,49 @@ export function makeOrg(overrides: Partial<Schema<"OrgPublic">> = {}) {
   } satisfies Schema<"OrgPublic">;
 }
 
+/**
+ * A membership with a system role, as the backend sends it: ADMIN has the
+ * whole catalog, STAFF its defaults. Pass `role: "ADMIN"` for an admin.
+ */
 export function makeMembership(
   overrides: Partial<Schema<"OrgMembershipPublic">> = {},
 ): Schema<"OrgMembershipPublic"> {
-  return { org_id: ORG_ID, org_name: ORG_NAME, role: "STAFF", ...overrides };
+  const role = overrides.role ?? "STAFF";
+  return {
+    org_id: ORG_ID,
+    org_name: ORG_NAME,
+    role,
+    role_id: role === "ADMIN" ? "role-admin" : "role-staff",
+    role_name: role === "ADMIN" ? "Admin" : "Staff",
+    role_system_key: role,
+    permissions: [
+      ...(role === "ADMIN" ? ORG_PERMISSIONS : STAFF_DEFAULT_PERMISSIONS),
+    ],
+    ...overrides,
+  };
+}
+
+/**
+ * A member of the org whose custom role has exactly `permissions`. The
+ * backend sends the legacy `role` of a custom role as STAFF.
+ */
+export function makeUserWithPermissions(
+  permissions: OrgPermission[],
+  overrides: Partial<Schema<"UserPublic">> = {},
+): Schema<"UserPublic"> {
+  return makeUser({
+    id: 4,
+    username: "custom",
+    org_memberships: [
+      makeMembership({
+        role_id: "role-custom",
+        role_name: "Custom",
+        role_system_key: null,
+        permissions,
+      }),
+    ],
+    ...overrides,
+  });
 }
 
 export function makeUser(

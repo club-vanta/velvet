@@ -7,12 +7,12 @@ import {
   useState,
 } from "react";
 import { useAuth } from "./AuthContext";
+import { orgPermissions, type OrgPermission } from "./permissions";
 import { useAllOrganizations } from "./useAllOrganizations";
 
 export type ActiveOrg = {
   org_id: string;
   org_name: string;
-  role: string;
 };
 
 type OrgContextValue = {
@@ -38,12 +38,10 @@ export function OrgProvider({ children }: { children: React.ReactNode }) {
     ? (allOrgsData?.organizations ?? []).map((o) => ({
         org_id: o.id,
         org_name: o.name,
-        role: "ADMIN",
       }))
     : (user?.org_memberships ?? []).map((m) => ({
         org_id: m.org_id,
         org_name: m.org_name,
-        role: m.role,
       }));
 
   const [activeOrgId, setActiveOrgId] = useState<string | null>(() =>
@@ -99,10 +97,22 @@ export function useActiveOrgId(): string {
   return activeOrg?.org_id ?? "";
 }
 
-/** Whether the viewer is a site admin or an admin of the active org. */
+/**
+ * What the viewer may do in `orgId`, or in the active org without one: the
+ * whole catalog for a site admin, their role's permissions for a member.
+ */
 // eslint-disable-next-line react-refresh/only-export-components
-export function useIsOrgAdmin(): boolean {
+export function useOrgPermissions(orgId?: string): ReadonlySet<OrgPermission> {
   const { user } = useAuth();
   const { activeOrg } = useOrg();
-  return user?.role.name === "SITE_ADMIN" || activeOrg?.role === "ADMIN";
+  const id = orgId ?? activeOrg?.org_id;
+  // A memo across the hook boundary: callers build row contexts from the
+  // set, and a new set each render would re-render a 1000-guest list.
+  return useMemo(() => orgPermissions(user, id), [user, id]);
+}
+
+/** Whether the viewer has `permission` in `orgId`, or in the active org. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useCan(permission: OrgPermission, orgId?: string): boolean {
+  return useOrgPermissions(orgId).has(permission);
 }
