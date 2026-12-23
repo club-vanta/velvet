@@ -5,7 +5,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
+
+type OrgRole = components["schemas"]["OrgRole"];
+
+const isOrgRole = (value: unknown): value is OrgRole =>
+  value === "STAFF" || value === "ADMIN";
 
 /** An org member's role: staff work the door, admins also manage the org. */
 export function OrgRoleSelect({
@@ -16,8 +22,8 @@ export function OrgRoleSelect({
   placeholder,
   ...triggerProps
 }: {
-  value: string;
-  onChange: (role: string) => void;
+  value: OrgRole;
+  onChange: (role: OrgRole) => void;
   disabled?: boolean;
   className?: string;
   placeholder?: string;
@@ -29,7 +35,7 @@ export function OrgRoleSelect({
   return (
     <Select
       value={value}
-      onValueChange={(role) => role !== null && onChange(role)}
+      onValueChange={(role) => isOrgRole(role) && onChange(role)}
       disabled={disabled}
     >
       <SelectTrigger className={className} {...triggerProps}>

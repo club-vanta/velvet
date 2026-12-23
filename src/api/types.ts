@@ -180,19 +180,26 @@ export interface paths {
     put?: never;
     /**
      * Add a user to an organization
-     * @description Add a user to an organization with a specified role (STAFF or ADMIN).
+     * @description Add a user to an organization with a role: role_id (any role of the org) or the legacy role.
+     *
+     *     Writes EventLog(ORG_MEMBER_ADDED) in the same commit. 404 for a role that is not of the org.
      */
     post: operations["add_org_member_organizations__org_id__members__user_id__post"];
     /**
      * Remove a user from an organization
-     * @description Remove a user from an organization.
+     * @description Remove a user from an organization. Writes EventLog(ORG_MEMBER_REMOVED) in the same commit.
+     *
+     *     409 if the member is the last active admin of the organization.
      */
     delete: operations["remove_org_member_organizations__org_id__members__user_id__delete"];
     options?: never;
     head?: never;
     /**
      * Change a member's org role
-     * @description Change a member's role within an organization (STAFF <-> ADMIN).
+     * @description Give a member another role of the organization.
+     *
+     *     Writes EventLog(ORG_MEMBER_ROLE_CHANGED) in the same commit, and nothing if the role
+     *     does not change. 409 if the member is the last active admin and the new role is not ADMIN.
      */
     patch: operations["update_org_member_role_organizations__org_id__members__user_id__patch"];
     trace?: never;
@@ -484,7 +491,7 @@ export interface paths {
      *     Returns 404 if the organization does not exist or the username doesn't exist on Mazmo.
      *     Returns 409 if that mazmo_user_id is already registered in this organization.
      *     Returns 403 "contact_admin_only" if an instagram_username is sent by someone
-     *     who is not an org admin.
+     *     whose role lacks guests:contact.
      *     Returns 504 if Mazmo is unreachable.
      */
     post: operations["create_guest_from_mazmo_organizations__org_id__guests_mazmo_post"];
@@ -513,7 +520,7 @@ export interface paths {
      *     later if this guest turns out to have (or creates) a Mazmo account.
      *
      *     Returns 404 if the organization does not exist, 403 "contact_admin_only"
-     *     if an instagram_username is sent by someone who is not an org admin.
+     *     if an instagram_username is sent by someone whose role lacks guests:contact.
      */
     post: operations["create_manual_guest_organizations__org_id__guests_manual_post"];
     delete?: never;
@@ -1316,8 +1323,8 @@ export interface paths {
      * @description List events for a specific guest in this organization.
      *
      *     Authorization:
-     *       - Staff (org member): Can only see BAN/UNBAN events (need to know who's banned)
-     *       - Org admin / SITE_ADMIN: Can see all events for this guest in this org
+     *       - Any org member: only BAN/UNBAN events (need to know who's banned)
+     *       - With events:view_all (org admin, SITE_ADMIN): all events for this guest in this org
      */
     get: operations["list_guest_events_organizations__org_id__events_guests__guest_id__get"];
     put?: never;
@@ -1340,8 +1347,8 @@ export interface paths {
      * @description List events performed by a specific staff member in this organization.
      *
      *     Authorization:
-     *       - Staff: Can only view their own events (staff_id must match current user)
-     *       - Org admin / SITE_ADMIN: Can view any staff member's events in this org
+     *       - Any org member: only their own events (staff_id must match current user)
+     *       - With events:view_all (org admin, SITE_ADMIN): any staff member's events in this org
      */
     get: operations["list_staff_events_organizations__org_id__events_staff__staff_id__get"];
     put?: never;
@@ -1687,6 +1694,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{org_id}/roles": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the permission catalog and the organization's roles
+     * @description The catalog (for the roles settings) and the roles: ADMIN, STAFF, then custom roles by name.
+     *
+     *     Permissions are the resolved ones: ADMIN lists the whole catalog, and a key the
+     *     catalog no longer has is left out.
+     */
+    get: operations["list_org_roles_organizations__org_id__roles_get"];
+    put?: never;
+    /**
+     * Create a custom role of the organization
+     * @description Create a custom role. Writes EventLog(ORG_ROLE_CREATED) in the same commit.
+     *
+     *     409 for a name already used in the org (case ignored) or past 20 custom roles;
+     *     422 for a permission reserved for ADMIN or without the permissions it requires.
+     */
+    post: operations["create_org_role_organizations__org_id__roles_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/roles/{role_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a custom role nobody has
+     * @description Delete a custom role. Writes EventLog(ORG_ROLE_DELETED) in the same commit.
+     *
+     *     409 for a system role, or a role members still have (give them another role first).
+     */
+    delete: operations["delete_org_role_organizations__org_id__roles__role_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Rename a role or replace its permissions
+     * @description Rename a custom role and/or replace the permissions of a custom role or STAFF.
+     *
+     *     permissions is the whole list the role keeps. Writes EventLog(ORG_ROLE_UPDATED)
+     *     in the same commit, and nothing when nothing changes. 409 for the ADMIN role,
+     *     a new name for STAFF, or a name already used; 422 as POST.
+     */
+    patch: operations["update_org_role_organizations__org_id__roles__role_id__patch"];
+    trace?: never;
+  };
   "/integrations/registrations": {
     parameters: {
       query?: never;
@@ -1867,11 +1934,14 @@ export interface components {
   schemas: {
     /**
      * AddOrgMemberRequest
-     * @description Request body to add a user to an organization.
+     * @description Body of POST and PATCH /organizations/{org_id}/members/{user_id}: the member's role.
+     *
+     *     Exactly one of role_id (any role of the org) or role (legacy: a system role).
      */
     AddOrgMemberRequest: {
-      /** Role */
-      role: string;
+      /** Role Id */
+      role_id?: string | null;
+      role?: components["schemas"]["OrgRole"] | null;
     };
     /**
      * AfterwardsMeetupPublic
@@ -3393,7 +3463,10 @@ export interface components {
     };
     /**
      * OrgMemberPublic
-     * @description A user's membership in an organization.
+     * @description A user's membership in an organization, with their role.
+     *
+     *     role is the legacy field: ADMIN for the ADMIN system role, STAFF for any other.
+     *     It stays for clients that predate custom roles.
      */
     OrgMemberPublic: {
       /** User Id */
@@ -3403,14 +3476,25 @@ export interface components {
        * Format: uuid
        */
       org_id: string;
-      /** Role */
-      role: string;
+      role: components["schemas"]["OrgRole"];
       /** Username */
       username: string;
+      /**
+       * Role Id
+       * Format: uuid
+       */
+      role_id: string;
+      /** Role Name */
+      role_name: string;
+      role_system_key: components["schemas"]["OrgRole"] | null;
     };
     /**
      * OrgMembershipPublic
      * @description A user's membership in an org, flattened for the userinfo response.
+     *
+     *     permissions is what the role may do, resolved as every access check resolves it
+     *     (resolve_permissions), in catalog order. role is the legacy field: ADMIN for the
+     *     ADMIN system role, STAFF for any other.
      */
     OrgMembershipPublic: {
       /**
@@ -3420,8 +3504,63 @@ export interface components {
       org_id: string;
       /** Org Name */
       org_name: string;
-      /** Role */
-      role: string;
+      role: components["schemas"]["OrgRole"];
+      /**
+       * Role Id
+       * Format: uuid
+       */
+      role_id: string;
+      /** Role Name */
+      role_name: string;
+      role_system_key: components["schemas"]["OrgRole"] | null;
+      /** Permissions */
+      permissions: components["schemas"]["OrgPermission"][];
+    };
+    /**
+     * OrgPermission
+     * @description A permission of an org role, as resource:action (the format of ApiTokenPermission).
+     * @enum {string}
+     */
+    OrgPermission:
+      | "door:checkin"
+      | "guests:edit"
+      | "meetups:import"
+      | "door:guest_type"
+      | "payments:manage"
+      | "meetups:manage"
+      | "guests:ban"
+      | "guests:merge"
+      | "guests:contact"
+      | "registrations:review"
+      | "events:view_all"
+      | "stats:view"
+      | "api_tokens:manage"
+      | "members:manage"
+      | "roles:manage";
+    /**
+     * OrgPermissionGroup
+     * @description The section of the roles settings a permission is shown in.
+     * @enum {string}
+     */
+    OrgPermissionGroup:
+      | "door"
+      | "guests"
+      | "meetups"
+      | "registrations"
+      | "audit"
+      | "stats"
+      | "admin";
+    /**
+     * OrgPermissionInfo
+     * @description One permission of the catalog, for the roles settings. Velvet holds its name and description.
+     */
+    OrgPermissionInfo: {
+      key: components["schemas"]["OrgPermission"];
+      group: components["schemas"]["OrgPermissionGroup"];
+      /** Reserved For Admin */
+      reserved_for_admin: boolean;
+      /** Requires */
+      requires: components["schemas"]["OrgPermission"][];
     };
     /**
      * OrgPublic
@@ -3442,6 +3581,67 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+    };
+    /**
+     * OrgRole
+     * @description The two system roles every organization has, stored as org_roles.system_key.
+     *     These are independent of the global PossibleRoles.
+     * @enum {string}
+     */
+    OrgRole: "STAFF" | "ADMIN";
+    /**
+     * OrgRoleCreateRequest
+     * @description Body of POST /organizations/{org_id}/roles. A new role may start with no permissions.
+     */
+    OrgRoleCreateRequest: {
+      /** Name */
+      name: string;
+      /** Permissions */
+      permissions?: components["schemas"]["OrgPermission"][];
+    };
+    /**
+     * OrgRoleListResponse
+     * @description The catalog and the roles of the org: ADMIN, STAFF, then custom roles by name.
+     */
+    OrgRoleListResponse: {
+      /** Permissions */
+      permissions: components["schemas"]["OrgPermissionInfo"][];
+      /** Roles */
+      roles: components["schemas"]["OrgRolePublic"][];
+    };
+    /**
+     * OrgRolePublic
+     * @description A role of the organization. ADMIN lists the whole catalog, computed.
+     */
+    OrgRolePublic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      system_key: components["schemas"]["OrgRole"] | null;
+      /** Permissions */
+      permissions: components["schemas"]["OrgPermission"][];
+      /** Member Count */
+      member_count: number;
+      /** Editable */
+      editable: boolean;
+      /** Deletable */
+      deletable: boolean;
+    };
+    /**
+     * OrgRoleUpdateRequest
+     * @description Body of PATCH /organizations/{org_id}/roles/{role_id}. Fields left out do not change.
+     *
+     *     permissions is the whole list the role keeps, not a diff.
+     */
+    OrgRoleUpdateRequest: {
+      /** Name */
+      name?: string | null;
+      /** Permissions */
+      permissions?: components["schemas"]["OrgPermission"][] | null;
     };
     /**
      * OrgUpdate
@@ -3489,7 +3689,7 @@ export interface components {
      * @description Global roles stored in user_roles / users.role_id.
      *
      *     USER:       Regular approved account. Actual capabilities come from
-     *                 user_organizations.role (per-org STAFF or ADMIN).
+     *                 the member's org role (user_organizations.role_id).
      *     SITE_ADMIN: Superadmin. Bypasses all org membership checks, can create
      *                 and manage organizations.
      * @enum {string}
@@ -4815,7 +5015,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Site admin role required */
+      /** @description Not a member of the organization */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4882,7 +5082,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Site admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4945,7 +5145,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Site admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4972,13 +5172,13 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Validation Error */
+      /** @description Validation error */
       422: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
+          "application/json": unknown;
         };
       };
     };
@@ -5011,7 +5211,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Site admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5022,6 +5222,15 @@ export interface operations {
       };
       /** @description User is not a member of this organization */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description The member is the last admin of the organization */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -5074,7 +5283,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Site admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5083,7 +5292,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description User is not a member of this organization */
+      /** @description User is not a member of this organization, or the role is not of it */
       404: {
         headers: {
           [name: string]: unknown;
@@ -5092,13 +5301,22 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Validation Error */
+      /** @description The member is the last admin of the organization */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation error */
       422: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
+          "application/json": unknown;
         };
       };
     };
@@ -5254,7 +5472,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5322,7 +5540,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5392,7 +5610,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -7495,7 +7713,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -7817,7 +8035,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -7876,7 +8094,7 @@ export interface operations {
   list_all_events_organizations__org_id__events__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED, ORG_ROLE_CREATED, ORG_ROLE_UPDATED, ORG_ROLE_DELETED, ORG_MEMBER_ADDED, ORG_MEMBER_ROLE_CHANGED, ORG_MEMBER_REMOVED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -7928,7 +8146,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -7951,7 +8169,7 @@ export interface operations {
   list_meetup_events_organizations__org_id__events_meetups__meetup_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED, ORG_ROLE_CREATED, ORG_ROLE_UPDATED, ORG_ROLE_DELETED, ORG_MEMBER_ADDED, ORG_MEMBER_ROLE_CHANGED, ORG_MEMBER_REMOVED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -8030,7 +8248,7 @@ export interface operations {
   list_guest_events_organizations__org_id__events_guests__guest_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED, ORG_ROLE_CREATED, ORG_ROLE_UPDATED, ORG_ROLE_DELETED, ORG_MEMBER_ADDED, ORG_MEMBER_ROLE_CHANGED, ORG_MEMBER_REMOVED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -8111,7 +8329,7 @@ export interface operations {
   list_staff_events_organizations__org_id__events_staff__staff_id__get: {
     parameters: {
       query?: {
-        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED */
+        /** @description Filter by event type(s), comma-separated: CHECK_IN, UNDO_CHECK_IN, BAN, UNBAN, MEETUP_FINALIZED, MEETUP_UNFINALIZED, WALKIN, GUEST_CREATED, GUEST_MAZMO_LINKED, GUEST_MAZMO_UNLINKED, GUEST_DISPLAYNAME_CHANGED, PAYMENT_RECORDED, PAYMENT_REVOKED, PAYMENT_REQUIREMENT_ENABLED, PAYMENT_REQUIREMENT_DISABLED, GUEST_TYPE_CHANGED, GUEST_PHONE_CHANGED, GUEST_TELEGRAM_CHANGED, GUESTS_MERGED, API_TOKEN_CREATED, API_TOKEN_ROLLED, API_TOKEN_UPDATED, API_TOKEN_DELETED, REGISTRATION_REQUESTED, REGISTRATION_APPROVED, REGISTRATION_REJECTED, REGISTRATION_CONTACTED, ORG_ROLE_CREATED, ORG_ROLE_UPDATED, ORG_ROLE_DELETED, ORG_MEMBER_ADDED, ORG_MEMBER_ROLE_CHANGED, ORG_MEMBER_REMOVED */
         type?: string | null;
         /** @description Events after this timestamp */
         since?: string | null;
@@ -8227,7 +8445,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8292,7 +8510,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8357,7 +8575,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8422,7 +8640,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8487,7 +8705,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8552,7 +8770,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8617,7 +8835,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8686,7 +8904,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8881,7 +9099,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8934,7 +9152,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -8997,7 +9215,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9054,7 +9272,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9117,7 +9335,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Admin role required */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9166,6 +9384,273 @@ export interface operations {
       };
       /** @description Invalid API token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  list_org_roles_organizations__org_id__roles_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The permission catalog and the roles of the organization */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrgRoleListResponse"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not a member, or the role lacks the permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_org_role_organizations__org_id__roles_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrgRoleCreateRequest"];
+      };
+    };
+    responses: {
+      /** @description Role created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrgRolePublic"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not a member, or the role lacks the permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description The name is taken, or the org has the most custom roles */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Permissions break a rule of the catalog */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  delete_org_role_organizations__org_id__roles__role_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        role_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Role deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not a member, or the role lacks the permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Role not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description A system role, or a role members still have */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_org_role_organizations__org_id__roles__role_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+        role_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OrgRoleUpdateRequest"];
+      };
+    };
+    responses: {
+      /** @description Role updated, or unchanged */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrgRolePublic"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not a member, or the role lacks the permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Role not found in this organization */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Admin is not editable, Staff keeps its name, or the name is taken */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Permissions break a rule of the catalog */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -9316,7 +9801,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Not an org admin */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9385,7 +9870,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Not an org admin */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9454,7 +9939,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Not an org admin */
+      /** @description Not a member, or the role lacks the permission */
       403: {
         headers: {
           [name: string]: unknown;

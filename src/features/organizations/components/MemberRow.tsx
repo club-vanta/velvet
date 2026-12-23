@@ -24,7 +24,7 @@ export function MemberRow({
   isRemoving: boolean;
   /** Any removal is in flight: one at a time. */
   removeDisabled: boolean;
-  onRoleChange: (role: string) => void;
+  onRoleChange: (role: OrgMember["role"]) => void;
   onRemove: () => void;
 }) {
   const { t } = useLanguage();

@@ -48,11 +48,15 @@ export function makeRecoveryCode(
 export function makeOrgMember(
   overrides: Partial<Schema<"OrgMemberPublic">> = {},
 ): Schema<"OrgMemberPublic"> {
+  const role = overrides.role ?? "STAFF";
   return {
     user_id: 10,
     org_id: ORG_ID,
-    role: "STAFF",
+    role,
     username: "luz",
+    role_id: role === "ADMIN" ? "role-admin" : "role-staff",
+    role_name: role === "ADMIN" ? "Admin" : "Staff",
+    role_system_key: role,
     ...overrides,
   };
 }

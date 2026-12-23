@@ -19,6 +19,7 @@ import { useAddMember } from "../api/useOrgMutations";
 import { OrgRoleSelect } from "./OrgRoleSelect";
 
 type UserResult = components["schemas"]["UserSearchResult"];
+type OrgRole = components["schemas"]["OrgRole"];
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -33,7 +34,7 @@ export function AddMemberDialog({
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<UserResult | null>(null);
-  const [role, setRole] = useState("STAFF");
+  const [role, setRole] = useState<OrgRole>("STAFF");
   // One search when the typing stops, not one per keystroke.
   const query = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   const usersQ = useUserSearch(query);

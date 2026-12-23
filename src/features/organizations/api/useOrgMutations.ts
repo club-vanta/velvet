@@ -13,6 +13,7 @@ import { useLanguage } from "@/lib/i18n";
 type OrgCreate = components["schemas"]["OrgCreate"];
 type OrgUpdate = components["schemas"]["OrgUpdate"];
 type OrgMember = components["schemas"]["OrgMemberPublic"];
+type OrgRole = components["schemas"]["OrgRole"];
 
 export function useCreateOrganization() {
   const { t } = useLanguage();
@@ -61,7 +62,7 @@ export function useAddMember(orgId: string) {
   const { t } = useLanguage();
   const invalidate = useInvalidateMembers(orgId);
   return useMutation({
-    mutationFn: async ({ userId, role }: { userId: number; role: string }) => {
+    mutationFn: async ({ userId, role }: { userId: number; role: OrgRole }) => {
       const { data, error } = await api.POST(
         "/organizations/{org_id}/members/{user_id}",
         {
@@ -89,7 +90,7 @@ export function useUpdateMemberRole(orgId: string) {
       role,
     }: {
       member: OrgMember;
-      role: string;
+      role: OrgRole;
     }) => {
       const { error } = await api.PATCH(
         "/organizations/{org_id}/members/{user_id}",
