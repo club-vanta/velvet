@@ -18,8 +18,8 @@ import { UnsavedChangesBar } from "./UnsavedChangesBar";
 type OpenDialog =
   | { kind: "create" }
   | { kind: "delete" }
-  /** Unsaved changes stand in the way of picking `roleId`. */
-  | { kind: "discard"; roleId: string };
+  /** Unsaved changes stand in the way of `next`: another role, or a new one. */
+  | { kind: "discard"; next: { roleId: string } | "create" };
 
 /**
  * The org's roles and their permissions, for who has `roles:manage`. A list
@@ -41,8 +41,17 @@ export function RolesSection({ orgId }: { orgId: string }) {
 
   function pick(roleId: string) {
     if (roleId === selected?.id) return;
-    if (draft.dirty) setDialog({ kind: "discard", roleId });
-    else setSelectedId(roleId);
+    if (draft.dirty) setDialog({ kind: "discard", next: { roleId } });
+    else {
+      draft.discard();
+      setSelectedId(roleId);
+    }
+  }
+
+  function startCreate() {
+    setDialog(
+      draft.dirty ? { kind: "discard", next: "create" } : { kind: "create" },
+    );
   }
 
   function onSave() {
@@ -66,11 +75,7 @@ export function RolesSection({ orgId }: { orgId: string }) {
           {t("roles")}
         </h2>
         {rolesQ.isSuccess && (
-          <Button
-            size="sm"
-            data-cy="role-new"
-            onClick={() => setDialog({ kind: "create" })}
-          >
+          <Button size="sm" data-cy="role-new" onClick={startCreate}>
             {t("newRole")}
           </Button>
         )}
@@ -121,6 +126,10 @@ export function RolesSection({ orgId }: { orgId: string }) {
         </div>
       )}
 
+      {/* Mounted before it has text, so screen readers announce the change. */}
+      <p role="status" className="sr-only" data-cy="role-unsaved-status">
+        {draft.dirty ? t("roleUnsaved") : ""}
+      </p>
       {draft.dirty && (
         <UnsavedChangesBar
           saving={save.isPending}
@@ -135,7 +144,7 @@ export function RolesSection({ orgId }: { orgId: string }) {
           onClose={close}
           onCreated={(role) => {
             close();
-            pick(role.id);
+            setSelectedId(role.id);
           }}
         />
       )}
@@ -157,8 +166,11 @@ export function RolesSection({ orgId }: { orgId: string }) {
           onKeepEditing={close}
           onDiscard={() => {
             draft.discard();
-            setSelectedId(dialog.roleId);
-            close();
+            if (dialog.next === "create") setDialog({ kind: "create" });
+            else {
+              setSelectedId(dialog.next.roleId);
+              close();
+            }
           }}
         />
       )}

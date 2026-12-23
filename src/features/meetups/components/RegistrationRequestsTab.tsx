@@ -16,7 +16,7 @@ import {
   splitApproved,
   type RequestFilter,
 } from "../lib/registrationRequests";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RegistrationRequestCard } from "./RegistrationRequestCard";
 import { RequestFilterBar } from "./RequestFilterBar";
 import { RetryAlert } from "./RetryAlert";

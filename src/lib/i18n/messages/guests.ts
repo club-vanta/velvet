@@ -84,7 +84,7 @@ export const en = {
   mergeTitle: "Merge guests",
   backToGuest: "Guest",
   mergeAdminOnly: "Your role cannot merge guests.",
-  mergeAskAdmin: "Someone whose role can merge guests can merge them.",
+  mergeAskAdmin: "Someone with permission to merge can do it.",
   mergeKeeps: "Stays",
   mergeAbsorbed: "Merged in and deleted",
   mergeResult: "Result",

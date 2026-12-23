@@ -1,12 +1,4 @@
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { useDeleteOrgRole } from "../api/useOrgRoles";
@@ -27,30 +19,17 @@ export function DeleteRoleDialog({
 }) {
   const { t } = useLanguage();
   const remove = useDeleteOrgRole(orgId);
-
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-sm" data-cy="role-delete-dialog">
-        <DialogHeader>
-          <DialogTitle>
-            {t("deleteRoleTitle").replace("{0}", role.name)}
-          </DialogTitle>
-          <DialogDescription>{t("deleteRoleBody")}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            data-cy="role-delete-confirm"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(role.id, { onSuccess: onDeleted })}
-          >
-            {remove.isPending ? t("deletingRole") : t("deleteRole")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      title={t("deleteRoleTitle").replace("{0}", role.name)}
+      description={t("deleteRoleBody")}
+      confirmLabel={t("deleteRole")}
+      pendingLabel={t("deletingRole")}
+      destructive
+      isPending={remove.isPending}
+      onConfirm={() => remove.mutate(role.id, { onSuccess: onDeleted })}
+      onClose={onClose}
+      data-cy="role-delete-dialog"
+    />
   );
 }

@@ -5,7 +5,7 @@ import type { components } from "@/api/types";
 import { useCheckInGuest } from "../api/useCheckInGuest";
 import { checkedInMessage } from "../lib/guestRow";
 import { BanReason } from "./BanReason";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 

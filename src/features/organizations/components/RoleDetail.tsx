@@ -34,7 +34,7 @@ export function RoleDetail({
 }) {
   const { t } = useLanguage();
   const reasonId = useId();
-  const isAdmin = !role.editable;
+  const isAdmin = role.system_key === "ADMIN";
   const hasMembers = role.member_count > 0;
 
   return (
@@ -99,7 +99,7 @@ export function RoleDetail({
             permissions={permissions}
             granted={granted}
             isAdmin={isAdmin}
-            disabled={saving}
+            disabled={saving || !role.editable}
             note={note}
             onToggle={onToggle}
           />

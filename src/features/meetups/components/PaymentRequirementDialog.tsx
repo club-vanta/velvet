@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
 import { useSetPaymentRequirement } from "../api/useSetPaymentRequirement";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /** Confirms turning the meetup into a paid event (`enabling`) or a free one. */
 export function PaymentRequirementDialog({

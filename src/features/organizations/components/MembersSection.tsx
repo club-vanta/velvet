@@ -62,6 +62,18 @@ export function MembersSection({ orgId }: { orgId: string }) {
         </Alert>
       )}
 
+      {/* Without the roles no select can change, and Add cannot submit. */}
+      {rolesQ.isError && (
+        <Alert variant="destructive" data-cy="org-member-roles-error">
+          <AlertDescription className="flex items-center justify-between">
+            {t("failedLoadRoles")}
+            <Button variant="ghost" size="sm" onClick={() => rolesQ.refetch()}>
+              {t("retry")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="rounded-md border">
         <Table data-cy="org-members-table">
           <TableHeader>

@@ -11,8 +11,8 @@ import {
 import { useLanguage } from "@/lib/i18n";
 
 /**
- * A yes-or-cancel question about one step at the door. The confirm button
- * waits while the step's request runs.
+ * A yes-or-cancel question about one step (a door action, deleting a role).
+ * The confirm button waits while the step's request runs.
  */
 export function ConfirmDialog({
   title,
@@ -20,6 +20,7 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   pendingLabel = confirmLabel,
+  cancelLabel,
   destructive = false,
   isPending,
   onConfirm,
@@ -32,6 +33,8 @@ export function ConfirmDialog({
   children?: ReactNode;
   confirmLabel: string;
   pendingLabel?: string;
+  /** The button that closes without confirming (default "Cancel"). */
+  cancelLabel?: string;
   destructive?: boolean;
   isPending: boolean;
   onConfirm: () => void;
@@ -49,7 +52,7 @@ export function ConfirmDialog({
         {children}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} data-cy="dialog-cancel">
-            {t("cancel")}
+            {cancelLabel ?? t("cancel")}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}

@@ -176,6 +176,52 @@ describe("<RolesSection />", () => {
     cy.getBySel("role-unsaved-bar").should("not.exist");
   });
 
+  it("takes fresh permissions from a refetch when nothing is unsaved", () => {
+    stubRoles();
+    mountSection();
+    pickInList("role-caja");
+    toggle("stats:view");
+    toggle("stats:view");
+    stubRoles([
+      makeAdminRole(),
+      makeStaffRole(),
+      { ...caja, permissions: ["door:checkin", "guests:ban"] },
+    ]);
+    // What TanStack Query listens to for a refetch on focus.
+    cy.window().then((win) => win.dispatchEvent(new Event("visibilitychange")));
+    cy.wait("@getRoles");
+    isOn("guests:ban");
+    cy.getBySel("role-unsaved-bar").should("not.exist");
+  });
+
+  it("makes the browser ask before a reload only while there are changes", () => {
+    stubRoles();
+    mountSection();
+    pickInList("role-caja");
+    const unload = (win: Window) => {
+      const e = new Event("beforeunload", { cancelable: true });
+      win.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    cy.window().then((win) => expect(unload(win)).to.equal(false));
+    toggle("stats:view");
+    cy.window().then((win) => expect(unload(win)).to.equal(true));
+    cy.getBySel("role-discard").click();
+    cy.window().then((win) => expect(unload(win)).to.equal(false));
+  });
+
+  it("asks before a new role drops unsaved changes", () => {
+    stubRoles();
+    mountSection();
+    pickInList("role-caja");
+    toggle("stats:view");
+    cy.getBySel("role-new").click();
+    cy.getBySel("role-create-dialog").should("not.exist");
+    cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
+    cy.getBySel("role-create-dialog").should("be.visible");
+    cy.getBySel("role-unsaved-bar").should("not.exist");
+  });
+
   it("shows the backend's refusal and keeps the changes", () => {
     stubRoles();
     mountSection();
@@ -204,12 +250,12 @@ describe("<RolesSection />", () => {
     pickInList("role-staff");
     cy.getBySel("role-discard-dialog")
       .should("contain.text", "Discard the changes to Caja?")
-      .within(() => cy.getBySel("role-keep-editing").click());
+      .within(() => cy.getBySel("dialog-cancel").click());
     cy.getBySel("role-detail-name").should("have.text", "Caja");
     isOn("stats:view");
 
     pickInList("role-staff");
-    cy.getBySel("role-discard-confirm").click();
+    cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
     cy.getBySel("role-detail-name").should("have.text", "Staff");
     cy.getBySel("role-unsaved-bar").should("not.exist");
     pickInList("role-caja");
@@ -237,6 +283,11 @@ describe("<RolesSection />", () => {
     cy.contains("[data-sonner-toast]", "Role created").should("be.visible");
     cy.getBySel("role-create-dialog").should("not.exist");
     cy.getBySel("role-detail-name").should("have.text", "Barra");
+    cy.getBySel("role-list-item-role-new").should(
+      "have.attr",
+      "aria-current",
+      "true",
+    );
   });
 
   it("will not delete a role that members have, and says what to do", () => {
@@ -268,7 +319,7 @@ describe("<RolesSection />", () => {
 
     cy.getBySel("role-delete").click();
     cy.getBySel("role-delete-dialog").should("contain.text", "Delete Caja?");
-    cy.getBySel("role-delete-confirm").click();
+    cy.getBySel("role-delete-dialog").findBySel("dialog-confirm").click();
     cy.wait("@deleteRole");
     cy.contains("[data-sonner-toast]", "Role deleted").should("be.visible");
     cy.getBySel("role-list-item-role-caja").should("not.exist");

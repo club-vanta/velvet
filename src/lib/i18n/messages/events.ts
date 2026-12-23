@@ -78,7 +78,7 @@ export const es: Record<keyof typeof en, string> = {
   eventOrgRoleDeleted: "Rol borrado",
   eventOrgMemberAdded: "Miembro agregado",
   eventOrgMemberRoleChanged: "Rol de miembro cambiado",
-  eventOrgMemberRemoved: "Miembro sacado",
+  eventOrgMemberRemoved: "Miembro quitado",
   eventRegistrationRequested: "Solicitud recibida",
   eventRegistrationApproved: "Solicitud aprobada",
   eventRegistrationRejected: "Solicitud rechazada",

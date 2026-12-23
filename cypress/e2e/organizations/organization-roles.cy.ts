@@ -101,12 +101,12 @@ describe("Organization roles", () => {
       toggle("stats:view");
       cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
       cy.getBySel("role-discard-dialog").should("be.visible");
-      cy.getBySel("role-keep-editing").click();
+      cy.getBySel("role-discard-dialog").findBySel("dialog-cancel").click();
       cy.location("pathname").should("eq", `/organizations/${VANTA.id}`);
       cy.getBySel("role-unsaved-bar").should("be.visible");
 
       cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
-      cy.getBySel("role-discard-confirm").click();
+      cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
       cy.location("pathname").should("eq", "/organizations");
     });
   });

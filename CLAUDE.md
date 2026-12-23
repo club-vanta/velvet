@@ -123,6 +123,8 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 
 ### Cypress
 
+- Run one Cypress suite at a time. `test:ct` and `test:e2e` both serve on port 5200, and two runs at once make unrelated specs fail at random (unstubbed requests to `organizations//...`, missing elements). Wait for one run to finish before starting the next, even in the background.
+- The app and `cy.mount` use a data router (`createBrowserRouter`, `createMemoryRouter`) so a page can call `useBlocker`. A test helper that renders with `<MemoryRouter>` cannot mount a component that blocks navigation (the roles section).
 - A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.
 - Phone and Instagram render only with `guests:contact` (`useCan`). A component test that mounts without `as`, or `as: "staff"`, sees "Hidden" (`RestrictedValue`) instead of the value: mount with `as: "orgAdmin"` to assert contact data, and keep a staff case for the hidden text. A role that is not a system role comes from `makeUserWithPermissions` (`cy.loginAs(role, { user })` in E2E).
 - A new request on a page breaks the E2E specs that stub that page piece by piece (loading and error cases skip the `stub<Page>Detail` helper). Add the stub to the page helper, then grep the specs that visit the page for the hand-built cases.

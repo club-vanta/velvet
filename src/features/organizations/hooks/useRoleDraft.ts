@@ -29,7 +29,9 @@ export function useRoleDraft(
     roleId: string;
     permissions: ReadonlySet<OrgPermission>;
   } | null>(null);
-  const [note, setNote] = useState<DependencyNote | null>(null);
+  const [note, setNote] = useState<
+    (DependencyNote & { roleId: string }) | null
+  >(null);
 
   const own = role && draft?.roleId === role.id ? draft.permissions : null;
   const permissions: ReadonlySet<OrgPermission> =
@@ -43,7 +45,11 @@ export function useRoleDraft(
   );
   useEffect(() => {
     if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Older Safari and Firefox prompt only with returnValue set.
+      e.returnValue = "";
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
@@ -51,8 +57,14 @@ export function useRoleDraft(
   function toggle(key: OrgPermission, on: boolean) {
     if (!role) return;
     const { next, changed } = setPermission(permissions, key, on, catalog);
-    setDraft({ roleId: role.id, permissions: next });
-    setNote(changed.length > 0 ? { key, on, changed } : null);
+    // Back to the saved permissions is no draft: a later refetch with new
+    // permissions must not turn an old copy into phantom changes.
+    setDraft(
+      samePermissions(next, role.permissions)
+        ? null
+        : { roleId: role.id, permissions: next },
+    );
+    setNote(changed.length > 0 ? { roleId: role.id, key, on, changed } : null);
   }
 
   function discard() {
@@ -63,7 +75,8 @@ export function useRoleDraft(
   return {
     permissions,
     dirty,
-    note: own ? note : null,
+    // Also when the switches end up back where they were saved.
+    note: role && note?.roleId === role.id ? note : null,
     toggle,
     discard,
     blocker,

@@ -36,6 +36,7 @@ function useInvalidateRoles(orgId: string) {
 
 export function useCreateOrgRole(orgId: string) {
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateRoles(orgId);
   return useMutation({
     mutationFn: async (name: string) => {
@@ -46,7 +47,12 @@ export function useCreateOrgRole(orgId: string) {
       if (!data) throw new Error(extractApiError(error, t("failedCreateRole")));
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // In the list right away, so it opens at once; the refetch sorts it.
+      queryClient.setQueryData<OrgRoleList>(
+        orgRolesKey(orgId),
+        (list) => list && { ...list, roles: [...list.roles, created] },
+      );
       invalidate();
       toast.success(t("roleCreated"));
     },

@@ -19,7 +19,7 @@ export function RoleList({
 }) {
   const { t } = useLanguage();
   return (
-    <nav aria-label={t("roles")} className={className}>
+    <div role="group" aria-label={t("roles")} className={className}>
       <ul className="space-y-1" data-cy="role-list">
         {roles.map((role) => {
           const selected = role.id === selectedId;
@@ -44,6 +44,6 @@ export function RoleList({
           );
         })}
       </ul>
-    </nav>
+    </div>
   );
 }

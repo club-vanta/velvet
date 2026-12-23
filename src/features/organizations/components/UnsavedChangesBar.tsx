@@ -22,7 +22,7 @@ export function UnsavedChangesBar({
       className="fixed inset-x-4 bottom-[calc(4rem+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-4 py-3 shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-[26rem]"
       data-cy="role-unsaved-bar"
     >
-      <p role="status" className="text-sm font-medium">
+      <p className="text-sm font-medium" aria-hidden="true">
         {t("roleUnsaved")}
       </p>
       <div className="flex gap-2">

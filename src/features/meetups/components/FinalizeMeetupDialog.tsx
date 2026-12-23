@@ -3,7 +3,7 @@ import { useLanguage } from "@/lib/i18n";
 import { useMeetupStats } from "@/domain/meetup";
 import type { components } from "@/api/types";
 import { useSetMeetupFinalized } from "../api/useSetMeetupFinalized";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type Meetup = components["schemas"]["MeetupPublic"];
 
