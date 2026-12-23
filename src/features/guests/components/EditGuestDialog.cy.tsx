@@ -20,6 +20,7 @@ function mount(canEditContact: boolean) {
       <EditGuestDialog
         guest={LUNA}
         canEditContact={canEditContact}
+        canMerge={canEditContact}
         onClose={cy.spy().as("onClose")}
       />
     </>,

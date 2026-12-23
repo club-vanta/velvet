@@ -14,7 +14,7 @@ type Source = "mazmo" | "manual";
  * Registers a guest, by Mazmo handle (the default: the backend fills in the
  * rest) or by name for guests without a Mazmo account. The Instagram handle
  * is shared by both tabs, and only offered to those who can edit contact
- * data (`canEditContact`, an org admin): staff send no `instagram_username`.
+ * data (`canEditContact`, `guests:contact`): without it no `instagram_username` is sent.
  */
 export function AddGuestDialog({
   canEditContact,

@@ -1,5 +1,5 @@
-import { AdminOnlyValue } from "@/components/AdminOnlyValue";
-import { useIsOrgAdmin } from "@/domain/session";
+import { RestrictedValue } from "@/components/RestrictedValue";
+import { useCan } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { ExternalProfileLink } from "./ExternalProfileLink";
@@ -10,12 +10,12 @@ type Guest = Pick<
 >;
 
 /**
- * The card's footer: Mazmo ID, phone, Instagram and Telegram. Staff see that the
+ * The card's footer: Mazmo ID, phone, Instagram and Telegram. Without `guests:contact` they see that the
  * contact fields exist but not their values, which the backend withholds.
  */
 export function ProfileIds({ guest }: { guest: Guest }) {
   const { t } = useLanguage();
-  const canSeeContact = useIsOrgAdmin();
+  const canSeeContact = useCan("guests:contact");
   const notSet = <span className="text-muted-foreground">{t("notSet")}</span>;
   const instagram = guest.instagram_username;
   const telegram = guest.telegram_username;
@@ -31,14 +31,14 @@ export function ProfileIds({ guest }: { guest: Guest }) {
         <div className="flex items-baseline gap-2">
           <dt className="text-xs text-muted-foreground">{t("phone")}</dt>
           <dd className="tabular-nums" data-cy="guest-profile-phone">
-            {!canSeeContact ? <AdminOnlyValue /> : (guest.phone ?? notSet)}
+            {!canSeeContact ? <RestrictedValue /> : (guest.phone ?? notSet)}
           </dd>
         </div>
         <div className="flex min-w-0 items-baseline gap-2">
           <dt className="text-xs text-muted-foreground">{t("instagramCol")}</dt>
           <dd className="min-w-0" data-cy="guest-profile-instagram">
             {!canSeeContact ? (
-              <AdminOnlyValue />
+              <RestrictedValue />
             ) : instagram ? (
               <ExternalProfileLink
                 href={`https://instagram.com/${encodeURIComponent(instagram)}`}
@@ -55,7 +55,7 @@ export function ProfileIds({ guest }: { guest: Guest }) {
           <dt className="text-xs text-muted-foreground">{t("telegramCol")}</dt>
           <dd className="min-w-0" data-cy="guest-profile-telegram">
             {!canSeeContact ? (
-              <AdminOnlyValue />
+              <RestrictedValue />
             ) : telegram ? (
               <ExternalProfileLink
                 href={`https://t.me/${encodeURIComponent(telegram)}`}

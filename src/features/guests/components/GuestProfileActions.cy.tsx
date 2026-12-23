@@ -9,7 +9,9 @@ function mount(
   guest = LINKED,
   {
     status = "clear" as VantStatus,
-    isOrgAdmin = false,
+    canBan = false,
+    canMerge = false,
+    canEdit = true,
     unbanPending = false,
   } = {},
 ) {
@@ -18,7 +20,9 @@ function mount(
       <GuestProfileActions
         guest={guest}
         status={status}
-        isOrgAdmin={isOrgAdmin}
+        canEdit={canEdit}
+        canBan={canBan}
+        canMerge={canMerge}
         unbanPending={unbanPending}
         onAction={cy.spy().as("onAction")}
       />
@@ -71,43 +75,52 @@ describe("<GuestProfileActions />", () => {
     cy.getBySel("guest-profile-unban").should("not.exist");
   });
 
+  it("offers no edit, link or unlink without guests:edit", () => {
+    mount(LINKED, { canEdit: false, status: "unknown" });
+    cy.getBySel("guest-profile-edit").should("not.exist");
+    cy.getBySel("guest-profile-unlink").should("not.exist");
+    cy.getBySel("guest-profile-unlink-hint").should("not.exist");
+    mount(MANUAL, { canEdit: false });
+    cy.getBySel("guest-profile-link").should("not.exist");
+  });
+
   it("never offers the merge to staff", () => {
     mount(LINKED);
     cy.getBySel("guest-profile-merge").should("not.exist");
   });
 
-  it("offers an admin the merge", () => {
-    mount(LINKED, { isOrgAdmin: true });
+  it("offers the merge with guests:merge", () => {
+    mount(LINKED, { canMerge: true });
     cy.getByRole("button", { name: "Merge with another guest" }).click();
     cy.get("@onAction").should("have.been.calledOnceWith", "merge", LINKED);
   });
 
   it("offers an admin Vant for a guest known not to be vanted", () => {
-    mount(LINKED, { isOrgAdmin: true });
+    mount(LINKED, { canBan: true });
     cy.getByRole("button", { name: "Vant" }).click();
     cy.get("@onAction").should("have.been.calledOnceWith", "ban", LINKED);
   });
 
   it("offers an admin Unvant for a vanted guest, disabled while it runs", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "vanted", unbanPending: true });
+    mount(LINKED, { canBan: true, status: "vanted", unbanPending: true });
     cy.getByRole("button", { name: "Unvant" }).should("be.disabled");
     cy.getBySel("guest-profile-ban").should("not.exist");
   });
 
   it("offers an admin neither while the vant status is unknown", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "unknown" });
+    mount(LINKED, { canBan: true, status: "unknown" });
     cy.getBySel("guest-profile-ban").should("not.exist");
     cy.getBySel("guest-profile-unban").should("not.exist");
   });
 
   it("unvants on click", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "vanted" });
+    mount(LINKED, { canBan: true, status: "vanted" });
     cy.getByRole("button", { name: "Unvant" }).click();
     cy.get("@onAction").should("have.been.calledOnceWith", "unban", LINKED);
   });
 
   it("has no accessibility violations", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "vanted" });
+    mount(LINKED, { canBan: true, status: "vanted" });
     cy.checkA11yAA();
   });
 });

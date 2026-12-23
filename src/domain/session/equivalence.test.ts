@@ -1,5 +1,7 @@
-// With only the system roles, the permission gates of roles PR 4 must show
-// every viewer exactly what the old "is org admin" gates showed.
+// With only the system roles, each gate's permission must resolve for every
+// viewer to what the old "is org admin" rule gave. This checks the table of
+// gates against the resolver and the legacy fallback; that each component
+// reads the permission named here is covered by its own component spec.
 import { describe, expect, it } from "vitest";
 import { ORG_ID, USERS, type Schema } from "@/tests/factories";
 import { orgPermissions, type OrgPermission, type SessionUser } from ".";

@@ -6,7 +6,8 @@ import { isBlockedByPayment, type GuestRowContext } from "../lib/guestRow";
 type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 
 /**
- * The "Check in" step, or nothing once the guest is in. A step the backend
+ * The "Check in" step, or nothing once the guest is in or for a viewer
+ * without `door:checkin`. A step the backend
  * would refuse is disabled with a reachable reason: `blockedHintId` names a
  * visible line that already says why a payment blocks it; without one the
  * button carries its own hidden explanation.
@@ -22,7 +23,7 @@ export function CheckInButton({
 }) {
   const { t } = useLanguage();
   const { id, is_banned } = guest.guest;
-  if (guest.rsvp.has_arrived) return null;
+  if (guest.rsvp.has_arrived || !ctx.canCheckIn) return null;
 
   if (isBlockedByPayment(guest, ctx)) {
     const hintId = blockedHintId ?? `checkin-blocked-${id}`;

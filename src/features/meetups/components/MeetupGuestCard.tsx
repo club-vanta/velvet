@@ -27,7 +27,8 @@ export function MeetupGuestCard({
   const { t } = useLanguage();
   // Once finalized the header says the door is closed, so the cards drop
   // their steps band instead of showing dead buttons.
-  const hasCheckIn = !ctx.isFinalized && !guest.rsvp.has_arrived;
+  const hasCheckIn =
+    ctx.canCheckIn && !ctx.isFinalized && !guest.rsvp.has_arrived;
   const hasStep = canMarkPaid(guest, ctx) || hasCheckIn;
 
   return (

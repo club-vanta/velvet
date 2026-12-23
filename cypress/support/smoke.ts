@@ -13,8 +13,15 @@ export type SmokeSeed = {
   meetups: Record<"door" | "closing", SeededMeetup>;
 };
 
-/** The two seeded accounts: an org staff member and an org admin. */
-export const SMOKE_USERS = { door: "e2e-door", owner: "e2e-owner" } as const;
+/**
+ * The seeded accounts: an org staff member, an org admin, and a cashier
+ * with a custom role (check-in and payments only).
+ */
+export const SMOKE_USERS = {
+  door: "e2e-door",
+  owner: "e2e-owner",
+  cashier: "e2e-caja",
+} as const;
 
 /** Resets the seeded organization and yields its IDs. */
 export function seedBackend(): Cypress.Chainable<SmokeSeed> {

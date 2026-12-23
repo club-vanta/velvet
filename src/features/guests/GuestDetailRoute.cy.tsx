@@ -49,7 +49,7 @@ function SwitchOrgButton() {
           total: 2,
           organizations: [makeOrg(), makeOrg({ id: "org-2", name: "Other" })],
         });
-        setActiveOrg({ org_id: "org-2", org_name: "Other", role: "ADMIN" });
+        setActiveOrg({ org_id: "org-2", org_name: "Other" });
       }}
     >
       switch

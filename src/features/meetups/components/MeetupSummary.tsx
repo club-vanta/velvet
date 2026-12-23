@@ -11,12 +11,13 @@ import { MeetupWeather } from "./MeetupWeather";
 export function MeetupSummary({
   orgId,
   meetupId,
-  isOrgAdmin,
+  canRefreshWeather,
   stats,
 }: {
   orgId: string;
   meetupId: string;
-  isOrgAdmin: boolean;
+  /** `meetups:manage`: the weather can be fetched again. */
+  canRefreshWeather: boolean;
   stats?: Omit<React.ComponentProps<typeof MeetupStats>, "orgId" | "meetupId">;
 }) {
   const { t } = useLanguage();
@@ -28,7 +29,7 @@ export function MeetupSummary({
       <MeetupWeather
         orgId={orgId}
         meetupId={meetupId}
-        canRefresh={isOrgAdmin}
+        canRefresh={canRefreshWeather}
       />
     ),
   };

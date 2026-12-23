@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useAuth } from "@/domain/session";
+import { useAuth, useOrgPermissions } from "@/domain/session";
 import { useOrganization } from "./api/useOrganizations";
 import { ApiTokensSection } from "./components/ApiTokensSection";
 import { EditOrgDialog } from "./components/EditOrgDialog";
@@ -22,6 +22,8 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
   const { user } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const isSiteAdmin = user?.role.name === "SITE_ADMIN";
+  // This org, which need not be the active one.
+  const can = useOrgPermissions(orgId);
   const orgQ = useOrganization(orgId);
   const org = orgQ.data;
 
@@ -34,9 +36,13 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
         onEdit={isSiteAdmin ? () => setEditOpen(true) : undefined}
       />
 
-      <MembersSection orgId={orgId} />
+      {/* Without the permission the members list would answer 403. */}
+      {can.has("members:manage") && <MembersSection orgId={orgId} />}
 
-      <ApiTokensSection orgId={orgId} />
+      <ApiTokensSection
+        orgId={orgId}
+        canManage={can.has("api_tokens:manage")}
+      />
 
       {isSiteAdmin && org && editOpen && (
         <EditOrgDialog org={org} onClose={() => setEditOpen(false)} />

@@ -42,7 +42,7 @@ export function GuestCardStatuses({
           icon={Banknote}
           data-cy="guest-line-payment"
           action={
-            ctx.isOrgAdmin && (
+            ctx.canManagePayments && (
               <InlineUndo
                 onClick={() => ctx.onUndoPayment(guest)}
                 className={ON_TINT}
@@ -92,13 +92,15 @@ export function GuestCardStatuses({
           icon={Check}
           data-cy="guest-line-checked-in"
           action={
-            <InlineUndo
-              onClick={() => ctx.onUndoCheckIn(guest)}
-              className={ON_TINT}
-              data-cy="guest-undo-check-in"
-            >
-              {t("undo")}
-            </InlineUndo>
+            ctx.canCheckIn && (
+              <InlineUndo
+                onClick={() => ctx.onUndoCheckIn(guest)}
+                className={ON_TINT}
+                data-cy="guest-undo-check-in"
+              >
+                {t("undo")}
+              </InlineUndo>
+            )
           }
         >
           {arrival_order != null && (

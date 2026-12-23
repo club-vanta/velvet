@@ -5,7 +5,7 @@ import { MarkPaidButton } from "./MarkPaidButton";
 const OWES = makeMeetupGuest();
 const ADMIN_PAID: Partial<GuestRowContext> = {
   requiresPayment: true,
-  isOrgAdmin: true,
+  canManagePayments: true,
 };
 
 function mount(ctx: Partial<GuestRowContext>, guest = OWES) {
@@ -28,7 +28,7 @@ describe("<MarkPaidButton />", () => {
   });
 
   it("is not offered to staff", () => {
-    mount({ ...ADMIN_PAID, isOrgAdmin: false });
+    mount({ ...ADMIN_PAID, canManagePayments: false });
     cy.getBySel("guest-mark-paid").should("not.exist");
   });
 

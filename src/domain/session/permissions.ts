@@ -39,6 +39,8 @@ export type SessionUser = Pick<User, "role"> & {
 };
 
 /** Every org permission, in the backend's catalog order. */
+// Object.keys widens to string[]; `satisfies` above makes the keys exactly
+// OrgPermission.
 export const ORG_PERMISSIONS = Object.keys(CATALOG) as OrgPermission[];
 
 /** What the system STAFF role has unless an admin changes it. */

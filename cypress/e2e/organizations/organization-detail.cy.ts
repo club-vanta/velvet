@@ -178,22 +178,17 @@ describe("Organization detail", () => {
         statusCode: 403,
         detail: "Not a member of this organization",
       }).as("getOrg");
-      cy.stubApiError("GET", "/organizations/{org_id}/members", {
-        statusCode: 403,
-        detail: "Not a member of this organization",
-      }).as("getMembers");
-      cy.stubApiError("GET", "/organizations/{org_id}/api-tokens", {
-        statusCode: 403,
-        detail: "Not a member of this organization",
-      });
       cy.visit("/organizations/org-other");
-      cy.wait(["@getOrg", "@getMembers"]);
+      cy.wait("@getOrg");
 
       cy.getBySel("org-error").should(
         "have.text",
         "Failed to load organizations",
       );
-      cy.getBySel("org-members-error").should("be.visible");
+      // Not a member: no members or tokens are asked for
+      // (failOnUnstubbedApiRequests would fail the test).
+      cy.getBySel("org-members-error").should("not.exist");
+      cy.getBySel("api-tokens-forbidden").should("be.visible");
       cy.getBySel("org-edit").should("not.exist");
     });
   });

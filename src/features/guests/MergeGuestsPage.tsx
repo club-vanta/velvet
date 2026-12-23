@@ -6,7 +6,7 @@ import {
 } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useIsOrgAdmin, useOrg } from "@/domain/session";
+import { useCan, useOrg } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { GuestNotFoundError, useGuest } from "./api/useGuest";
 import { useMergeGuests } from "./api/useMergeGuests";
@@ -31,7 +31,7 @@ export function MergeGuestsPage() {
   const withId = searchParams.get("with") ?? "";
   const otherId = withId === guestId ? "" : withId;
   const { activeOrg } = useOrg();
-  const isOrgAdmin = useIsOrgAdmin();
+  const canMerge = useCan("guests:merge");
   useLeaveOnOrgSwitch(activeOrg?.org_id ?? "");
 
   if (!activeOrg) return <NoOrganization />;
@@ -50,7 +50,7 @@ export function MergeGuestsPage() {
         {t("backToGuest")}
       </Link>
       <h1 className="text-2xl font-semibold">{t("mergeTitle")}</h1>
-      {!isOrgAdmin ? (
+      {!canMerge ? (
         <p className="text-sm text-muted-foreground" data-cy="merge-admin-only">
           {t("mergeAdminOnly")}
         </p>

@@ -62,7 +62,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: ChartColumn,
     label: "navStats",
     shortLabel: "navStatsShort",
-    access: "orgAdmin",
+    access: { permission: "stats:view" },
   },
   {
     id: "staff",
@@ -77,7 +77,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: ScrollText,
     label: "navAuditLog",
     shortLabel: "navAuditLogShort",
-    access: "orgAdmin",
+    access: { permission: "events:view_all" },
   },
   {
     id: "organizations",
@@ -85,7 +85,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: Building2,
     label: "navOrganizations",
     shortLabel: "navOrganizationsShort",
-    access: "orgAdmin",
+    access: { permission: "members:manage" },
   },
 ];
 

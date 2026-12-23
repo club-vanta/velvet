@@ -9,13 +9,19 @@ const LUNA = makeGuest({
   instagram_username: "luna.ig",
 });
 
-function mount(guest = LUNA, status: VantStatus = "clear", isOrgAdmin = true) {
+function mount(
+  guest = LUNA,
+  status: VantStatus = "clear",
+  canSeeContact = true,
+) {
   cy.mount(
     <ul className="@container">
       <DirectoryRow
         guest={guest}
         status={status}
-        isOrgAdmin={isOrgAdmin}
+        canSeeContact={canSeeContact}
+        canEdit
+        canBan
         unbanPending={false}
         onAction={cy.spy().as("onAction")}
       />
@@ -47,7 +53,7 @@ describe("<DirectoryRow />", () => {
     mount(makeGuest({ id: "g-1", instagram_username: null }), "clear", false);
     cy.getBySel("guest-instagram").should(
       "have.text",
-      "Only visible to admins",
+      "Hidden: Your role cannot see contact details",
     );
   });
 

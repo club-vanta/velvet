@@ -10,13 +10,17 @@ const client = vi.hoisted(() => ({
   answers: [] as Answer[],
   get: vi.fn(),
   forbidden: null as (() => void) | null,
+  token: "stub-token" as string | null,
   expireSession: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("@/api/client", () => ({
   api: { GET: client.get },
   expireSession: client.expireSession,
-  setAuthToken: () => {},
+  getAuthToken: () => client.token,
+  setAuthToken: (token: string | null) => {
+    client.token = token;
+  },
   onOrgForbidden: (handler: () => void) => {
     client.forbidden = handler;
     return () => {
@@ -60,6 +64,7 @@ beforeEach(() => {
     Promise.resolve(client.answers.shift() ?? ok(USERS.staff)),
   );
   client.expireSession.mockClear();
+  client.token = "stub-token";
 });
 
 afterEach(() => vi.useRealTimers());
@@ -140,6 +145,24 @@ describe("refreshing the user", () => {
       await refresh;
     });
     expect(result.current.user).toBeNull();
+  });
+
+  it("does not end a newer session with an older refresh's 403", async () => {
+    const { result } = await signedIn();
+    let answer: (a: Answer) => void = () => {};
+    client.get.mockImplementationOnce(
+      () => new Promise<Answer>((resolve) => (answer = resolve)),
+    );
+    let refresh: Promise<void> = Promise.resolve();
+    act(() => {
+      refresh = result.current.refreshUser();
+    });
+    act(() => result.current.logout());
+    await act(async () => {
+      answer({ response: { status: 403 } });
+      await refresh;
+    });
+    expect(client.expireSession).not.toHaveBeenCalled();
   });
 
   it("listens for 403s only while signed in", async () => {

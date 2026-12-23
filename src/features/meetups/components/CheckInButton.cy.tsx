@@ -34,6 +34,11 @@ describe("<CheckInButton />", () => {
     cy.get("@onCheckIn").should("have.been.calledOnceWith", LUNA);
   });
 
+  it("renders nothing without door:checkin", () => {
+    mount({ canCheckIn: false });
+    cy.getBySel("cell").should("be.empty");
+  });
+
   it("renders nothing once the guest is in", () => {
     mount({}, makeMeetupGuest({ rsvp: { has_arrived: true } }));
     cy.getBySel("guest-check-in").should("not.exist");

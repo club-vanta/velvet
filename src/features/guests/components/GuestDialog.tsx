@@ -1,5 +1,5 @@
 import type { components } from "@/api/types";
-import { useIsOrgAdmin } from "@/domain/session";
+import { useOrgPermissions } from "@/domain/session";
 import type { GuestDialogKind } from "../lib/guestActions";
 import { BanDialog } from "./BanDialog";
 import { EditGuestDialog } from "./EditGuestDialog";
@@ -20,13 +20,14 @@ export function GuestDialog({
   orgId: string;
   onClose: () => void;
 }) {
-  const isOrgAdmin = useIsOrgAdmin();
+  const can = useOrgPermissions();
   switch (dialog?.kind) {
     case "edit":
       return (
         <EditGuestDialog
           guest={dialog.guest}
-          canEditContact={isOrgAdmin}
+          canEditContact={can.has("guests:contact")}
+          canMerge={can.has("guests:merge")}
           onClose={onClose}
         />
       );
@@ -34,7 +35,7 @@ export function GuestDialog({
       return (
         <LinkMazmoDialog
           guest={dialog.guest}
-          canMerge={isOrgAdmin}
+          canMerge={can.has("guests:merge")}
           onClose={onClose}
         />
       );

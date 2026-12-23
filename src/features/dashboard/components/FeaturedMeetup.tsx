@@ -3,7 +3,7 @@ import { DoorOpen } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import type { components } from "@/api/types";
 import { type MeetupTiming, useRelativeDay } from "@/domain/meetup";
-import { useIsOrgAdmin } from "@/domain/session";
+import { useCan } from "@/domain/session";
 import {
   DateTile,
   MazmoUrlLink,
@@ -38,7 +38,7 @@ export function FeaturedMeetup({
 }) {
   const { t } = useLanguage();
   const relativeDay = useRelativeDay();
-  const isOrgAdmin = useIsOrgAdmin();
+  const canReview = useCan("registrations:review");
 
   return (
     <section
@@ -100,7 +100,7 @@ export function FeaturedMeetup({
         </Link>
       </div>
 
-      {isOrgAdmin && meetup.pending_requests_count > 0 && (
+      {canReview && meetup.pending_requests_count > 0 && (
         <div className="px-4 pb-4 @md:px-6">
           <PendingRequestsNotice
             count={meetup.pending_requests_count}

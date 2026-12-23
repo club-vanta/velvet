@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { GUEST_TYPE_LABEL, type GuestType } from "@/domain/guest";
-import { useIsOrgAdmin, useOrg } from "@/domain/session";
+import { useOrg, useOrgPermissions } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { useCheckInGuest } from "./api/useCheckInGuest";
@@ -40,7 +40,9 @@ export function MeetupDetailPage() {
   const { id: meetupId = "" } = useParams<{ id: string }>();
   const { activeOrg } = useOrg();
   const orgId = activeOrg?.org_id ?? "";
-  const isOrgAdmin = useIsOrgAdmin();
+  const can = useOrgPermissions();
+  const canCheckIn = can.has("door:checkin");
+  const canManageMeetup = can.has("meetups:manage");
 
   const meetupQ = useMeetup(orgId, meetupId);
   const guestsQ = useMeetupGuests(orgId, meetupId);
@@ -88,7 +90,9 @@ export function MeetupDetailPage() {
   const ctx: GuestRowContext = {
     orgId,
     meetupId,
-    isOrgAdmin,
+    canCheckIn,
+    canManagePayments: can.has("payments:manage"),
+    canSetGuestType: can.has("door:guest_type"),
     isFinalized: meetup?.is_finalized ?? false,
     requiresPayment,
     paymentStateKnown: meetupQ.isSuccess,
@@ -118,10 +122,10 @@ export function MeetupDetailPage() {
         <MeetupHeader
           orgId={orgId}
           meetup={meetup}
-          canEditLocation={isOrgAdmin}
-          // Only an admin can decide, so only an admin is nudged to.
+          canEditLocation={canManageMeetup}
+          // Only who can decide is nudged to.
           notice={
-            isOrgAdmin && pendingCount > 0 ? (
+            can.has("registrations:review") && pendingCount > 0 ? (
               <PendingRequestsNotice
                 count={pendingCount}
                 action={{ onReview: () => setTab("requests") }}
@@ -132,7 +136,9 @@ export function MeetupDetailPage() {
             <MeetupToolbar
               orgId={orgId}
               meetup={meetup}
-              isOrgAdmin={isOrgAdmin}
+              canCheckIn={canCheckIn}
+              canImport={can.has("meetups:import")}
+              canManage={canManageMeetup}
               onAddWalkin={() => dialogs.open({ kind: "walkin" })}
               onTogglePayment={() =>
                 dialogs.open({
@@ -150,7 +156,7 @@ export function MeetupDetailPage() {
         <MeetupSummary
           orgId={orgId}
           meetupId={meetupId}
-          isOrgAdmin={isOrgAdmin}
+          canRefreshWeather={canManageMeetup}
           // Keep the attendance slide while the list loads, so the weather
           // does not show alone and then get replaced by it.
           stats={

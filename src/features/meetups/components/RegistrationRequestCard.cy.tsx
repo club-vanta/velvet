@@ -22,7 +22,8 @@ function mountCard(props: Partial<Props> = {}) {
     <RegistrationRequestCard
       request={pending}
       meetup={meetup}
-      isAdmin
+      canReview
+      canSeeContact
       readOnly={false}
       deciding={null}
       marking={false}
@@ -91,14 +92,21 @@ describe("<RegistrationRequestCard />", () => {
 
   it("staff sees no phone, no Telegram and no buttons", () => {
     mountCard({
-      isAdmin: false,
+      canReview: false,
+      canSeeContact: false,
       request: { ...pending, phone: null, telegram_username: null },
     });
     cy.getBySel("request-phone").within(() => {
-      cy.getBySel("admin-only").should("have.text", "Only visible to admins");
+      cy.getBySel("restricted-value").should(
+        "have.text",
+        "Hidden: Your role cannot see contact details",
+      );
     });
     cy.getBySel("request-telegram").within(() => {
-      cy.getBySel("admin-only").should("have.text", "Only visible to admins");
+      cy.getBySel("restricted-value").should(
+        "have.text",
+        "Hidden: Your role cannot see contact details",
+      );
     });
     cy.getBySel("request-approve").should("not.exist");
     cy.getBySel("request-reject").should("not.exist");

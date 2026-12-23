@@ -358,7 +358,7 @@ describe("<RegistrationRequestsTab />", () => {
     stubList([{ ...nube, phone: null }]);
     mountTab("staff");
     cy.getBySel("request-pending-req-1").within(() => {
-      cy.getBySel("admin-only").should("be.visible");
+      cy.getBySel("restricted-value").should("be.visible");
       cy.getBySel("request-approve").should("not.exist");
     });
   });

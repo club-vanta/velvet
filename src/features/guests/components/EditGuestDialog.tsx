@@ -19,16 +19,19 @@ type Guest = Pick<
 
 /**
  * Edits a guest. Phone, Instagram and Telegram are only for those who can edit
- * contact data (`canEditContact`, an org admin): without it the fields are
- * not shown and their keys are never sent.
+ * contact data (`canEditContact`, `guests:contact`): without it the fields are
+ * not shown and their keys are never sent. A phone another guest has offers
+ * the merge screen only with `canMerge`.
  */
 export function EditGuestDialog({
   guest,
   canEditContact,
+  canMerge,
   onClose,
 }: {
   guest: Guest;
   canEditContact: boolean;
+  canMerge: boolean;
   onClose: () => void;
 }) {
   const { t } = useLanguage();
@@ -100,7 +103,7 @@ export function EditGuestDialog({
             guestId={guest.id}
             otherGuestId={conflict.guestId}
             message={conflict.message}
-            canMerge
+            canMerge={canMerge}
           />
         )}
       </div>

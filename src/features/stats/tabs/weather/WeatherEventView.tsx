@@ -4,7 +4,7 @@ import { StatsNote } from "@/components/StatsNote";
 import { WeatherDetails } from "@/components/WeatherDetails";
 import { formatTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
-import { useIsOrgAdmin } from "@/domain/session";
+import { useCan } from "@/domain/session";
 import type { StatsQuery } from "@/api/statsQuery";
 import { ChartCard } from "../../components/ChartCard";
 import { headlineGrid } from "../../lib/headlineGrid";
@@ -40,8 +40,8 @@ export function WeatherEventView({
   query: StatsQuery | null;
 }) {
   const { t } = useLanguage();
-  // As on the meetup page: site admins and org admins can set the location.
-  const canSetLocation = useIsOrgAdmin();
+  // As on the meetup page: who manages meetups can set the location.
+  const canSetLocation = useCan("meetups:manage");
 
   if (event.status !== "OK" || event.hours.length === 0) {
     return (

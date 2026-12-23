@@ -1,5 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, expireSession, onOrgForbidden, setAuthToken } from "@/api/client";
+import {
+  api,
+  expireSession,
+  getAuthToken,
+  onOrgForbidden,
+  setAuthToken,
+} from "@/api/client";
 import { extractApiError } from "@/api/errors";
 import type { components } from "@/api/types";
 import { createCoalescedRefresh } from "@/lib/coalescedRefresh";
@@ -31,16 +37,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [refresher] = useState(() =>
     createCoalescedRefresh(
       async () => {
+        // Every sign-in and sign-out changes the token: a refresh started
+        // in an earlier session drops its answer instead of acting on this one.
+        const token = getAuthToken();
         try {
           const { data, response } = await api.GET("/auth/userinfo");
+          if (getAuthToken() !== token) return;
           if (data) {
-            // Signed out, or in as someone else, meanwhile: keep that. An
-            // unchanged answer keeps the same object, so a tab focus
+            // An unchanged answer keeps the same object, so a tab focus
             // re-renders nothing.
             setUser((prev) =>
-              prev === null ||
-              prev.id !== data.id ||
-              JSON.stringify(prev) === JSON.stringify(data)
+              prev === null || JSON.stringify(prev) === JSON.stringify(data)
                 ? prev
                 : data,
             );

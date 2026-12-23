@@ -33,15 +33,24 @@ const COLUMNS = 5;
 
 /**
  * The org's API tokens, for integrations such as the site's sign-up form.
- * Only an org admin may see them; anyone else gets a line saying so.
+ * Only who has `api_tokens:manage` (`canManage`) may see them: anyone else
+ * gets a line saying so, and the list is not requested.
  */
-export function ApiTokensSection({ orgId }: { orgId: string }) {
+export function ApiTokensSection({
+  orgId,
+  canManage,
+}: {
+  orgId: string;
+  canManage: boolean;
+}) {
   const { t } = useLanguage();
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
-  const tokensQ = useApiTokens(orgId);
+  const tokensQ = useApiTokens(orgId, { enabled: canManage });
   const update = useUpdateApiToken(orgId);
   const tokens = tokensQ.data ?? [];
-  const forbidden = tokensQ.error instanceof ApiTokensForbiddenError;
+  // A 403 can still come if the role changed since the session loaded.
+  const forbidden =
+    !canManage || tokensQ.error instanceof ApiTokensForbiddenError;
   const close = () => setDialog(null);
 
   return (
@@ -50,7 +59,7 @@ export function ApiTokensSection({ orgId }: { orgId: string }) {
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
           {t("apiTokens")}
         </h2>
-        {/* Not before the list answers: a viewer who is not admin gets a 403. */}
+        {/* Not before the list answers, which may be a 403. */}
         {!tokensQ.isPending && !forbidden && (
           <Button
             size="sm"

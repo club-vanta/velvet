@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { AdminOnlyValue } from "@/components/AdminOnlyValue";
+import { RestrictedValue } from "@/components/RestrictedValue";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -12,16 +12,17 @@ type RegistrationRequest = components["schemas"]["RegistrationRequestOut"];
 type Meetup = components["schemas"]["MeetupPublic"];
 
 /**
- * One sign-up request: who asked, their phone and Telegram (admins only),
- * who referred them and what the org knows about them. An admin decides
- * pending ones and, once approved, writes to them on WhatsApp or Telegram
- * and records it.
+ * One sign-up request: who asked, their phone and Telegram (`canSeeContact`),
+ * who referred them and what the org knows about them. A reviewer
+ * (`canReview`) decides pending ones and, once approved, writes to them on
+ * WhatsApp or Telegram and records it.
  */
 export function RegistrationRequestCard({
   request,
   meetup,
   headingLevel = "h3",
-  isAdmin,
+  canReview,
+  canSeeContact,
   readOnly,
   deciding,
   marking,
@@ -33,7 +34,10 @@ export function RegistrationRequestCard({
   meetup: Meetup;
   /** h4 when the card sits under a group heading. */
   headingLevel?: "h3" | "h4";
-  isAdmin: boolean;
+  /** `registrations:review`: approve, reject and record the contact. */
+  canReview: boolean;
+  /** `guests:contact`: the phone and Telegram values. */
+  canSeeContact: boolean;
   /** The meetup is finalized: nothing can change. */
   readOnly: boolean;
   /** This request's approve or reject in flight. */
@@ -47,7 +51,7 @@ export function RegistrationRequestCard({
   const { t } = useLanguage();
   const hintId = useId();
   const Heading = headingLevel;
-  const canAct = isAdmin && !readOnly;
+  const canAct = canReview && !readOnly;
   const banned = request.signals.guest_banned;
   const message = approvalMessage({
     alias: request.alias,
@@ -81,13 +85,17 @@ export function RegistrationRequestCard({
         <div className="flex gap-2">
           <dt className="text-muted-foreground">{t("requestPhone")}</dt>
           <dd data-cy="request-phone">
-            {isAdmin ? request.phone : <AdminOnlyValue />}
+            {canSeeContact ? request.phone : <RestrictedValue />}
           </dd>
         </div>
         <div className="flex min-w-0 gap-2">
           <dt className="text-muted-foreground">{t("requestTelegram")}</dt>
           <dd className="min-w-0 break-words" data-cy="request-telegram">
-            {isAdmin ? `@${request.telegram_username}` : <AdminOnlyValue />}
+            {canSeeContact ? (
+              `@${request.telegram_username}`
+            ) : (
+              <RestrictedValue />
+            )}
           </dd>
         </div>
       </dl>
@@ -130,7 +138,7 @@ export function RegistrationRequestCard({
         </p>
       )}
 
-      {request.status === "pending" && !isAdmin && !readOnly && (
+      {request.status === "pending" && !canReview && !readOnly && (
         <p
           className="text-xs text-muted-foreground"
           data-cy="request-admin-decides"

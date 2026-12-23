@@ -19,6 +19,11 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
+/** The current token, or null when signed out. */
+export function getAuthToken(): string | null {
+  return _token;
+}
+
 let sessionExpiredHandler: (() => Promise<void>) | null = null;
 
 /**

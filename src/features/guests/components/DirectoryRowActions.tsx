@@ -16,20 +16,23 @@ import { unlinkBlockedReason, type VantStatus } from "../lib/vantStatus";
 type Guest = components["schemas"]["GuestPublic"];
 
 /**
- * A directory row's "…" menu. Vant, unvant and unlink need the org's vant
- * state: vant and unvant only appear for org admins once it has loaded, and
+ * A directory row's "…" menu. Edit, link and unlink need `canEdit`, vant
+ * and unvant `canBan`. They also need the org's vant state: vant and unvant
+ * only appear once it has loaded, and
  * unlink stays disabled, saying why, until the guest is known not vanted.
  */
 export function DirectoryRowActions({
   guest,
   status,
-  isOrgAdmin,
+  canEdit,
+  canBan,
   unbanPending,
   onAction,
 }: {
   guest: Guest;
   status: VantStatus;
-  isOrgAdmin: boolean;
+  canEdit: boolean;
+  canBan: boolean;
   unbanPending: boolean;
   onAction: (action: GuestAction, guest: Guest) => void;
 }) {
@@ -56,48 +59,52 @@ export function DirectoryRowActions({
         >
           {t("viewProfile")}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          data-cy="guest-action-edit"
-          onClick={() => onAction("edit", guest)}
-        >
-          {t("editGuest")}
-        </DropdownMenuItem>
-        {guest.mazmo_handle ? (
-          <DropdownMenuItem
-            data-cy="guest-action-unlink"
-            onClick={() => onAction("unlink", guest)}
-            disabled={!!unlinkBlocked}
-            // A disabled menu item stays focusable, so the reason it is
-            // disabled is read out with it.
-            aria-labelledby={`unlink-label-${guest.id}`}
-            aria-describedby={
-              unlinkBlocked ? `unlink-hint-${guest.id}` : undefined
-            }
-          >
-            <span className="flex flex-col gap-0.5">
-              <span id={`unlink-label-${guest.id}`}>
-                {t("unlinkMazmoAccount")}
-              </span>
-              {unlinkBlocked && (
-                <span
-                  id={`unlink-hint-${guest.id}`}
-                  data-cy="guest-action-unlink-hint"
-                  className="text-xs text-muted-foreground"
-                >
-                  {t(unlinkBlocked)}
+        {canEdit && (
+          <>
+            <DropdownMenuItem
+              data-cy="guest-action-edit"
+              onClick={() => onAction("edit", guest)}
+            >
+              {t("editGuest")}
+            </DropdownMenuItem>
+            {guest.mazmo_handle ? (
+              <DropdownMenuItem
+                data-cy="guest-action-unlink"
+                onClick={() => onAction("unlink", guest)}
+                disabled={!!unlinkBlocked}
+                // A disabled menu item stays focusable, so the reason it is
+                // disabled is read out with it.
+                aria-labelledby={`unlink-label-${guest.id}`}
+                aria-describedby={
+                  unlinkBlocked ? `unlink-hint-${guest.id}` : undefined
+                }
+              >
+                <span className="flex flex-col gap-0.5">
+                  <span id={`unlink-label-${guest.id}`}>
+                    {t("unlinkMazmoAccount")}
+                  </span>
+                  {unlinkBlocked && (
+                    <span
+                      id={`unlink-hint-${guest.id}`}
+                      data-cy="guest-action-unlink-hint"
+                      className="text-xs text-muted-foreground"
+                    >
+                      {t(unlinkBlocked)}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem
-            data-cy="guest-action-link"
-            onClick={() => onAction("link", guest)}
-          >
-            {t("linkMazmoAccount")}
-          </DropdownMenuItem>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                data-cy="guest-action-link"
+                onClick={() => onAction("link", guest)}
+              >
+                {t("linkMazmoAccount")}
+              </DropdownMenuItem>
+            )}
+          </>
         )}
-        {isOrgAdmin && status !== "unknown" && (
+        {canBan && status !== "unknown" && (
           <>
             <DropdownMenuSeparator />
             {status === "vanted" ? (

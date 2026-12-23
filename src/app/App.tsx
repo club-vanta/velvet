@@ -56,7 +56,7 @@ function AuthenticatedRoutes() {
         <Route path="/guests" element={<GuestsPage />} />
         <Route path="/guests/:guestId" element={<GuestDetailRoute />} />
         <Route path="/guests/:guestId/merge" element={<MergeGuestsRoute />} />
-        {can("orgAdmin") && (
+        {can({ permission: "stats:view" }) && (
           <Route
             path="/stats"
             element={
@@ -67,11 +67,13 @@ function AuthenticatedRoutes() {
           />
         )}
         {can("siteAdmin") && <Route path="/staff" element={<StaffPage />} />}
-        {can("orgAdmin") && <Route path="/events" element={<EventsPage />} />}
-        {can("orgAdmin") && (
+        {can({ permission: "events:view_all" }) && (
+          <Route path="/events" element={<EventsPage />} />
+        )}
+        {can({ permission: "members:manage" }) && (
           <Route path="/organizations" element={<OrganizationsPage />} />
         )}
-        {can("orgAdmin") && (
+        {can({ permission: "members:manage" }) && (
           <Route
             path="/organizations/:orgId"
             element={<OrganizationDetailPage />}
