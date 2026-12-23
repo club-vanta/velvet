@@ -172,11 +172,11 @@ describe("Sign-up requests", () => {
       cy.wait("@requests");
       cy.getBySel("request-pending-req-1").within(() => {
         cy.getBySel("request-phone")
-          .findBySel("admin-only")
-          .should("have.text", "Only visible to admins");
+          .findBySel("restricted-value")
+          .should("have.text", "Hidden: Your role cannot see contact details");
         cy.getBySel("request-telegram")
-          .findBySel("admin-only")
-          .should("have.text", "Only visible to admins");
+          .findBySel("restricted-value")
+          .should("have.text", "Hidden: Your role cannot see contact details");
         cy.getBySel("request-approve").should("not.exist");
         cy.getBySel("request-admin-decides").should("be.visible");
       });

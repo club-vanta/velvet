@@ -5,8 +5,8 @@ import { useLanguage } from "@/lib/i18n";
 
 /**
  * Says the data being saved belongs to another guest of the organization.
- * An org admin (`canMerge`) gets a link to the screen that compares and
- * merges the two; staff are told an admin can.
+ * Who may merge (`canMerge`) gets a link to the screen that compares and
+ * merges the two; anyone else is told an admin can.
  */
 export function GuestConflictNotice({
   guestId,

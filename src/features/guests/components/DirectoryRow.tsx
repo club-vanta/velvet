@@ -1,4 +1,4 @@
-import { AdminOnlyValue } from "@/components/AdminOnlyValue";
+import { RestrictedValue } from "@/components/RestrictedValue";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import type { GuestAction } from "../lib/guestActions";
@@ -17,13 +17,20 @@ type Guest = components["schemas"]["GuestPublic"];
 export function DirectoryRow({
   guest,
   status,
-  isOrgAdmin,
+  canSeeContact,
+  canEdit,
+  canBan,
   unbanPending,
   onAction,
 }: {
   guest: Guest;
   status: VantStatus;
-  isOrgAdmin: boolean;
+  /** `guests:contact`: the Instagram value. */
+  canSeeContact: boolean;
+  /** `guests:edit`: edit, link and unlink. */
+  canEdit: boolean;
+  /** `guests:ban`: vant and unvant. */
+  canBan: boolean;
   unbanPending: boolean;
   onAction: (action: GuestAction, guest: Guest) => void;
 }) {
@@ -42,8 +49,8 @@ export function DirectoryRow({
           <div className="min-w-0 @3xl:w-44 @3xl:truncate">
             <dt className="inline font-medium">{t("instagramCol")}</dt>{" "}
             <dd className="inline" data-cy="guest-instagram">
-              {!isOrgAdmin ? (
-                <AdminOnlyValue />
+              {!canSeeContact ? (
+                <RestrictedValue />
               ) : guest.instagram_username ? (
                 <a
                   href={`https://instagram.com/${guest.instagram_username}`}
@@ -63,7 +70,8 @@ export function DirectoryRow({
           <DirectoryRowActions
             guest={guest}
             status={status}
-            isOrgAdmin={isOrgAdmin}
+            canEdit={canEdit}
+            canBan={canBan}
             unbanPending={unbanPending}
             onAction={onAction}
           />

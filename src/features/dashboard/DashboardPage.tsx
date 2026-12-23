@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllGuests } from "@/domain/guest";
 import { featuredMeetup, useOrgMeetups } from "@/domain/meetup";
-import { useAuth, useIsOrgAdmin, useOrg } from "@/domain/session";
+import { useAuth, useCan, useOrg } from "@/domain/session";
 import { PushOptInBanner } from "@/features/notifications";
 import { usePendingStaff } from "@/features/staff";
 import { useLanguage } from "@/lib/i18n";
@@ -19,13 +19,14 @@ export function DashboardPage() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const isSiteAdmin = user?.role.name === "SITE_ADMIN";
-  const isOrgAdmin = useIsOrgAdmin();
+  const canReview = useCan("registrations:review");
+  const canImport = useCan("meetups:import");
   const orgId = activeOrg?.org_id ?? "";
 
-  // For admins the meetups refresh every minute, so the pending sign-up
+  // For who reviews sign-ups the meetups refresh every minute, so the pending sign-up
   // count on the featured meetup does not go stale.
   const meetupsQ = useOrgMeetups(orgId, {
-    refetchInterval: isOrgAdmin ? 60_000 : undefined,
+    refetchInterval: canReview ? 60_000 : undefined,
   });
   const guestsQ = useAllGuests();
   const pendingQ = usePendingStaff({ enabled: isSiteAdmin });
@@ -47,12 +48,14 @@ export function DashboardPage() {
     <div className="@container space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t("dashboard")}</h1>
-        <Button
-          data-cy="dashboard-new-meetup"
-          onClick={() => navigate("/meetups?new=1")}
-        >
-          {t("newMeetup")}
-        </Button>
+        {canImport && (
+          <Button
+            data-cy="dashboard-new-meetup"
+            onClick={() => navigate("/meetups?new=1")}
+          >
+            {t("newMeetup")}
+          </Button>
+        )}
       </div>
 
       <PushOptInBanner />

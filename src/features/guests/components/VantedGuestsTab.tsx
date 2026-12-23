@@ -5,6 +5,7 @@ import {
   SortMenu,
 } from "@/components/ListToolbar";
 import { useBannedGuests } from "@/domain/guest";
+import { useCan } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { useUnbanGuest } from "../api/useUnbanGuest";
 import { useVantedView } from "../hooks/useVantedView";
@@ -15,14 +16,9 @@ import { GuestListError } from "./GuestListError";
 import { VantedRow } from "./VantedRow";
 
 /** The guests vanted in this org, with the reason and when. */
-export function VantedGuestsTab({
-  isOrgAdmin,
-  orgId,
-}: {
-  isOrgAdmin: boolean;
-  orgId: string;
-}) {
+export function VantedGuestsTab({ orgId }: { orgId: string }) {
   const { t } = useLanguage();
+  const canUnban = useCan("guests:ban");
   const { data, isLoading, isError, refetch } = useBannedGuests(orgId);
   const view = useVantedView(data?.guests);
   const unban = useUnbanGuest(orgId);
@@ -70,7 +66,7 @@ export function VantedGuestsTab({
           <VantedRow
             key={guest.id}
             guest={guest}
-            canUnban={isOrgAdmin}
+            canUnban={canUnban}
             unbanPending={unban.isPending}
             onUnban={unban.mutate}
           />

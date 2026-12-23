@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ShowMoreButton } from "@/components/ListToolbar";
 import { useAllGuests, useBannedGuests } from "@/domain/guest";
+import { useOrgPermissions } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { useUnbanGuest } from "../api/useUnbanGuest";
@@ -16,14 +17,10 @@ import { GuestListError } from "./GuestListError";
 type Guest = components["schemas"]["GuestPublic"];
 
 /** Every known guest, with the actions staff and admins can take on each. */
-export function AllGuestsTab({
-  isOrgAdmin,
-  orgId,
-}: {
-  isOrgAdmin: boolean;
-  orgId: string;
-}) {
+export function AllGuestsTab({ orgId }: { orgId: string }) {
   const { t } = useLanguage();
+  const can = useOrgPermissions();
+  const canSeeContact = can.has("guests:contact");
   const [dialog, setDialog] = useState<OpenGuestDialog | null>(null);
   const { data, isLoading, isError, refetch } = useAllGuests();
   // GuestPublic has no org vant state, so it comes from the org's list
@@ -35,7 +32,7 @@ export function AllGuestsTab({
     () => new Set(bannedQ.data?.guests.map((g) => g.id) ?? []),
     [bannedQ.data],
   );
-  const view = useDirectoryView(data?.guests, vantedIds, isOrgAdmin);
+  const view = useDirectoryView(data?.guests, vantedIds, canSeeContact);
   // "Vanted only" needs the org's vant list. Until it loads, or when it
   // failed, nobody is known to be vanted, which must not read as "no match".
   const vantFilterUnknown = view.filters.vantedOnly && !bannedQ.isSuccess;
@@ -72,7 +69,7 @@ export function AllGuestsTab({
           searching={view.searching}
           shown={view.shown}
           total={total}
-          canSeeContact={isOrgAdmin}
+          canSeeContact={canSeeContact}
         />
       )}
       <GuestList
@@ -92,7 +89,9 @@ export function AllGuestsTab({
             key={guest.id}
             guest={guest}
             status={vantStatus(bannedQ.isSuccess, vantedIds.has(guest.id))}
-            isOrgAdmin={isOrgAdmin}
+            canSeeContact={canSeeContact}
+            canEdit={can.has("guests:edit")}
+            canBan={can.has("guests:ban")}
             unbanPending={unban.isPending}
             onAction={onAction}
           />

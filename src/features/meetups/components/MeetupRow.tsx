@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { meetupTiming, useRelativeDay } from "@/domain/meetup";
-import { useIsOrgAdmin } from "@/domain/session";
+import { useCan } from "@/domain/session";
 import { cn } from "@/lib/utils";
 import type { components } from "@/api/types";
 import { DateTile } from "./DateTile";
@@ -20,7 +20,7 @@ type Meetup = components["schemas"]["MeetupPublic"];
 export function MeetupRow({ meetup }: { meetup: Meetup }) {
   const { t } = useLanguage();
   const relativeDay = useRelativeDay();
-  const isOrgAdmin = useIsOrgAdmin();
+  const canReview = useCan("registrations:review");
   const timing = meetupTiming(meetup.date);
 
   return (
@@ -42,7 +42,7 @@ export function MeetupRow({ meetup }: { meetup: Meetup }) {
             {meetup.name}
           </Link>
           <MeetupBadges meetup={meetup} timing={timing} />
-          {isOrgAdmin && (
+          {canReview && (
             <PendingRequestsBadge
               meetupId={meetup.id}
               count={meetup.pending_requests_count}

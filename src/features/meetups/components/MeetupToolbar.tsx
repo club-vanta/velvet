@@ -14,19 +14,27 @@ type Meetup = components["schemas"]["MeetupPublic"];
  * cards they fill an even two-column grid, so four tools never wrap three
  * and one; once all of them fit they sit in one row from the left. Once
  * finalized the door tools are gone and the band says so, rather than
- * showing dead buttons.
+ * showing dead buttons. Each tool needs its permission; with none to show
+ * on an open meetup the band is left out.
  */
 export function MeetupToolbar({
   orgId,
   meetup,
-  isOrgAdmin,
+  canCheckIn,
+  canImport,
+  canManage,
   onAddWalkin,
   onTogglePayment,
   onFinalize,
 }: {
   orgId: string;
   meetup: Meetup;
-  isOrgAdmin: boolean;
+  /** `door:checkin`: add a walk-in. */
+  canCheckIn: boolean;
+  /** `meetups:import`: sync from Mazmo. */
+  canImport: boolean;
+  /** `meetups:manage`: the payment requirement, finalize and reopen. */
+  canManage: boolean;
   onAddWalkin: () => void;
   onTogglePayment: () => void;
   /** Finalizes the meetup, or reopens a finalized one. */
@@ -35,6 +43,8 @@ export function MeetupToolbar({
   const { t } = useLanguage();
   const { is_finalized: isFinalized, requires_payment: requiresPayment } =
     meetup;
+
+  if (!isFinalized && !canCheckIn && !canImport && !canManage) return null;
 
   return (
     <div
@@ -50,19 +60,21 @@ export function MeetupToolbar({
         <FinalizedNote finalizedAt={meetup.finalized_at} />
       ) : (
         <>
-          <SyncButton orgId={orgId} meetupId={meetup.id} />
-          <Button
-            variant="outline"
-            onClick={onAddWalkin}
-            className="gap-2"
-            data-cy="meetup-add-walkin"
-          >
-            <UserPlus aria-hidden="true" />
-            {t("addWalkin")}
-          </Button>
+          {canImport && <SyncButton orgId={orgId} meetupId={meetup.id} />}
+          {canCheckIn && (
+            <Button
+              variant="outline"
+              onClick={onAddWalkin}
+              className="gap-2"
+              data-cy="meetup-add-walkin"
+            >
+              <UserPlus aria-hidden="true" />
+              {t("addWalkin")}
+            </Button>
+          )}
         </>
       )}
-      {isOrgAdmin && (
+      {canManage && (
         <>
           {!isFinalized && (
             <Button

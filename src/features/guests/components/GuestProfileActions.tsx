@@ -8,21 +8,26 @@ import { unlinkBlockedReason, type VantStatus } from "../lib/vantStatus";
 type Guest = components["schemas"]["GuestPublic"];
 
 /**
- * The buttons above a profile. Vant, unvant and unlink need the org's vant
- * state: vant and unvant only appear for org admins once it has loaded, and
- * unlink stays disabled, saying why, until the guest is known not vanted.
- * Merge is for org admins only.
+ * The buttons above a profile, each behind its permission: edit, link and
+ * unlink `canEdit`, merge `canMerge`, vant and unvant `canBan`. Vant, unvant
+ * and unlink also need the org's vant state: vant and unvant only appear
+ * once it has loaded, and unlink stays disabled, saying why, until the
+ * guest is known not vanted.
  */
 export function GuestProfileActions({
   guest,
   status,
-  isOrgAdmin,
+  canEdit,
+  canBan,
+  canMerge,
   unbanPending,
   onAction,
 }: {
   guest: Guest;
   status: VantStatus;
-  isOrgAdmin: boolean;
+  canEdit: boolean;
+  canBan: boolean;
+  canMerge: boolean;
   unbanPending: boolean;
   onAction: (action: ProfileAction, guest: Guest) => void;
 }) {
@@ -32,36 +37,40 @@ export function GuestProfileActions({
   const hintId = useId();
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        data-cy="guest-profile-edit"
-        onClick={() => onAction("edit", guest)}
-      >
-        {t("editGuest")}
-      </Button>
-      {guest.mazmo_handle ? (
-        <Button
-          variant="outline"
-          size="sm"
-          data-cy="guest-profile-unlink"
-          onClick={() => onAction("unlink", guest)}
-          disabled={!!unlinkBlocked}
-          aria-describedby={unlinkBlocked ? hintId : undefined}
-        >
-          {t("unlinkMazmoAccount")}
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          data-cy="guest-profile-link"
-          onClick={() => onAction("link", guest)}
-        >
-          {t("linkMazmoAccount")}
-        </Button>
+      {canEdit && (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            data-cy="guest-profile-edit"
+            onClick={() => onAction("edit", guest)}
+          >
+            {t("editGuest")}
+          </Button>
+          {guest.mazmo_handle ? (
+            <Button
+              variant="outline"
+              size="sm"
+              data-cy="guest-profile-unlink"
+              onClick={() => onAction("unlink", guest)}
+              disabled={!!unlinkBlocked}
+              aria-describedby={unlinkBlocked ? hintId : undefined}
+            >
+              {t("unlinkMazmoAccount")}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              data-cy="guest-profile-link"
+              onClick={() => onAction("link", guest)}
+            >
+              {t("linkMazmoAccount")}
+            </Button>
+          )}
+        </>
       )}
-      {isOrgAdmin && (
+      {canMerge && (
         <Button
           variant="outline"
           size="sm"
@@ -71,7 +80,7 @@ export function GuestProfileActions({
           {t("mergeGuest")}
         </Button>
       )}
-      {isOrgAdmin &&
+      {canBan &&
         status !== "unknown" &&
         (vanted ? (
           <Button
@@ -93,7 +102,7 @@ export function GuestProfileActions({
             {t("ban")}
           </Button>
         ))}
-      {guest.mazmo_handle && unlinkBlocked && (
+      {canEdit && guest.mazmo_handle && unlinkBlocked && (
         // A disabled button can't be focused, so the reason is on screen.
         <p
           id={hintId}

@@ -9,7 +9,8 @@ function mount(
   guest = LINKED,
   {
     status = "clear" as VantStatus,
-    isOrgAdmin = false,
+    canBan = false,
+    canEdit = true,
     unbanPending = false,
   } = {},
 ) {
@@ -17,7 +18,8 @@ function mount(
     <DirectoryRowActions
       guest={guest}
       status={status}
-      isOrgAdmin={isOrgAdmin}
+      canEdit={canEdit}
+      canBan={canBan}
       unbanPending={unbanPending}
       onAction={cy.spy().as("onAction")}
     />,
@@ -28,6 +30,19 @@ function mount(
 }
 
 describe("<DirectoryRowActions />", () => {
+  it("offers only the profile without guests:edit or guests:ban", () => {
+    mount(LINKED, { canEdit: false });
+    cy.getBySel("guest-action-view").should("be.visible");
+    cy.getBySel("guest-action-edit").should("not.exist");
+    cy.getBySel("guest-action-unlink").should("not.exist");
+    cy.getBySel("guest-action-ban").should("not.exist");
+  });
+
+  it("offers no link without guests:edit", () => {
+    mount(MANUAL, { canEdit: false });
+    cy.getBySel("guest-action-link").should("not.exist");
+  });
+
   it("links to the profile and edits the guest", () => {
     mount();
     cy.getBySel("guest-action-view").should("have.attr", "href", "/guests/g-1");
@@ -56,13 +71,13 @@ describe("<DirectoryRowActions />", () => {
   });
 
   it("offers an admin Vant for a guest known not to be vanted", () => {
-    mount(LINKED, { isOrgAdmin: true });
+    mount(LINKED, { canBan: true });
     cy.getBySel("guest-action-ban").should("have.text", "Vant").click();
     cy.get("@onAction").should("have.been.calledOnceWith", "ban", LINKED);
   });
 
   it("offers an admin Unvant for a vanted guest, disabled while it runs", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "vanted", unbanPending: true });
+    mount(LINKED, { canBan: true, status: "vanted", unbanPending: true });
     cy.getBySel("guest-action-ban").should("not.exist");
     cy.getBySel("guest-action-unban").should(
       "have.attr",
@@ -72,7 +87,7 @@ describe("<DirectoryRowActions />", () => {
   });
 
   it("offers an admin neither while the vant status is unknown", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "unknown" });
+    mount(LINKED, { canBan: true, status: "unknown" });
     cy.getBySel("guest-action-ban").should("not.exist");
     cy.getBySel("guest-action-unban").should("not.exist");
   });
@@ -107,7 +122,7 @@ describe("<DirectoryRowActions />", () => {
   });
 
   it("has no accessibility violations with the menu open", () => {
-    mount(LINKED, { isOrgAdmin: true, status: "vanted" });
+    mount(LINKED, { canBan: true, status: "vanted" });
     cy.getByRole("menu").should("have.css", "opacity", "1");
     cy.checkA11yAA();
   });

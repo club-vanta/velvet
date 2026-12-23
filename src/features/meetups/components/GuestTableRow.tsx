@@ -62,7 +62,7 @@ export function GuestTableRow({
           <div className="flex flex-wrap items-center gap-2">
             <PaymentStatus
               guest={guest}
-              isOrgAdmin={ctx.isOrgAdmin}
+              canUndoPayment={ctx.canManagePayments}
               onUndoPayment={() => ctx.onUndoPayment(guest)}
             />
             <MarkPaidButton guest={guest} ctx={ctx} />
@@ -71,7 +71,7 @@ export function GuestTableRow({
       )}
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          {rsvp.has_arrived ? (
+          {!ctx.canCheckIn ? null : rsvp.has_arrived ? (
             <Button
               variant="ghost"
               size="sm"

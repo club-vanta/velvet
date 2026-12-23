@@ -9,21 +9,21 @@ type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 
 /**
  * Where the guest stands with the entrance fee: the badge, when it was paid
- * and, for admins, the undo. "Mark paid" is the next step, so callers place
+ * and, for who manages payments, the undo. "Mark paid" is the next step, so callers place
  * it with the other actions.
  */
 export function PaymentStatus({
   guest,
-  isOrgAdmin,
+  canUndoPayment,
   onUndoPayment,
 }: {
   guest: MeetupGuest;
-  isOrgAdmin: boolean;
+  canUndoPayment: boolean;
   onUndoPayment: () => void;
 }) {
   const { t } = useLanguage();
   const { has_paid, paid_at, guest_type } = guest.rsvp;
-  const undo = isOrgAdmin && (
+  const undo = canUndoPayment && (
     <InlineUndo onClick={onUndoPayment} data-cy="guest-undo-payment">
       {t("undoPayment")}
     </InlineUndo>

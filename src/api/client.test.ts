@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api, onSessionExpired, setAuthToken } from "./client";
+import { api, onOrgForbidden, onSessionExpired, setAuthToken } from "./client";
 import { NetworkError } from "./errors";
 
 const offline = () => Promise.reject(new TypeError("Failed to fetch"));
@@ -65,5 +65,42 @@ describe("api client", () => {
     setAuthToken("current");
     await api.GET("/auth/userinfo", { fetch: status(403) });
     expect(localStorage.getItem("auth_token")).toBe("current");
+  });
+
+  describe("on a 403", () => {
+    const orgRoute = (fetch: () => Promise<Response>) =>
+      api.GET("/organizations/{org_id}/api-tokens", {
+        params: { path: { org_id: "org-1" } },
+        fetch,
+      });
+
+    it("tells the registered handler when an org route refuses", async () => {
+      const handler = vi.fn();
+      const off = onOrgForbidden(handler);
+      setAuthToken("current");
+      await orgRoute(status(403));
+      expect(handler).toHaveBeenCalledTimes(1);
+      off();
+    });
+
+    it("ignores 403s outside org routes, other statuses and anonymous calls", async () => {
+      const handler = vi.fn();
+      const off = onOrgForbidden(handler);
+      setAuthToken("current");
+      await api.GET("/auth/userinfo", { fetch: status(403) });
+      await orgRoute(status(404));
+      setAuthToken(null);
+      await orgRoute(status(403));
+      expect(handler).not.toHaveBeenCalled();
+      off();
+    });
+
+    it("stops telling a handler once it is removed", async () => {
+      const handler = vi.fn();
+      onOrgForbidden(handler)();
+      setAuthToken("current");
+      await orgRoute(status(403));
+      expect(handler).not.toHaveBeenCalled();
+    });
   });
 });

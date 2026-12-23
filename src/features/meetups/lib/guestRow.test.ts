@@ -18,7 +18,9 @@ const PAID: GuestListMeetup = {
   requiresPayment: true,
   paymentStateKnown: true,
   isFinalized: false,
-  isOrgAdmin: true,
+  canCheckIn: true,
+  canManagePayments: true,
+  canSetGuestType: true,
 };
 const FREE = { ...PAID, requiresPayment: false };
 const owes = makeMeetupGuest();
@@ -54,7 +56,9 @@ describe("owesPayment", () => {
 describe("canMarkPaid", () => {
   it("is for admins, on open paid meetups, with a fee left to collect", () => {
     expect(canMarkPaid(owes, PAID)).toBe(true);
-    expect(canMarkPaid(owes, { ...PAID, isOrgAdmin: false })).toBe(false);
+    expect(canMarkPaid(owes, { ...PAID, canManagePayments: false })).toBe(
+      false,
+    );
     expect(canMarkPaid(owes, { ...PAID, isFinalized: true })).toBe(false);
     expect(canMarkPaid(owes, FREE)).toBe(false);
     expect(canMarkPaid(paid, PAID)).toBe(false);

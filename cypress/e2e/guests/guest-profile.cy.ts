@@ -53,7 +53,7 @@ describe("Guest profile", () => {
       cy.getBySel("guest-profile-mazmo-id").should("have.text", "200003");
       cy.getBySel("guest-profile-phone").should(
         "have.text",
-        "Only visible to admins",
+        "Hidden: Your role cannot see contact details",
       );
       cy.getBySel("guest-badge-vanted").should("not.exist");
     });
@@ -76,7 +76,7 @@ describe("Guest profile", () => {
       // Staff: the backend withholds contact data, the card says so.
       cy.getBySel("guest-profile-instagram").should(
         "have.text",
-        "Only visible to admins",
+        "Hidden: Your role cannot see contact details",
       );
       cy.getBySel("guest-profile-pronoun").should("not.exist");
     });

@@ -26,7 +26,7 @@ type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 
 /**
  * The "…" menu of a guest row: the profile for everyone, and the guest type
- * for admins. A finalized meetup keeps the types visible but locked, with
+ * for who may change it (`door:guest_type`). A finalized meetup keeps the types visible but locked, with
  * the reason announced alongside.
  */
 export function GuestRowActions({
@@ -64,7 +64,7 @@ export function GuestRowActions({
           <UserRound />
           {t("viewProfile")}
         </DropdownMenuItem>
-        {ctx.isOrgAdmin && (
+        {ctx.canSetGuestType && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>

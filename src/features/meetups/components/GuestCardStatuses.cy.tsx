@@ -36,6 +36,12 @@ describe("<GuestCardStatuses />", () => {
     cy.get("@onUndoCheckIn").should("have.been.calledOnce");
   });
 
+  it("keeps the check-in line without its undo for a role without door:checkin", () => {
+    mount(makeMeetupGuest({ rsvp: IN }), { canCheckIn: false });
+    cy.getBySel("guest-line-checked-in").should("be.visible");
+    cy.getBySel("guest-undo-check-in").should("not.exist");
+  });
+
   it("says the fee is owed only once the meetup has loaded", () => {
     mount(makeMeetupGuest(), { requiresPayment: true });
     cy.getBySel("guest-line-payment")
@@ -62,7 +68,7 @@ describe("<GuestCardStatuses />", () => {
     const paid = makeMeetupGuest({
       rsvp: { has_paid: true, paid_at: null, guest_type: "INVITED" },
     });
-    mount(paid, { requiresPayment: true, isOrgAdmin: true });
+    mount(paid, { requiresPayment: true, canManagePayments: true });
     cy.getBySel("guest-line-payment").should("have.text", "PaidUndo payment");
     cy.getBySel("guest-undo-payment").click();
     cy.get("@onUndoPayment").should("have.been.calledOnce");
@@ -79,7 +85,7 @@ describe("<GuestCardStatuses />", () => {
   it("keeps the undos readable on their tinted lines", () => {
     mount(makeMeetupGuest({ rsvp: { ...IN, has_paid: true, paid_at: null } }), {
       requiresPayment: true,
-      isOrgAdmin: true,
+      canManagePayments: true,
     });
     cy.checkA11yAA('[data-cy="statuses"]');
   });

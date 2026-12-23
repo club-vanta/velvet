@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { components } from "@/api/types";
-import { useIsOrgAdmin } from "@/domain/session";
+import { useOrgPermissions } from "@/domain/session";
 import { fillPlaceholders, useLanguage } from "@/lib/i18n";
 import {
   useApproveRegistration,
@@ -38,7 +38,7 @@ export function RegistrationRequestsTab({
   meetup: Meetup;
 }) {
   const { t } = useLanguage();
-  const isAdmin = useIsOrgAdmin();
+  const can = useOrgPermissions();
   const [filter, setFilter] = useState<RequestFilter>("pending");
   const [rejecting, setRejecting] = useState<RegistrationRequest | null>(null);
   const [replacing, setReplacing] = useState<{
@@ -71,7 +71,8 @@ export function RegistrationRequestsTab({
           request={request}
           meetup={meetup}
           headingLevel={headingLevel}
-          isAdmin={isAdmin}
+          canReview={can.has("registrations:review")}
+          canSeeContact={can.has("guests:contact")}
           readOnly={readOnly}
           deciding={deciding}
           marking={action === "contacted"}

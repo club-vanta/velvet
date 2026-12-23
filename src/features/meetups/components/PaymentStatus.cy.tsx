@@ -4,12 +4,12 @@ import { PaymentStatus } from "./PaymentStatus";
 
 const PAID_AT = "2026-10-01T22:40:00Z";
 
-function mount(guest = makeMeetupGuest(), isOrgAdmin = true) {
+function mount(guest = makeMeetupGuest(), canUndoPayment = true) {
   cy.mount(
     <div data-cy="status">
       <PaymentStatus
         guest={guest}
-        isOrgAdmin={isOrgAdmin}
+        canUndoPayment={canUndoPayment}
         onUndoPayment={cy.spy().as("onUndo")}
       />
     </div>,

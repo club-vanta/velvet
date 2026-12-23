@@ -29,7 +29,7 @@ function mount(withStats: boolean) {
     <MeetupSummary
       orgId="org-1"
       meetupId="meetup-1"
-      isOrgAdmin={false}
+      canRefreshWeather={false}
       stats={withStats ? { requiresPayment: false } : undefined}
     />,
     { as: "staff" },

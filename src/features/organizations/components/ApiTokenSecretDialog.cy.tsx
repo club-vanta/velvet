@@ -28,7 +28,7 @@ describe("<ApiTokenSecretDialog />", () => {
     cy.stubApi("POST", LIST, { body: created, statusCode: 201 }).as(
       "createToken",
     );
-    cy.mount(<ApiTokensSection orgId={ORG_ID} />);
+    cy.mount(<ApiTokensSection canManage orgId={ORG_ID} />);
     cy.getBySel("api-token-new").click();
     cy.getBySel("api-token-name").type("Sitio");
     cy.getBySel("api-token-perm-registrations:create").click();

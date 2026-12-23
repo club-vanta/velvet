@@ -17,7 +17,12 @@ export type GuestListMeetup = {
   /** False until the meetup has loaded, so its payment rule is unknown. */
   paymentStateKnown: boolean;
   isFinalized: boolean;
-  isOrgAdmin: boolean;
+  /** `door:checkin`: check in and undo it. */
+  canCheckIn: boolean;
+  /** `payments:manage`: mark paid and undo a payment. */
+  canManagePayments: boolean;
+  /** `door:guest_type`: change a guest's type. */
+  canSetGuestType: boolean;
 };
 
 /** Everything a guest row reads and the steps it can start. */
@@ -76,7 +81,7 @@ export function owesPayment(
 }
 
 /**
- * Whether "Mark paid" is offered: only admins collect fees, and a finalized
+ * Whether "Mark paid" is offered: only who manages payments collects fees, and a finalized
  * meetup refuses new payments.
  */
 export function canMarkPaid(
@@ -85,7 +90,7 @@ export function canMarkPaid(
 ): boolean {
   return (
     meetup.requiresPayment &&
-    meetup.isOrgAdmin &&
+    meetup.canManagePayments &&
     !meetup.isFinalized &&
     !isPaymentExempt(guest.rsvp.guest_type) &&
     !guest.rsvp.has_paid

@@ -6,8 +6,8 @@ const ONE = "/organizations/{org_id}/api-tokens/{token_id}";
 const token = makeApiToken();
 
 describe("<ApiTokensSection />", () => {
-  function mountSection() {
-    cy.mount(<ApiTokensSection orgId={ORG_ID} />);
+  function mountSection(canManage = true) {
+    cy.mount(<ApiTokensSection orgId={ORG_ID} canManage={canManage} />);
   }
 
   it("shows placeholders while loading, then the tokens", () => {
@@ -45,7 +45,18 @@ describe("<ApiTokensSection />", () => {
     cy.getBySel("api-token-row-tok-1").should("be.visible");
   });
 
-  it("tells a non-admin that only admins manage tokens", () => {
+  it("tells a viewer without the permission, without asking for the list", () => {
+    // failOnUnstubbedApiRequests fails the test if the list is requested.
+    mountSection(false);
+    cy.getBySel("api-tokens-forbidden").should(
+      "have.text",
+      "Only an admin of this organization manages its tokens.",
+    );
+    cy.getBySel("api-token-new").should("not.exist");
+    cy.getBySel("api-tokens-table").should("not.exist");
+  });
+
+  it("says the same when the backend refuses a role that changed", () => {
     cy.stubApiError("GET", LIST, { statusCode: 403 }).as("getApiTokens");
     mountSection();
     cy.wait("@getApiTokens");

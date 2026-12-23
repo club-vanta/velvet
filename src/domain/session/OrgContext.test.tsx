@@ -3,8 +3,13 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { components } from "@/api/types";
 import { LanguageProvider } from "@/lib/i18n";
-import { makeMembership, makeOrg, makeUser } from "@/tests/factories";
-import { OrgProvider, useIsOrgAdmin, useOrg } from "./OrgContext";
+import {
+  makeMembership,
+  makeOrg,
+  makeUser,
+  makeUserWithPermissions,
+} from "@/tests/factories";
+import { OrgProvider, useCan, useOrg } from "./OrgContext";
 
 type User = components["schemas"]["UserPublic"];
 
@@ -40,34 +45,57 @@ function renderInProvider<T>(hook: () => T) {
   });
 }
 
-function isAdmin(user: User) {
+function can(
+  user: User,
+  permission: Parameters<typeof useCan>[0],
+  orgId?: string,
+) {
   mockUser = user;
-  return renderInProvider(() => useIsOrgAdmin()).result.current;
+  return renderInProvider(() => useCan(permission, orgId)).result.current;
 }
 
 beforeEach(() => localStorage.clear());
 
-describe("useIsOrgAdmin", () => {
-  it("is true for an admin of the active org", () => {
+describe("useCan", () => {
+  it("lets an admin of the active org manage members", () => {
     const user = makeUser({
       org_memberships: [makeMembership({ role: "ADMIN" })],
     });
-    expect(isAdmin(user)).toBe(true);
+    expect(can(user, "members:manage")).toBe(true);
   });
 
-  it("is false for a plain member of the active org", () => {
+  it("gives staff of the active org check-in but not members", () => {
     const user = makeUser({
       org_memberships: [makeMembership({ role: "STAFF" })],
     });
-    expect(isAdmin(user)).toBe(false);
+    expect(can(user, "door:checkin")).toBe(true);
+    expect(can(user, "members:manage")).toBe(false);
   });
 
-  it("is true for a site admin", () => {
+  it("follows a custom role's permissions", () => {
+    const user = makeUserWithPermissions(["payments:manage"]);
+    expect(can(user, "payments:manage")).toBe(true);
+    expect(can(user, "door:checkin")).toBe(false);
+  });
+
+  it("lets a site admin do anything", () => {
     const user = makeUser({
       role: { id: 2, name: "SITE_ADMIN" },
       org_memberships: [],
     });
-    expect(isAdmin(user)).toBe(true);
+    expect(can(user, "roles:manage")).toBe(true);
+  });
+
+  it("reads another org than the active one when given its id", () => {
+    localStorage.setItem("active_org_id", "org-1");
+    const user = makeUser({
+      org_memberships: [
+        makeMembership({ role: "ADMIN" }),
+        makeMembership({ org_id: "org-2", org_name: "Club Norte" }),
+      ],
+    });
+    expect(can(user, "members:manage")).toBe(true);
+    expect(can(user, "members:manage", "org-2")).toBe(false);
   });
 });
 
@@ -99,14 +127,17 @@ describe("useOrg", () => {
     });
     const { result } = renderInProvider(() => useOrg());
     await waitFor(() => expect(result.current.orgs).toHaveLength(2));
-    expect(result.current.orgs.map((o) => o.role)).toEqual(["ADMIN", "ADMIN"]);
+    expect(result.current.orgs.map((o) => o.org_id)).toEqual([
+      "org-1",
+      "org-2",
+    ]);
   });
 });
 
-describe("useIsOrgAdmin outside the provider", () => {
+describe("useCan outside the provider", () => {
   it("throws like useOrg", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => useIsOrgAdmin())).toThrow(
+    expect(() => renderHook(() => useCan("door:checkin"))).toThrow(
       "useOrg must be used within <OrgProvider>",
     );
   });

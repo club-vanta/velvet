@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useOrg } from "@/domain/session";
+import { useCan, useOrg } from "@/domain/session";
 import { groupMeetupsByTiming, useOrgMeetups } from "@/domain/meetup";
 import { useLanguage } from "@/lib/i18n";
 import { MeetupGroup } from "./components/MeetupGroup";
@@ -20,6 +20,7 @@ import {
 export function MeetupsPage() {
   const { t } = useLanguage();
   const { activeOrg } = useOrg();
+  const canImport = useCan("meetups:import");
   const [searchParams, setSearchParams] = useSearchParams();
   // The dashboard's "New meetup" button links here with ?new=1.
   const [dialogOpen, setDialogOpen] = useState(
@@ -38,9 +39,11 @@ export function MeetupsPage() {
     <div className="@container space-y-6" data-cy="meetups-page">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t("meetups")}</h1>
-        <Button onClick={() => setDialogOpen(true)} data-cy="meetups-new">
-          {t("newMeetup")}
-        </Button>
+        {canImport && (
+          <Button onClick={() => setDialogOpen(true)} data-cy="meetups-new">
+            {t("newMeetup")}
+          </Button>
+        )}
       </div>
 
       {isError && (
@@ -64,15 +67,17 @@ export function MeetupsPage() {
           data-cy="meetups-empty"
         >
           <p className="text-sm text-muted-foreground">
-            {t("noMeetupsYetCreate")}
+            {canImport ? t("noMeetupsYetCreate") : t("noMeetupsYet")}
           </p>
-          <Button
-            variant="outline"
-            onClick={() => setDialogOpen(true)}
-            data-cy="meetups-empty-new"
-          >
-            {t("newMeetup")}
-          </Button>
+          {canImport && (
+            <Button
+              variant="outline"
+              onClick={() => setDialogOpen(true)}
+              data-cy="meetups-empty-new"
+            >
+              {t("newMeetup")}
+            </Button>
+          )}
         </div>
       )}
 
@@ -100,7 +105,7 @@ export function MeetupsPage() {
 
       <NewMeetupDialog
         orgId={orgId}
-        open={dialogOpen}
+        open={canImport && dialogOpen}
         onClose={() => {
           setDialogOpen(false);
           if (searchParams.has("new")) setSearchParams({}, { replace: true });

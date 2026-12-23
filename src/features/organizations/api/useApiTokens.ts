@@ -19,7 +19,7 @@ export class ApiTokensForbiddenError extends Error {}
 const FORGET_SECRET = { gcTime: 0 } as const;
 
 /** The org's tokens that are not deleted, newest first. */
-export function useApiTokens(orgId: string) {
+export function useApiTokens(orgId: string, { enabled = true } = {}) {
   const { t } = useLanguage();
   return useQuery({
     queryKey: apiTokensKey(orgId),
@@ -32,7 +32,7 @@ export function useApiTokens(orgId: string) {
       if (error || !data) throw new Error(t("failedLoadApiTokens"));
       return data;
     },
-    enabled: !!orgId,
+    enabled: enabled && !!orgId,
     retry: (count, err) =>
       !(err instanceof ApiTokensForbiddenError) && count < 1,
   });

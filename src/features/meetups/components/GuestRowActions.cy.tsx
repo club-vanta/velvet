@@ -9,7 +9,7 @@ function open(ctx: Partial<GuestRowContext> = {}) {
     <GuestRowActions
       guest={LUNA}
       ctx={makeGuestRowContext({
-        isOrgAdmin: true,
+        canSetGuestType: true,
         onViewProfile: cy.spy().as("onViewProfile"),
         ...ctx,
       })}
@@ -56,7 +56,7 @@ describe("<GuestRowActions />", () => {
   });
 
   it("offers staff only the profile", () => {
-    open({ isOrgAdmin: false });
+    open({ canSetGuestType: false });
     cy.getByRole("menuitem", { name: "View profile", native: false }).should(
       "be.visible",
     );

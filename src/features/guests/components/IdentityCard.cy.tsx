@@ -81,18 +81,18 @@ describe("<IdentityCard />", () => {
   it("tells staff that phone, Instagram and Telegram are for admins", () => {
     mount(makeGuest({ instagram_username: null, phone: null }), false, "staff");
     cy.getBySel("guest-profile-mazmo-id").should("have.text", "1001");
-    cy.getBySel("admin-only").should("have.length", 3);
+    cy.getBySel("restricted-value").should("have.length", 3);
     cy.getBySel("guest-profile-telegram").should(
       "have.text",
-      "Only visible to admins",
+      "Hidden: Your role cannot see contact details",
     );
     cy.getBySel("guest-profile-phone").should(
       "have.text",
-      "Only visible to admins",
+      "Hidden: Your role cannot see contact details",
     );
     cy.getBySel("guest-profile-instagram").should(
       "have.text",
-      "Only visible to admins",
+      "Hidden: Your role cannot see contact details",
     );
   });
 
