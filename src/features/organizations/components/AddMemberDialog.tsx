@@ -19,22 +19,28 @@ import { useAddMember } from "../api/useOrgMutations";
 import { OrgRoleSelect } from "./OrgRoleSelect";
 
 type UserResult = components["schemas"]["UserSearchResult"];
-type OrgRole = components["schemas"]["OrgRole"];
+type OrgRole = components["schemas"]["OrgRolePublic"];
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** Finds an account by username and adds it to the org with a role. */
 export function AddMemberDialog({
   orgId,
+  roles,
   onClose,
 }: {
   orgId: string;
+  /** The org's roles; empty while they load, which holds the submit back. */
+  roles: readonly OrgRole[];
   onClose: () => void;
 }) {
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<UserResult | null>(null);
-  const [role, setRole] = useState<OrgRole>("STAFF");
+  // Staff unless the viewer picks another role.
+  const [pickedRoleId, setPickedRoleId] = useState<string | null>(null);
+  const roleId =
+    pickedRoleId ?? roles.find((r) => r.system_key === "STAFF")?.id ?? null;
   // One search when the typing stops, not one per keystroke.
   const query = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   const usersQ = useUserSearch(query);
@@ -124,8 +130,9 @@ export function AddMemberDialog({
               </span>
               <OrgRoleSelect
                 aria-labelledby={roleLabelId}
-                value={role}
-                onChange={setRole}
+                roles={roles}
+                value={roleId}
+                onChange={setPickedRoleId}
                 placeholder={t("selectRole")}
                 data-cy="org-add-member-role"
               />
@@ -140,9 +147,13 @@ export function AddMemberDialog({
             data-cy="org-add-member-submit"
             onClick={() =>
               selected &&
-              add.mutate({ userId: selected.id, role }, { onSuccess: onClose })
+              roleId &&
+              add.mutate(
+                { userId: selected.id, roleId },
+                { onSuccess: onClose },
+              )
             }
-            disabled={!selected || add.isPending}
+            disabled={!selected || !roleId || add.isPending}
           >
             {add.isPending ? t("adding") : t("add")}
           </Button>

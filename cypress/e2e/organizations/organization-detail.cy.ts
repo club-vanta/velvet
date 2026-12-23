@@ -4,6 +4,7 @@ import {
   stubAllOrganizations,
   stubApiTokens,
   stubMembers,
+  stubOrgRoles,
   stubOrganization,
   stubOrganizationDetail,
 } from "../../support/routes/organizations";
@@ -164,6 +165,7 @@ describe("Organization detail", () => {
         delay: 1000,
       }).as("getOrg");
       stubMembers();
+      stubOrgRoles();
       stubApiTokens();
       cy.visit(`/organizations/${VANTA.id}`);
 

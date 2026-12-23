@@ -6,24 +6,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { components } from "@/api/types";
-import { useLanguage } from "@/lib/i18n";
 
-type OrgRole = components["schemas"]["OrgRole"];
+type OrgRole = components["schemas"]["OrgRolePublic"];
 
-const isOrgRole = (value: unknown): value is OrgRole =>
-  value === "STAFF" || value === "ADMIN";
-
-/** An org member's role: staff work the door, admins also manage the org. */
+/**
+ * An org member's role, one of the org's roles (GET roles). The trigger shows
+ * `valueName` until the roles arrive, so a member's row never shows an id.
+ */
 export function OrgRoleSelect({
+  roles,
   value,
+  valueName,
   onChange,
   disabled,
   className,
   placeholder,
   ...triggerProps
 }: {
-  value: OrgRole;
-  onChange: (role: OrgRole) => void;
+  roles: readonly OrgRole[];
+  /** The chosen role's id. */
+  value: string | null;
+  /** Its name, known before the roles load (a member's `role_name`). */
+  valueName?: string;
+  onChange: (roleId: string) => void;
   disabled?: boolean;
   className?: string;
   placeholder?: string;
@@ -31,11 +36,11 @@ export function OrgRoleSelect({
   "aria-labelledby"?: string;
   "data-cy"?: string;
 }) {
-  const { t } = useLanguage();
+  const name = roles.find((r) => r.id === value)?.name ?? valueName;
   return (
     <Select
       value={value}
-      onValueChange={(role) => isOrgRole(role) && onChange(role)}
+      onValueChange={(id) => typeof id === "string" && onChange(id)}
       disabled={disabled}
     >
       <SelectTrigger className={className} {...triggerProps}>
@@ -44,11 +49,16 @@ export function OrgRoleSelect({
           data-cy={
             triggerProps["data-cy"] && `${triggerProps["data-cy"]}-value`
           }
-        />
+        >
+          {name}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="STAFF">{t("roleStaff")}</SelectItem>
-        <SelectItem value="ADMIN">{t("roleAdmin")}</SelectItem>
+        {roles.map((role) => (
+          <SelectItem key={role.id} value={role.id}>
+            {role.name}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

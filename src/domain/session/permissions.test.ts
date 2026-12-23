@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+// The generated types, as text: the only copy of the backend's enums here.
+import generatedTypes from "@/api/types.ts?raw";
+import { translations } from "@/lib/i18n";
 import {
   makeMembership,
   makeUser,
@@ -9,8 +12,17 @@ import {
   membershipPermissions,
   ORG_PERMISSIONS,
   orgPermissions,
+  PERMISSION_GROUP_LABEL,
+  permissionText,
   STAFF_DEFAULT_PERMISSIONS,
 } from "./permissions";
+
+/** The members of a generated string union, in the backend's enum order. */
+function generatedUnion(name: string): string[] {
+  const match = new RegExp(`\\b${name}:\\s*([^;]+);`).exec(generatedTypes);
+  if (!match?.[1]) throw new Error(`${name} is not in src/api/types.ts`);
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
+}
 
 const sorted = (set: ReadonlySet<string>) => [...set].sort();
 
@@ -21,6 +33,26 @@ function legacy(role: "ADMIN" | "STAFF") {
 }
 
 describe("ORG_PERMISSIONS", () => {
+  it("mirrors the backend's OrgPermission enum, in its order", () => {
+    expect(ORG_PERMISSIONS).toEqual(generatedUnion("OrgPermission"));
+  });
+
+  it("names and describes every permission in both languages", () => {
+    for (const permission of ORG_PERMISSIONS) {
+      const { label, description } = permissionText(permission);
+      for (const lang of [translations.en, translations.es]) {
+        expect(lang[label]).not.toBe("");
+        expect(lang[description]).not.toBe("");
+      }
+    }
+  });
+
+  it("has a heading for each group of the backend's OrgPermissionGroup enum", () => {
+    expect(Object.keys(PERMISSION_GROUP_LABEL)).toEqual(
+      generatedUnion("OrgPermissionGroup"),
+    );
+  });
+
   it("lists the fifteen permissions of the backend catalog once each", () => {
     expect(ORG_PERMISSIONS).toHaveLength(15);
     expect(new Set(ORG_PERMISSIONS).size).toBe(15);

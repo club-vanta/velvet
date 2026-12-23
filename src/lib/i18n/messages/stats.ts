@@ -58,7 +58,8 @@ export const en = {
   weatherRefresh: "Update weather",
   weatherRefreshed: "Weather updated",
   weatherNoLocation: "Set the location to see the weather",
-  weatherNoLocationStaff: "An admin can set the location to see the weather",
+  weatherNoLocationStaff:
+    "Someone with permission to manage meetups can set the location to see the weather",
   weatherPending: "The weather loads 2 hours after the event ends",
   weatherNotFetched: "The weather has not loaded yet",
   weatherSource: "Data: Open-Meteo, the 6 hours from the start",
@@ -366,7 +367,7 @@ export const es: Record<keyof typeof en, string> = {
   weatherRefreshed: "Clima actualizado",
   weatherNoLocation: "Cargá la ubicación para ver el clima",
   weatherNoLocationStaff:
-    "Un admin puede cargar la ubicación para ver el clima",
+    "Quien tiene permiso para administrar meetups puede cargar la ubicación para ver el clima",
   weatherPending: "El clima se carga 2 horas después de que termina el evento",
   weatherNotFetched: "Todavía no se cargó el clima",
   weatherSource: "Datos: Open-Meteo, las 6 horas desde el inicio",

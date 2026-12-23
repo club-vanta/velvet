@@ -30,7 +30,7 @@ describe("<GuestConflictNotice />", () => {
     mount(false);
     cy.getBySel("guest-conflict-notice").should(
       "have.text",
-      "This number already belongs to another guest of this organization. An admin can merge them.",
+      "This number already belongs to another guest of this organization. Someone whose role can merge guests can merge them.",
     );
     cy.getBySel("guest-conflict-merge").should("not.exist");
   });

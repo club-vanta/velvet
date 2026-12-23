@@ -1,0 +1,139 @@
+import {
+  MEMBERS,
+  VANTA,
+  stubMembers,
+  stubOrgRoles,
+  stubOrganizationDetail,
+} from "../../support/routes/organizations";
+import {
+  makeAdminRole,
+  makeOrgMember,
+  makeOrgRole,
+  makeOrgRoleList,
+  makeStaffRole,
+} from "../../../src/tests/factories";
+
+const [owner, luz, mar] = MEMBERS;
+const caja = makeOrgRole({ id: "role-caja", name: "Caja" });
+
+const toggle = (key: string) =>
+  cy
+    .getBySel(`role-permission-${key}`)
+    .findBySel("role-permission-switch")
+    .click();
+
+describe("Organization roles", () => {
+  context("as the org admin", () => {
+    beforeEach(() => {
+      cy.loginAs("orgAdmin");
+      stubOrganizationDetail();
+      cy.visit(`/organizations/${VANTA.id}`);
+      cy.wait(["@getOrg", "@getMembers", "@getRoles"]);
+    });
+
+    it("creates a role, gives it permissions and assigns it to a member", () => {
+      cy.stubApi("POST", "/organizations/{org_id}/roles", {
+        body: caja,
+        statusCode: 201,
+        params: { org_id: VANTA.id },
+      }).as("createRole");
+      stubOrgRoles(makeOrgRoleList([makeAdminRole(), makeStaffRole(), caja]), {
+        orgId: VANTA.id,
+      });
+      cy.getBySel("role-new").click();
+      cy.getByRole("textbox", { name: "Name" }).type("Caja");
+      cy.getBySel("role-create-submit").click();
+      cy.wait(["@createRole", "@getRoles"]);
+      cy.getBySel("role-detail-name").should("have.text", "Caja");
+
+      toggle("door:checkin");
+      toggle("door:guest_type");
+      cy.getBySel("role-permission-door:guest_type")
+        .findBySel("role-permission-note")
+        .should(
+          "have.text",
+          "Also turned on Payments, which this permission needs.",
+        );
+      const saved = {
+        ...caja,
+        permissions: [
+          "door:checkin",
+          "door:guest_type",
+          "payments:manage",
+        ] as const,
+      };
+      cy.stubApi("PATCH", "/organizations/{org_id}/roles/{role_id}", {
+        body: { ...saved, permissions: [...saved.permissions] },
+        params: { org_id: VANTA.id, role_id: caja.id },
+      }).as("saveRole");
+      cy.getBySel("role-save").click();
+      cy.wait("@saveRole")
+        .its("request.body")
+        .should("deep.equal", {
+          permissions: ["door:checkin", "door:guest_type", "payments:manage"],
+        });
+      cy.getBySel("role-unsaved-bar").should("not.exist");
+
+      const luzCaja = makeOrgMember({
+        ...luz,
+        role_id: caja.id,
+        role_name: "Caja",
+        role_system_key: null,
+      });
+      cy.stubApi("PATCH", "/organizations/{org_id}/members/{user_id}", {
+        body: luzCaja,
+        params: { org_id: VANTA.id, user_id: String(luz.user_id) },
+      }).as("setRole");
+      stubMembers([owner, luzCaja, mar]);
+      cy.getByRole("combobox", { name: "Role of luz", native: false }).click();
+      cy.getByRole("option", { name: "Caja", native: false }).click();
+      cy.wait("@setRole")
+        .its("request.body")
+        .should("deep.equal", { role_id: caja.id });
+      cy.wait("@getMembers");
+      cy.getBySel(`org-member-row-${luz.user_id}`)
+        .findBySel("org-member-role-value")
+        .should("have.text", "Caja");
+    });
+
+    it("asks before leaving the page with unsaved changes", () => {
+      cy.getBySel("role-list-item-role-staff").click();
+      toggle("stats:view");
+      cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
+      cy.getBySel("role-discard-dialog").should("be.visible");
+      cy.getBySel("role-keep-editing").click();
+      cy.location("pathname").should("eq", `/organizations/${VANTA.id}`);
+      cy.getBySel("role-unsaved-bar").should("be.visible");
+
+      cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
+      cy.getBySel("role-discard-confirm").click();
+      cy.location("pathname").should("eq", "/organizations");
+    });
+  });
+
+  it("shows why the org's last admin cannot become staff", () => {
+    // A site admin is not a member, so the only admin's row is not locked.
+    const detail =
+      "Cannot change the role of 'owner': they are the last admin of organization org-1. Give the ADMIN role to another member first.";
+    cy.loginAs("siteAdmin");
+    stubOrganizationDetail(VANTA, [owner, luz]);
+    cy.stubApiError("PATCH", "/organizations/{org_id}/members/{user_id}", {
+      statusCode: 409,
+      detail,
+    }).as("setRole");
+    cy.visit(`/organizations/${VANTA.id}`);
+    cy.wait(["@getMembers", "@getRoles"]);
+
+    cy.getByRole("combobox", { name: "Role of owner", native: false }).click();
+    cy.getByRole("option", { name: "Staff", native: false }).click();
+    cy.wait("@setRole");
+    cy.contains("[data-sonner-toast]", detail).should(
+      "have.attr",
+      "data-type",
+      "error",
+    );
+    cy.getBySel(`org-member-row-${owner.user_id}`)
+      .findBySel("org-member-role-value")
+      .should("have.text", "Admin");
+  });
+});

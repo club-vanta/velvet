@@ -64,7 +64,7 @@ describe("<WeatherDetails />", () => {
       [
         "NO_LOCATION",
         false,
-        "An admin can set the location to see the weather",
+        "Someone with permission to manage meetups can set the location to see the weather",
       ],
       ["PENDING", false, "The weather loads 2 hours after the event ends"],
       ["NOT_FETCHED", false, "The weather has not loaded yet"],

@@ -10,7 +10,10 @@ export {
 } from "./OrgContext";
 export {
   orgPermissions,
+  PERMISSION_GROUP_LABEL,
+  permissionText,
   type OrgPermission,
+  type OrgPermissionGroup,
   type SessionUser,
 } from "./permissions";
 export { useAllOrganizations } from "./useAllOrganizations";

@@ -14,6 +14,7 @@ import { useAuth } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { useOrgMembers } from "../api/useOrganizations";
 import { useRemoveMember, useUpdateMemberRole } from "../api/useOrgMutations";
+import { useOrgRoles } from "../api/useOrgRoles";
 import { AddMemberDialog } from "./AddMemberDialog";
 import { MemberRow } from "./MemberRow";
 
@@ -26,7 +27,10 @@ export function MembersSection({ orgId }: { orgId: string }) {
   const membersQ = useOrgMembers(orgId);
   const updateRole = useUpdateMemberRole(orgId);
   const remove = useRemoveMember(orgId);
+  // Who manages members also manages roles (both are Admin only).
+  const rolesQ = useOrgRoles(orgId);
   const members = membersQ.data?.members ?? [];
+  const roles = rolesQ.data?.roles ?? [];
 
   return (
     <div className="space-y-4">
@@ -99,12 +103,15 @@ export function MembersSection({ orgId }: { orgId: string }) {
               <MemberRow
                 key={m.user_id}
                 member={m}
+                roles={roles}
                 isSelf={m.user_id === user?.id}
                 isRemoving={
                   remove.isPending && remove.variables?.user_id === m.user_id
                 }
                 removeDisabled={remove.isPending}
-                onRoleChange={(role) => updateRole.mutate({ member: m, role })}
+                onRoleChange={(roleId) =>
+                  updateRole.mutate({ member: m, roleId })
+                }
                 onRemove={() => remove.mutate(m)}
               />
             ))}
@@ -113,7 +120,11 @@ export function MembersSection({ orgId }: { orgId: string }) {
       </div>
 
       {addOpen && (
-        <AddMemberDialog orgId={orgId} onClose={() => setAddOpen(false)} />
+        <AddMemberDialog
+          orgId={orgId}
+          roles={roles}
+          onClose={() => setAddOpen(false)}
+        />
       )}
     </div>
   );

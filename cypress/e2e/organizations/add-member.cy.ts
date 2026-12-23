@@ -43,7 +43,7 @@ describe("Adding a member", () => {
         "aria-pressed",
         "true",
       );
-      cy.getBySel("org-add-member-role-value").should("have.text", "STAFF");
+      cy.getBySel("org-add-member-role-value").should("have.text", "Staff");
     });
     cy.getByRole("combobox", { name: "Role", native: false }).click();
     cy.getByRole("option", { name: "Admin", native: false }).click();
@@ -55,7 +55,7 @@ describe("Adding a member", () => {
 
     cy.wait("@addMember")
       .its("request.body")
-      .should("deep.equal", { role: "ADMIN" });
+      .should("deep.equal", { role_id: "role-admin" });
     cy.contains("[data-sonner-toast]", "Member added").should("be.visible");
     cy.getBySel("org-add-member-dialog").should("not.exist");
     cy.wait("@getMembers");
@@ -91,7 +91,7 @@ describe("Adding a member", () => {
 
     cy.wait("@addMember")
       .its("request.body")
-      .should("deep.equal", { role: "STAFF" });
+      .should("deep.equal", { role_id: "role-staff" });
   });
 
   it("forgets the chosen account when the search changes", () => {

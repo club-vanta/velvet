@@ -10,6 +10,7 @@ import * as navigation from "./messages/navigation";
 import * as notifications from "./messages/notifications";
 import * as organizations from "./messages/organizations";
 import * as registrations from "./messages/registrations";
+import * as roles from "./messages/roles";
 import * as staff from "./messages/staff";
 import * as stats from "./messages/stats";
 import * as statsSegment from "./messages/statsSegment";
@@ -33,6 +34,7 @@ export const messageModules = {
   mazmo,
   staff,
   organizations,
+  roles,
   stats,
   statsSegment,
   events,
@@ -52,6 +54,7 @@ export const translations = {
     ...mazmo.en,
     ...staff.en,
     ...organizations.en,
+    ...roles.en,
     ...stats.en,
     ...statsSegment.en,
     ...events.en,
@@ -69,6 +72,7 @@ export const translations = {
     ...mazmo.es,
     ...staff.es,
     ...organizations.es,
+    ...roles.es,
     ...stats.es,
     ...statsSegment.es,
     ...events.es,

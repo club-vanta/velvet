@@ -1,12 +1,24 @@
-import { ORG_ID, makeOrgMember, makeUserSearchResult } from "@/tests/factories";
+import {
+  ORG_ID,
+  makeAdminRole,
+  makeOrgMember,
+  makeOrgRole,
+  makeStaffRole,
+  makeUserSearchResult,
+} from "@/tests/factories";
 import { AddMemberDialog } from "./AddMemberDialog";
 
 const sol = makeUserSearchResult({ id: 20, username: "sol" });
+const ROLES = [makeAdminRole(), makeStaffRole(), makeOrgRole({ name: "Caja" })];
 
 describe("<AddMemberDialog />", () => {
-  function mountDialog() {
+  function mountDialog(roles = ROLES) {
     cy.mount(
-      <AddMemberDialog orgId={ORG_ID} onClose={cy.spy().as("onClose")} />,
+      <AddMemberDialog
+        orgId={ORG_ID}
+        roles={roles}
+        onClose={cy.spy().as("onClose")}
+      />,
     );
   }
 
@@ -31,7 +43,7 @@ describe("<AddMemberDialog />", () => {
 
     cy.getBySel("org-member-result-20").click();
     cy.getByRole("combobox", { name: "Role", native: false }).click();
-    cy.getByRole("option", { name: "Admin", native: false }).click();
+    cy.getByRole("option", { name: "Caja", native: false }).click();
     cy.getBySel("org-add-member-submit").click();
     cy.getBySel("org-add-member-submit")
       .should("have.text", "Adding…")
@@ -39,8 +51,32 @@ describe("<AddMemberDialog />", () => {
 
     cy.wait("@addMember")
       .its("request.body")
-      .should("deep.equal", { role: "ADMIN" });
+      .should("deep.equal", { role_id: "role-custom" });
     cy.get("@onClose").should("have.been.calledOnce");
+  });
+
+  it("starts on the Staff role and sends its id", () => {
+    cy.stubApi("GET", "/users/", { body: [sol] });
+    cy.stubApi("POST", "/organizations/{org_id}/members/{user_id}", {
+      body: makeOrgMember({ user_id: 20, username: "sol" }),
+      statusCode: 201,
+      params: { org_id: ORG_ID, user_id: "20" },
+    }).as("addMember");
+    mountDialog();
+
+    cy.getBySel("org-member-result-20").click();
+    cy.getBySel("org-add-member-role-value").should("have.text", "Staff");
+    cy.getBySel("org-add-member-submit").click();
+    cy.wait("@addMember")
+      .its("request.body")
+      .should("deep.equal", { role_id: "role-staff" });
+  });
+
+  it("holds the submit back until the roles arrive", () => {
+    cy.stubApi("GET", "/users/", { body: [sol] });
+    mountDialog([]);
+    cy.getBySel("org-member-result-20").click();
+    cy.getBySel("org-add-member-submit").should("be.disabled");
   });
 
   it("selects a result with the keyboard", () => {

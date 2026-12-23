@@ -540,7 +540,10 @@ describe("<WeatherTab />", () => {
 
     (
       [
-        ["NO_LOCATION", "Un admin puede cargar la ubicación para ver el clima"],
+        [
+          "NO_LOCATION",
+          "Quien tiene permiso para administrar meetups puede cargar la ubicación para ver el clima",
+        ],
         [
           "PENDING",
           "El clima se carga 2 horas después de que termina el evento",

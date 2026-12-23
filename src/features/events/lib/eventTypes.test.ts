@@ -46,6 +46,19 @@ describe("eventTypeLabel", () => {
   });
 });
 
+describe("eventTypeLabel for roles and members", () => {
+  it("labels the six role and member types in both languages", () => {
+    expect(eventTypeLabel("ORG_ROLE_CREATED", t)).toBe("Role created");
+    expect(eventTypeLabel("ORG_ROLE_UPDATED", tEs)).toBe("Rol modificado");
+    expect(eventTypeLabel("ORG_ROLE_DELETED", tEs)).toBe("Rol borrado");
+    expect(eventTypeLabel("ORG_MEMBER_ADDED", t)).toBe("Member added");
+    expect(eventTypeLabel("ORG_MEMBER_ROLE_CHANGED", tEs)).toBe(
+      "Rol de miembro cambiado",
+    );
+    expect(eventTypeLabel("ORG_MEMBER_REMOVED", t)).toBe("Member removed");
+  });
+});
+
 describe("eventBadgeVariant", () => {
   it("marks bans as destructive and unknown types as outline", () => {
     expect(eventBadgeVariant("BAN")).toBe("destructive");

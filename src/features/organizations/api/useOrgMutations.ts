@@ -4,8 +4,8 @@ import { api } from "@/api/client";
 import { extractApiError } from "@/api/errors";
 import {
   invalidateOrganization,
+  invalidateOrgMembers,
   organizationsKey,
-  orgMembersKey,
 } from "@/api/queryKeys";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
@@ -13,7 +13,6 @@ import { useLanguage } from "@/lib/i18n";
 type OrgCreate = components["schemas"]["OrgCreate"];
 type OrgUpdate = components["schemas"]["OrgUpdate"];
 type OrgMember = components["schemas"]["OrgMemberPublic"];
-type OrgRole = components["schemas"]["OrgRole"];
 
 export function useCreateOrganization() {
   const { t } = useLanguage();
@@ -52,22 +51,28 @@ export function useUpdateOrganization(orgId: string) {
   });
 }
 
+// Members carry their role, and roles count their members.
 function useInvalidateMembers(orgId: string) {
   const queryClient = useQueryClient();
-  return () =>
-    void queryClient.invalidateQueries({ queryKey: orgMembersKey(orgId) });
+  return () => invalidateOrgMembers(queryClient, orgId);
 }
 
 export function useAddMember(orgId: string) {
   const { t } = useLanguage();
   const invalidate = useInvalidateMembers(orgId);
   return useMutation({
-    mutationFn: async ({ userId, role }: { userId: number; role: OrgRole }) => {
+    mutationFn: async ({
+      userId,
+      roleId,
+    }: {
+      userId: number;
+      roleId: string;
+    }) => {
       const { data, error } = await api.POST(
         "/organizations/{org_id}/members/{user_id}",
         {
           params: { path: { org_id: orgId, user_id: userId } },
-          body: { role },
+          body: { role_id: roleId },
         },
       );
       if (error) throw new Error(extractApiError(error, t("failedAddMember")));
@@ -87,16 +92,16 @@ export function useUpdateMemberRole(orgId: string) {
   return useMutation({
     mutationFn: async ({
       member,
-      role,
+      roleId,
     }: {
       member: OrgMember;
-      role: OrgRole;
+      roleId: string;
     }) => {
       const { error } = await api.PATCH(
         "/organizations/{org_id}/members/{user_id}",
         {
           params: { path: { org_id: orgId, user_id: member.user_id } },
-          body: { role },
+          body: { role_id: roleId },
         },
       );
       if (error) throw new Error(extractApiError(error, t("failedUpdateRole")));

@@ -5,6 +5,7 @@ import { useLanguage } from "@/lib/i18n";
 import { OrgRoleSelect } from "./OrgRoleSelect";
 
 type OrgMember = components["schemas"]["OrgMemberPublic"];
+type OrgRole = components["schemas"]["OrgRolePublic"];
 
 /**
  * One member with their role and a remove button. Viewers cannot change
@@ -12,6 +13,7 @@ type OrgMember = components["schemas"]["OrgMemberPublic"];
  */
 export function MemberRow({
   member,
+  roles,
   isSelf,
   isRemoving,
   removeDisabled,
@@ -19,12 +21,14 @@ export function MemberRow({
   onRemove,
 }: {
   member: OrgMember;
+  /** The org's roles; empty while they load, which locks the select. */
+  roles: readonly OrgRole[];
   isSelf: boolean;
   /** This member's removal is in flight. */
   isRemoving: boolean;
   /** Any removal is in flight: one at a time. */
   removeDisabled: boolean;
-  onRoleChange: (role: OrgMember["role"]) => void;
+  onRoleChange: (roleId: string) => void;
   onRemove: () => void;
 }) {
   const { t } = useLanguage();
@@ -35,10 +39,12 @@ export function MemberRow({
       </TableCell>
       <TableCell>
         <OrgRoleSelect
-          value={member.role}
+          roles={roles}
+          value={member.role_id}
+          valueName={member.role_name}
           onChange={onRoleChange}
-          disabled={isSelf}
-          className="w-28 h-7 text-xs"
+          disabled={isSelf || roles.length === 0}
+          className="w-40 max-w-full h-7 text-xs"
           aria-label={t("roleOf").replace("{0}", member.username)}
           data-cy="org-member-role"
         />

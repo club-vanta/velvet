@@ -1,10 +1,16 @@
 import { Table, TableBody } from "@/components/ui/table";
-import { makeOrgMember } from "@/tests/factories";
+import {
+  makeAdminRole,
+  makeOrgMember,
+  makeOrgRole,
+  makeStaffRole,
+} from "@/tests/factories";
 import { MemberRow } from "./MemberRow";
 
 type Props = Parameters<typeof MemberRow>[0];
 
 const luz = makeOrgMember({ user_id: 10, username: "luz", role: "STAFF" });
+const ROLES = [makeAdminRole(), makeStaffRole(), makeOrgRole({ name: "Caja" })];
 
 function mountRow(props: Partial<Props> = {}) {
   cy.mount(
@@ -12,6 +18,7 @@ function mountRow(props: Partial<Props> = {}) {
       <TableBody>
         <MemberRow
           member={luz}
+          roles={ROLES}
           isSelf={false}
           isRemoving={false}
           removeDisabled={false}
@@ -28,16 +35,34 @@ describe("<MemberRow />", () => {
   it("shows the member and their role", () => {
     mountRow();
     cy.getBySel("org-member-username").should("have.text", "luz");
-    cy.getBySel("org-member-role-value").should("have.text", "STAFF");
+    cy.getBySel("org-member-role-value").should("have.text", "Staff");
     cy.getBySel("org-member-remove").should("have.text", "Remove");
+  });
+
+  it("shows a custom role's name", () => {
+    mountRow({
+      member: makeOrgMember({
+        username: "luz",
+        role_id: "role-custom",
+        role_name: "Caja",
+        role_system_key: null,
+      }),
+    });
+    cy.getBySel("org-member-role-value").should("have.text", "Caja");
+  });
+
+  it("shows the member's role, locked, while the roles load", () => {
+    mountRow({ roles: [] });
+    cy.getBySel("org-member-role-value").should("have.text", "Staff");
+    cy.getBySel("org-member-role").should("be.disabled");
   });
 
   it("reports a new role picked with the keyboard", () => {
     mountRow();
     cy.getByRole("combobox", { name: "Role of luz", native: false }).focus();
     cy.press(Cypress.Keyboard.Keys.SPACE);
-    cy.getByRole("option", { name: "Admin", native: false }).click();
-    cy.get("@onRoleChange").should("have.been.calledOnceWith", "ADMIN");
+    cy.getByRole("option", { name: "Caja", native: false }).click();
+    cy.get("@onRoleChange").should("have.been.calledOnceWith", "role-custom");
   });
 
   it("reports a removal", () => {

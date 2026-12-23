@@ -41,11 +41,33 @@ describe("useUpdateMemberRole", () => {
 
     await act(async () => {
       await result.current
-        .mutateAsync({ member: makeOrgMember(), role: "ADMIN" })
+        .mutateAsync({ member: makeOrgMember(), roleId: "role-admin" })
         .catch(() => {});
     });
 
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("Failed to update role");
+  });
+
+  it("sends the role id and shows the last-admin refusal as the backend wrote it", async () => {
+    const detail =
+      "Cannot change the role of 'owner': they are the last admin of organization org-1. Give the ADMIN role to another member first.";
+    mockApiPatch.mockResolvedValue({ data: undefined, error: { detail } });
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({
+          member: makeOrgMember({ role: "ADMIN" }),
+          roleId: "role-staff",
+        })
+        .catch(() => {});
+    });
+
+    expect(mockApiPatch).toHaveBeenCalledWith(
+      "/organizations/{org_id}/members/{user_id}",
+      expect.objectContaining({ body: { role_id: "role-staff" } }),
+    );
+    expect(toast.error).toHaveBeenCalledWith(detail);
   });
 });
