@@ -1,5 +1,6 @@
 import { ShieldBan } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { actorName } from "@/domain/actor";
 import { formatFullDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
@@ -16,6 +17,7 @@ export function VantAlert({
 }) {
   const { t } = useLanguage();
   const since = formatFullDateTime(ban.banned_at);
+  const by = actorName(ban.banned_by?.username, ban.banned_by_token?.name, t);
   return (
     <Alert variant="destructive" data-cy="guest-vant-alert">
       <ShieldBan />
@@ -29,10 +31,8 @@ export function VantAlert({
           {ban.banned_reason}
         </p>
         <p className="text-xs" data-cy="guest-vant-since">
-          {ban.banned_by
-            ? t("vantedSinceBy")
-                .replace("{0}", since)
-                .replace("{1}", ban.banned_by.username)
+          {by
+            ? t("vantedSinceBy").replace("{0}", since).replace("{1}", by)
             : t("vantedSince").replace("{0}", since)}
         </p>
       </AlertDescription>

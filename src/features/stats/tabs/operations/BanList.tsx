@@ -1,5 +1,7 @@
 import type { components } from "@/api/types";
+import { actorName } from "@/domain/actor";
 import { formatApiDate } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n";
 import { StatsLink } from "../../components/StatsLink";
 import { StatsListMore } from "../../components/StatsListMore";
 import { NO_VALUE } from "../../lib/statsFormat";
@@ -14,6 +16,7 @@ export function BanList({
   bans: Operations["ban_list"];
   total: number;
 }) {
+  const { t } = useLanguage();
   const more = total - bans.length;
 
   return (
@@ -40,7 +43,8 @@ export function BanList({
               <span data-cy="stats-ban-reason">{ban.reason ?? NO_VALUE}</span>
               {" · "}
               <span data-cy="stats-ban-actor">
-                {ban.actor_username ?? NO_VALUE}
+                {actorName(ban.actor_username, ban.actor_token_name, t) ??
+                  NO_VALUE}
               </span>
             </p>
           </li>

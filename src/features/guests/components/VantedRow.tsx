@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { actorName } from "@/domain/actor";
 import { formatDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
@@ -20,6 +21,11 @@ export function VantedRow({
   onUnban: (guest: BannedGuest) => void;
 }) {
   const { t } = useLanguage();
+  const bannedBy = actorName(
+    guest.banned_by?.username,
+    guest.banned_by_token?.name,
+    t,
+  );
   return (
     <GuestRow data-cy={`vanted-row-${guest.id}`}>
       <GuestIdentity guest={guest} isBanned />
@@ -32,11 +38,11 @@ export function VantedRow({
                 {formatDateTime(guest.banned_at)}
               </dd>
             </div>
-            {guest.banned_by && (
+            {bannedBy && (
               <div>
                 <dt className="inline font-medium">{t("vantedBy")}</dt>{" "}
                 <dd className="inline" data-cy="vanted-by">
-                  {guest.banned_by.username}
+                  {bannedBy}
                 </dd>
               </div>
             )}

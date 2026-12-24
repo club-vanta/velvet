@@ -2,6 +2,7 @@ import { useId } from "react";
 import { RestrictedValue } from "@/components/RestrictedValue";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/api/types";
+import { actorName } from "@/domain/actor";
 import { formatDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { approvalMessage } from "../lib/approvalMessage";
@@ -50,6 +51,16 @@ export function RegistrationRequestCard({
 }) {
   const { t } = useLanguage();
   const hintId = useId();
+  const decidedBy = actorName(
+    request.decided_by?.username,
+    request.decided_by_token?.name,
+    t,
+  );
+  const contactedBy = actorName(
+    request.contacted_by?.username,
+    request.contacted_by_token?.name,
+    t,
+  );
   const Heading = headingLevel;
   const canAct = canReview && !readOnly;
   const banned = request.signals.guest_banned;
@@ -117,23 +128,23 @@ export function RegistrationRequestCard({
         <RegistrationSignals signals={request.signals} />
       )}
 
-      {request.status === "approved" && request.decided_by && (
+      {request.status === "approved" && decidedBy && (
         <p className="text-xs text-muted-foreground" data-cy="request-decided">
-          {t("approvedBy").replace("{0}", request.decided_by.username)}
+          {t("approvedBy").replace("{0}", decidedBy)}
         </p>
       )}
-      {request.status === "rejected" && request.decided_by && (
+      {request.status === "rejected" && decidedBy && (
         <p className="text-xs text-muted-foreground" data-cy="request-decided">
-          {t("rejectedBy").replace("{0}", request.decided_by.username)}
+          {t("rejectedBy").replace("{0}", decidedBy)}
         </p>
       )}
-      {request.contacted_at && request.contacted_by && (
+      {request.contacted_at && contactedBy && (
         <p
           className="text-xs text-muted-foreground"
           data-cy="request-contacted"
         >
           {t("contactedBy")
-            .replace("{0}", request.contacted_by.username)
+            .replace("{0}", contactedBy)
             .replace("{1}", formatDateTime(request.contacted_at))}
         </p>
       )}

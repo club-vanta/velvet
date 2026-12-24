@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBannedGuests } from "@/domain/guest";
+import { actorName } from "@/domain/actor";
 import { useLanguage } from "@/lib/i18n";
 
 /**
@@ -17,6 +18,8 @@ export function BanReason({
   const { t } = useLanguage();
   const bannedQ = useBannedGuests(orgId);
   const ban = bannedQ.data?.guests.find((g) => g.id === guestId);
+  const author =
+    ban && actorName(ban.banned_by?.username, ban.banned_by_token?.name, t);
 
   if (ban)
     return (
@@ -24,14 +27,14 @@ export function BanReason({
         <blockquote className="break-words text-muted-foreground">
           <p data-cy="ban-reason-text">{ban.banned_reason}</p>
         </blockquote>
-        {ban.banned_by && (
+        {author && (
           <figcaption
             className="italic text-muted-foreground"
             data-cy="ban-reason-author"
           >
             <span aria-hidden="true">– </span>
             <span className="sr-only">{t("vantedBy")} </span>
-            {ban.banned_by.username}
+            {author}
           </figcaption>
         )}
       </figure>

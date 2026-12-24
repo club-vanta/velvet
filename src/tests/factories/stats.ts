@@ -411,7 +411,14 @@ export function makePaymentStats(
 export function makeStaffCheckins(
   overrides: Partial<Schema<"StaffCheckinsPublic">> = {},
 ): Schema<"StaffCheckinsPublic"> {
-  return { user_id: 1, username: "door", checkins: 200, ...overrides };
+  return {
+    user_id: 1,
+    username: "door",
+    token_id: null,
+    token_name: null,
+    checkins: 200,
+    ...overrides,
+  };
 }
 
 export function makeBusiestSlot(
@@ -435,6 +442,8 @@ export function makeBanRow(
     reason: "Harassed another guest",
     timestamp: "2026-01-09T15:30:00Z",
     actor_username: "owner",
+    actor_token_id: null,
+    actor_token_name: null,
     ...overrides,
   };
 }

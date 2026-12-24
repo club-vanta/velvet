@@ -17,6 +17,7 @@ export const en = {
   carouselNext: "Next",
   restrictedValue: "Hidden",
   restrictedValueHint: "Your role cannot see contact details",
+  actorApiToken: "{0} (API token)",
 };
 
 export const es: Record<keyof typeof en, string> = {
@@ -34,4 +35,5 @@ export const es: Record<keyof typeof en, string> = {
   carouselNext: "Siguiente",
   restrictedValue: "Oculto",
   restrictedValueHint: "Tu rol no tiene permiso para ver datos de contacto",
+  actorApiToken: "{0} (token de API)",
 };
