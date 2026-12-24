@@ -50,7 +50,7 @@ Nested routes in `app/App.tsx`:
 | `/organizations/:orgId/tokens/:tokenId` | One token                                                  |
 
 The route gate stays as it is: the whole `/organizations/:orgId/*` tree is behind `members:manage` in the active org (`app/App.tsx:76-81`, `app/access.ts`). The nested routes go under that same gate, either as child routes with an `<Outlet>` in `OrganizationDetailPage` or as `/:orgId/*` with child `<Routes>`; `key={orgId}` stays on the parent.
-Every sub-screen has a back arrow to its fixed parent path (not history back: a deep link would leave the app) and a heading (h1) with the section or item name. The menu keeps today's arrow to `/organizations`; `OrgHeader` gets the back target and label as props.
+Every sub-screen has a back arrow to its fixed parent path (not history back: a deep link would leave the app) and a heading (h1) with the section or item name. The menu keeps `OrgHeader` with its arrow to `/organizations`; sub-screens use their own header.
 A deep link to a screen the user has no permission for, or to a role or token that does not exist, shows a short "not found / no access" line with a link back to the menu.
 
 ### The menu
