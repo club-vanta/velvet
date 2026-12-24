@@ -35,4 +35,33 @@ describe("<UnsavedChangesBar />", () => {
       .and("have.attr", "aria-describedby", "why");
     cy.getBySel("token-discard").should("be.enabled");
   });
+
+  it("leaves room for itself at the end of the screen, however tall", () => {
+    cy.viewport(375, 812);
+    cy.mount(
+      // The Shell's <main> on a phone ends 5rem above the window's bottom.
+      <div style={{ paddingBottom: "5rem" }}>
+        <div style={{ height: 1500 }} />
+        <button type="button" data-cy="last-control">
+          Delete
+        </button>
+        <UnsavedChangesBar
+          saving={false}
+          onSave={() => {}}
+          onDiscard={() => {}}
+          blockedReason={{
+            id: "why",
+            text: "Pick at least one permission, give the token an expiry within 365 days, and remove the permissions you cannot grant.",
+          }}
+        />
+      </div>,
+    );
+    cy.scrollTo("bottom");
+    cy.getBySel("role-unsaved-bar").then(([bar]) => {
+      const barTop = bar.getBoundingClientRect().top;
+      cy.getBySel("last-control").should(([last]) => {
+        expect(last.getBoundingClientRect().bottom).to.be.at.most(barTop);
+      });
+    });
+  });
 });

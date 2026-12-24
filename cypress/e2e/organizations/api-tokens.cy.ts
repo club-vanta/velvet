@@ -35,6 +35,34 @@ describe("Organization API tokens", () => {
     );
   });
 
+  it("asks before the back arrow drops an edit on a phone", () => {
+    cy.viewport(375, 812);
+    stubApiTokens([token], { orgId: VANTA.id });
+    stubApiTokenCatalog({ orgId: VANTA.id });
+    cy.reload();
+    cy.wait("@getApiTokens");
+    cy.getBySel("api-token-row-tok-1").click();
+    cy.wait("@getApiTokenCatalog");
+    cy.getBySel("api-token-name-input").clear();
+    cy.getBySel("api-token-name-input").type("Otro nombre");
+    cy.getBySel("sub-page-back").click();
+    cy.getBySel("token-discard-dialog").should(
+      "contain.text",
+      "Discard this token's changes?",
+    );
+    cy.checkA11yAA();
+    cy.getBySel("token-discard-dialog").findBySel("dialog-confirm").click();
+    cy.getBySel("token-discard-dialog").should("not.exist");
+    cy.location("pathname").should("eq", `/organizations/${VANTA.id}/tokens`);
+    cy.getBySel("api-token-row-tok-1")
+      .findBySel("api-token-name")
+      .should("have.text", "Sitio");
+    cy.getBySel("api-token-row-tok-1").click();
+    cy.getBySel("sub-page-title").should("have.text", "Sitio");
+    cy.getBySel("api-token-name-input").should("have.value", "Sitio");
+    cy.getBySel("token-unsaved-bar").should("not.exist");
+  });
+
   it("creates, edits, rolls, disables and deletes a token on a phone", () => {
     cy.viewport(375, 812);
     cy.getBySel("api-tokens-empty").should("be.visible");
@@ -120,17 +148,33 @@ describe("Organization API tokens", () => {
       .should("deep.equal", { status: "disabled" });
     cy.getBySel("api-token-state").should("have.text", "Disabled");
 
-    // Delete, with the save bar showing: it must not cover the button.
+    // Delete, with the save bar showing a reason: it must not cover the button.
     cy.stubApi("DELETE", "/organizations/{org_id}/api-tokens/{token_id}", {
       body: undefined,
       statusCode: 204,
       params: { org_id: VANTA.id, token_id: "tok-1" },
     }).as("deleteToken");
-    cy.getBySel("api-token-name-input").type("!");
-    cy.getBySel("token-unsaved-bar").should("be.visible");
+    // A contact permission without an expiry: the longest reason, on two lines.
+    cy.getBySel("token-resource-contact")
+      .findBySel("token-level-read")
+      .scrollIntoView();
+    cy.getBySel("token-resource-contact").findBySel("token-level-read").click();
+    cy.getBySel("unsaved-bar-blocked-reason").should(
+      "have.text",
+      "A token with contact details must expire within 365 days.",
+    );
     stubApiTokens([], { orgId: VANTA.id });
-    cy.getBySel("api-token-delete").scrollIntoView();
-    cy.getBySel("api-token-delete").click();
+    // At the very end of the page, where Delete sits lowest.
+    cy.scrollTo("bottom");
+    cy.getBySel("api-token-delete").should(([button]) => {
+      const box = button.getBoundingClientRect();
+      const hit = button.ownerDocument.elementFromPoint(
+        box.left + box.width / 2,
+        box.bottom - 2,
+      );
+      expect(button.contains(hit), "Delete is not covered").to.equal(true);
+    });
+    cy.getBySel("api-token-delete").click({ scrollBehavior: false });
     cy.getBySel("api-token-delete-confirm").click();
     cy.wait("@deleteToken");
     cy.getBySel("api-tokens-empty").should("be.visible");

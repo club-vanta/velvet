@@ -6,7 +6,7 @@ import { TokenStateBadge } from "./TokenStateBadge";
 
 type ApiToken = components["schemas"]["ApiToken"];
 
-/** One token as a link to its screen: name, status, and last use or expiry. */
+/** One token as a link to its screen: name, status, last use, and expiry when it has one. */
 export function ApiTokenListItem({
   orgId,
   token,
@@ -15,16 +15,11 @@ export function ApiTokenListItem({
   token: ApiToken;
 }) {
   const { t } = useLanguage();
-  let when = t("apiTokenLastUsedNever");
-  if (token.last_used_at) {
-    when = fillPlaceholders(t("apiTokenLastUsedValue"), [
-      formatDateTime(token.last_used_at),
-    ]);
-  } else if (token.expires_at) {
-    when = fillPlaceholders(t("tokenExpiresValue"), [
-      formatDate(token.expires_at),
-    ]);
-  }
+  const lastUsed = token.last_used_at
+    ? fillPlaceholders(t("apiTokenLastUsedValue"), [
+        formatDateTime(token.last_used_at),
+      ])
+    : t("apiTokenLastUsedNever");
 
   return (
     <Link
@@ -37,7 +32,17 @@ export function ApiTokenListItem({
       </span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <TokenStateBadge token={token} />
-        <span data-cy="api-token-when">{when}</span>
+        <span data-cy="api-token-last-used">{lastUsed}</span>
+        {token.expires_at && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span data-cy="api-token-expires">
+              {fillPlaceholders(t("tokenExpiresValue"), [
+                formatDate(token.expires_at),
+              ])}
+            </span>
+          </>
+        )}
       </span>
     </Link>
   );

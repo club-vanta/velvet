@@ -31,4 +31,18 @@ describe("<OrgSettingsMenu />", () => {
     cy.getBySel("org-menu-roles").should("not.exist");
     cy.getBySel("org-menu-tokens").should("not.exist");
   });
+
+  it("rings the row that has keyboard focus", () => {
+    cy.mount(
+      <OrgSettingsMenu
+        orgId="org-1"
+        show={{ members: true, roles: true, tokens: true }}
+      />,
+    );
+    cy.getBySel("org-menu-members").should("have.css", "box-shadow", "none");
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.getBySel("org-menu-members")
+      .should("have.focus")
+      .and("not.have.css", "box-shadow", "none");
+  });
 });

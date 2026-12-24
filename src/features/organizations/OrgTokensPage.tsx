@@ -21,7 +21,8 @@ export function OrgTokensPage({
 }) {
   const { t } = useLanguage();
   const tokensQ = useApiTokens(orgId, { enabled: canManage });
-  const tokens = tokensQ.data ?? [];
+  // A refetch that fails keeps the cached list: it stays, under the error.
+  const tokens = tokensQ.data;
   // A 403 can still come if the role changed since the session loaded.
   const forbidden =
     !canManage || tokensQ.error instanceof ApiTokensForbiddenError;
@@ -33,7 +34,7 @@ export function OrgTokensPage({
         backTo={`/organizations/${orgId}`}
         backLabel={t("backToOrgSettings")}
         action={
-          tokensQ.isSuccess && (
+          tokens && (
             <Button
               size="sm"
               data-cy="api-token-new"
@@ -65,17 +66,19 @@ export function OrgTokensPage({
             <Alert variant="destructive" data-cy="api-tokens-error">
               <AlertDescription className="flex items-center justify-between">
                 {t("failedLoadApiTokens")}
+                {/* A query with data keeps its error while it refetches: no second click. */}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => tokensQ.refetch()}
+                  disabled={tokensQ.isFetching}
                 >
                   {t("retry")}
                 </Button>
               </AlertDescription>
             </Alert>
           )}
-          {tokensQ.isSuccess &&
+          {tokens &&
             (tokens.length > 0 ? (
               <nav aria-label={t("apiTokens")}>
                 <ul className="space-y-2" data-cy="api-token-list">

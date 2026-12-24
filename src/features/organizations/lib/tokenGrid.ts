@@ -64,19 +64,6 @@ export function effectivePermissions(
   return catalog.map((p) => p.key).filter((k) => all.has(k));
 }
 
-/** The stored key whose Edit includes `key`, or null when `key` is stored itself. */
-export function impliedBy(
-  key: ApiTokenPermission,
-  selected: Selection,
-  catalog: Catalog,
-): ApiTokenPermission | null {
-  if (selected.has(key)) return null;
-  return (
-    catalog.find((p) => selected.has(p.key) && p.implies.includes(key))?.key ??
-    null
-  );
-}
-
 /** A list as the backend stores it: catalog order, without implied keys. */
 export function normalizePermissions(
   keys: readonly ApiTokenPermission[],

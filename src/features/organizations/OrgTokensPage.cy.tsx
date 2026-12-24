@@ -18,7 +18,7 @@ const off = makeApiToken({
 });
 const fresh = makeApiToken({ id: "tok-new", name: "Nuevo" });
 
-function mountList(canManage = true) {
+function mountList(canManage = true, lang: "en" | "es" = "en") {
   cy.mount(
     <Routes>
       <Route
@@ -30,12 +30,12 @@ function mountList(canManage = true) {
         element={<p data-cy="token-screen">token screen</p>}
       />
     </Routes>,
-    { as: "orgAdmin", path: listPath },
+    { as: "orgAdmin", path: listPath, lang },
   );
 }
 
 describe("<OrgTokensPage />", () => {
-  it("lists a link per token with its status and last use or expiry", () => {
+  it("lists a link per token with its status, last use and expiry", () => {
     stubApiTokens([site, off, fresh]);
     mountList();
     cy.getBySel("sub-page-title").should("have.text", "API tokens");
@@ -50,17 +50,63 @@ describe("<OrgTokensPage />", () => {
     cy.getBySel("api-token-list").find("a").should("have.length", 3);
     cy.getBySel("api-token-row-tok-site")
       .should("have.attr", "href", `${listPath}/tok-site`)
-      .and("contain.text", "Sitio")
-      .and("contain.text", "Active")
-      .and("contain.text", "Last used: ");
-    cy.getBySel("api-token-row-tok-off")
-      .should("contain.text", "Disabled")
-      .and("contain.text", "Expires");
-    cy.getBySel("api-token-row-tok-new")
-      .should("contain.text", "Active")
-      .and("contain.text", "Last used: never");
+      .within(() => {
+        cy.getBySel("api-token-name").should("have.text", "Sitio");
+        cy.getBySel("api-token-state").should("have.text", "Active");
+        cy.getBySel("api-token-last-used").should(
+          "have.text",
+          "Last used: 10 dic, 03:00 p. m.",
+        );
+        cy.getBySel("api-token-expires").should("not.exist");
+      });
+    cy.getBySel("api-token-row-tok-off").within(() => {
+      cy.getBySel("api-token-state").should("have.text", "Disabled");
+      cy.getBySel("api-token-last-used").should(
+        "have.text",
+        "Last used: never",
+      );
+      cy.getBySel("api-token-expires").should(
+        "have.text",
+        "Expires 1 de mar de 2027",
+      );
+    });
+    cy.getBySel("api-token-row-tok-new").within(() => {
+      cy.getBySel("api-token-state").should("have.text", "Active");
+      cy.getBySel("api-token-last-used").should(
+        "have.text",
+        "Last used: never",
+      );
+      cy.getBySel("api-token-expires").should("not.exist");
+    });
     cy.getBySel("api-token-row-tok-site").click();
     cy.getBySel("token-screen").should("be.visible");
+  });
+
+  it("speaks Spanish in a row", () => {
+    stubApiTokens([off]);
+    mountList(true, "es");
+    cy.getBySel("api-token-row-tok-off").within(() => {
+      cy.getBySel("api-token-state").should("have.text", "Deshabilitado");
+      cy.getBySel("api-token-last-used").should(
+        "have.text",
+        "Último uso: nunca",
+      );
+      cy.getBySel("api-token-expires").should(
+        "have.text",
+        "Vence el 1 de mar de 2027",
+      );
+    });
+  });
+
+  it("rings the back arrow when it has keyboard focus", () => {
+    stubApiTokens([]);
+    mountList();
+    cy.getBySel("api-tokens-empty").should("be.visible");
+    cy.getBySel("sub-page-back").should("have.css", "box-shadow", "none");
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.getBySel("sub-page-back")
+      .should("have.focus")
+      .and("not.have.css", "box-shadow", "none");
   });
 
   it("says so when there are no tokens", () => {

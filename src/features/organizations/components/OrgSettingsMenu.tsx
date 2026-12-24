@@ -31,7 +31,7 @@ export function OrgSettingsMenu({
             <Link
               to={`/organizations/${orgId}/${key}`}
               data-cy={`org-menu-${key}`}
-              className="flex items-center justify-between gap-2 px-4 py-3 text-sm font-medium hover:bg-accent focus-visible:bg-accent"
+              className="flex items-center justify-between gap-2 px-4 py-3 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {t(label)}
               <ChevronRight

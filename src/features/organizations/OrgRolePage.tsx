@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { useOrgRoles, useUpdateOrgRolePermissions } from "./api/useOrgRoles";
 import { CreateRoleDialog } from "./components/CreateRoleDialog";
 import { DeleteRoleDialog } from "./components/DeleteRoleDialog";
@@ -62,7 +61,7 @@ function OrgRole({ orgId, roleId }: { orgId: string; roleId: string }) {
   }
 
   return (
-    <div className={cn("space-y-6", draft.dirty && "pb-24")}>
+    <div className="space-y-6">
       <SubPageHeader
         title={role?.name ?? t("roles")}
         backTo={listPath}
@@ -71,6 +70,7 @@ function OrgRole({ orgId, roleId }: { orgId: string; roleId: string }) {
       <RolesLoadState
         isLoading={rolesQ.isLoading}
         isError={rolesQ.isError}
+        isFetching={rolesQ.isFetching}
         onRetry={() => rolesQ.refetch()}
       />
       {/* Only once the list arrived without it: never while it loads. */}

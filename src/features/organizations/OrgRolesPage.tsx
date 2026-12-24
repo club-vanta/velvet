@@ -14,7 +14,8 @@ export function OrgRolesPage({ orgId }: { orgId: string }) {
   const navigate = useNavigate();
   const rolesQ = useOrgRoles(orgId);
   const [creating, setCreating] = useState(false);
-  const roles = rolesQ.data?.roles ?? [];
+  // A refetch that fails keeps the cached roles: they stay, under the error.
+  const roles = rolesQ.data?.roles;
 
   return (
     <div className="space-y-6">
@@ -23,7 +24,7 @@ export function OrgRolesPage({ orgId }: { orgId: string }) {
         backTo={`/organizations/${orgId}`}
         backLabel={t("backToOrgSettings")}
         action={
-          rolesQ.isSuccess && (
+          roles && (
             <Button
               size="sm"
               data-cy="role-new"
@@ -37,9 +38,10 @@ export function OrgRolesPage({ orgId }: { orgId: string }) {
       <RolesLoadState
         isLoading={rolesQ.isLoading}
         isError={rolesQ.isError}
+        isFetching={rolesQ.isFetching}
         onRetry={() => rolesQ.refetch()}
       />
-      {rolesQ.isSuccess &&
+      {roles &&
         (roles.length > 0 ? (
           <RoleList orgId={orgId} roles={roles} />
         ) : (

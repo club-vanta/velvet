@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fillPlaceholders, useLanguage } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import {
   ApiTokensForbiddenError,
   useApiTokenCatalog,
@@ -82,6 +81,7 @@ function OrgToken({
   });
   const nameId = useId();
   const reasonId = useId();
+  const nameErrorId = useId();
   const listPath = `/organizations/${orgId}/tokens`;
 
   // A 403 can still come if the role changed since the session loaded.
@@ -89,7 +89,10 @@ function OrgToken({
     !canManage ||
     tokensQ.error instanceof ApiTokensForbiddenError ||
     catalogQ.error instanceof ApiTokensForbiddenError;
-  const failed = tokensQ.isError || catalogQ.isError;
+  // A refetch that fails keeps the cached data: the form stays, under the error.
+  const errored = tokensQ.isError || catalogQ.isError;
+  const failed =
+    (tokensQ.isError && !tokensQ.data) || (catalogQ.isError && !catalogQ.data);
   const loading = tokensQ.isLoading || catalogQ.isLoading;
   // Only once the list arrived without it: never while it loads.
   const notFound = !!tokenId && tokensQ.isSuccess && !token;
@@ -97,6 +100,8 @@ function OrgToken({
   // After a create the bar goes away while the secret shows.
   const showBar = showForm && draft.dirty && !created;
   const blocker = draft.saveBlocker;
+  // Said under the field too, once the viewer has started on the token.
+  const nameMissing = showBar && blocker?.message === "tokenNameRequired";
 
   // A create that resolves while the discard dialog asks keeps the viewer here.
   const { blocker: leaveBlocker } = draft;
@@ -120,7 +125,7 @@ function OrgToken({
   }
 
   return (
-    <div className={cn("space-y-6", showBar && "pb-24")}>
+    <div className="space-y-6">
       <SubPageHeader
         title={
           tokenId ? (token?.name ?? t("apiTokens")) : t("newApiTokenTitle")
@@ -136,7 +141,7 @@ function OrgToken({
         >
           {t("apiTokensForbidden")}
         </p>
-      ) : failed ? (
+      ) : errored ? (
         <Alert variant="destructive" data-cy="api-token-error">
           <AlertDescription className="flex items-center justify-between">
             {tokensQ.isError
@@ -179,8 +184,19 @@ function OrgToken({
               value={draft.form.name}
               maxLength={100}
               onChange={(e) => draft.patch({ name: e.target.value })}
+              aria-invalid={nameMissing || undefined}
+              aria-describedby={nameMissing ? nameErrorId : undefined}
               data-cy="api-token-name-input"
             />
+            {nameMissing && (
+              <p
+                id={nameErrorId}
+                className="text-xs text-destructive"
+                data-cy="api-token-name-error"
+              >
+                {t("tokenNameRequired")}
+              </p>
+            )}
           </div>
 
           <section className="space-y-4" aria-labelledby={`${nameId}-perms`}>

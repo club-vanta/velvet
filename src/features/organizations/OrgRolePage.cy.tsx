@@ -383,6 +383,44 @@ describe("<OrgRolePage />", () => {
     title("Caja");
   });
 
+  it("keeps the roles under the error when a refetch fails, and Retry waits for it", () => {
+    stubRoles();
+    mountRole("role-caja");
+    toggle("stats:view");
+    cy.stubApi("PATCH", "/organizations/{org_id}/roles/{role_id}", {
+      body: makeOrgRole({
+        ...caja,
+        permissions: ["door:checkin", "stats:view"],
+      }),
+      params: { org_id: ORG_ID, role_id: "role-caja" },
+    }).as("saveRole");
+    cy.stubApiError("GET", "/organizations/{org_id}/roles", {
+      statusCode: 500,
+    }).as("refetch");
+    cy.getBySel("role-save").click();
+    cy.wait("@saveRole");
+    cy.wait("@refetch");
+    cy.getBySel("roles-error").should("be.visible");
+    title("Caja");
+    isOn("stats:view");
+    cy.getBySel("sub-page-back").click();
+    // The list refetches its stale data on mount, and fails again.
+    cy.wait("@refetch");
+    cy.getBySel("roles-error").should("be.visible");
+    cy.getBySel("role-list-item-role-caja").should("be.visible");
+    cy.getBySel("role-new").should("be.visible");
+    stubRoles(ROLES, 800);
+    cy.getBySel("roles-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.enabled").click(),
+    );
+    cy.getBySel("roles-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.disabled"),
+    );
+    cy.wait("@getRoles");
+    cy.getBySel("roles-error").should("not.exist");
+    cy.getBySel("role-list-item-role-caja").should("be.visible");
+  });
+
   it("speaks Spanish", () => {
     stubRoles();
     mountRole("role-admin", "es");

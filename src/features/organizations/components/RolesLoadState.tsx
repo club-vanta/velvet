@@ -7,10 +7,13 @@ import { useLanguage } from "@/lib/i18n";
 export function RolesLoadState({
   isLoading,
   isError,
+  isFetching,
   onRetry,
 }: {
   isLoading: boolean;
   isError: boolean;
+  /** A query with data keeps its error while it refetches: Retry waits for it. */
+  isFetching: boolean;
   onRetry: () => void;
 }) {
   const { t } = useLanguage();
@@ -19,7 +22,12 @@ export function RolesLoadState({
       <Alert variant="destructive" data-cy="roles-error">
         <AlertDescription className="flex items-center justify-between">
           {t("failedLoadRoles")}
-          <Button variant="ghost" size="sm" onClick={onRetry}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            disabled={isFetching}
+          >
             {t("retry")}
           </Button>
         </AlertDescription>

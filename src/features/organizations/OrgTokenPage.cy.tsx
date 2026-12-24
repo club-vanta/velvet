@@ -179,7 +179,18 @@ describe("<OrgTokenPage /> new token", () => {
 
   it("disables Save with the reason while the name is empty", () => {
     openNew();
+    // An untouched form does not scold yet.
+    cy.getBySel("api-token-name-error").should("not.exist");
+    nameInput().should("not.have.attr", "aria-invalid");
     pickLevel("meetups", "read");
+    cy.getBySel("api-token-name-error")
+      .should("have.text", "Give the token a name.")
+      .invoke("attr", "id")
+      .then((id) => {
+        nameInput()
+          .should("have.attr", "aria-invalid", "true")
+          .and("have.attr", "aria-describedby", id);
+      });
     cy.getBySel("token-save").should("be.disabled");
     cy.getBySel("unsaved-bar-blocked-reason")
       .should("have.text", "Give the token a name.")
@@ -188,6 +199,8 @@ describe("<OrgTokenPage /> new token", () => {
         cy.getBySel("token-save").should("have.attr", "aria-describedby", id);
       });
     nameInput().type("Bot");
+    cy.getBySel("api-token-name-error").should("not.exist");
+    nameInput().should("not.have.attr", "aria-invalid");
     cy.getBySel("unsaved-bar-blocked-reason").should("not.exist");
     cy.getBySel("token-save").should("be.enabled");
   });
@@ -443,6 +456,60 @@ describe("<OrgTokenPage /> actions", () => {
     cy.getBySel("token-unsaved-bar").should("be.visible");
   });
 
+  it("keeps the form and the list under the error when a refetch fails, and Retry waits for it", () => {
+    cy.stubApi("PATCH", ONE, {
+      body: { ...puerta, status: "disabled" as const },
+      params: { org_id: ORG_ID, token_id: puerta.id },
+    }).as("update");
+    openToken();
+    cy.stubApiError("GET", LIST, { statusCode: 500 }).as("refetch");
+    cy.getBySel("api-token-toggle").click();
+    cy.wait("@update");
+    cy.wait("@refetch");
+    cy.getBySel("api-token-error").should(
+      "contain.text",
+      "Failed to load the tokens",
+    );
+    nameInput().should("have.value", "Puerta");
+    cy.getBySel("sub-page-back").click();
+    // The list refetches its stale data on mount and fails again.
+    // Each failed fetch is tried twice: two after the disable, two now.
+    cy.get("@refetch.all").should("have.length", 4);
+    cy.getBySel("api-tokens-error").should("be.visible");
+    cy.getBySel("api-token-row-tok-door").should("be.visible");
+    cy.getBySel("api-token-new").should("be.visible");
+    stubApiTokens([puerta], { delay: 800 });
+    cy.getBySel("api-tokens-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.enabled").click(),
+    );
+    cy.getBySel("api-tokens-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.disabled"),
+    );
+    cy.wait("@getApiTokens");
+    cy.getBySel("api-tokens-error").should("not.exist");
+    cy.getBySel("api-token-row-tok-door").should("be.visible");
+  });
+
+  it("keeps the new secret and the form when the refetch after a roll fails", () => {
+    const rolled = makeApiTokenCreated(puerta);
+    cy.stubApi("POST", `${ONE}/roll`, {
+      body: rolled,
+      params: { org_id: ORG_ID, token_id: puerta.id },
+    }).as("roll");
+    openToken();
+    typeName("Otro nombre");
+    cy.stubApiError("GET", LIST, { statusCode: 500 }).as("refetch");
+    cy.getBySel("api-token-roll").click();
+    cy.getBySel("api-token-roll-submit").click();
+    cy.wait("@roll");
+    cy.wait("@refetch");
+    cy.getBySel("api-token-error").should("be.visible");
+    cy.getBySel("api-token-secret").should("have.value", rolled.secret);
+    cy.getBySel("api-token-secret-close").click();
+    nameInput().should("have.value", "Otro nombre");
+    cy.getBySel("token-unsaved-bar").should("be.visible");
+  });
+
   it("deletes the token and leaves to the list even with unsaved changes", () => {
     cy.stubApi("DELETE", ONE, {
       body: undefined,
@@ -475,6 +542,17 @@ describe("<OrgTokenPage /> actions", () => {
 
 describe("<OrgTokenPage /> on a phone", () => {
   beforeEach(() => cy.viewport(375, 812));
+
+  it("wraps a long token name in the title instead of cutting it", () => {
+    const name = "Integracion del formulario de inscripciones del sitio web";
+    openToken({ ...puerta, name });
+    cy.getBySel("sub-page-title")
+      .should("have.text", name)
+      .and(([title]) => {
+        expect(title.scrollWidth).to.be.at.most(title.clientWidth);
+        expect(title.getBoundingClientRect().right).to.be.at.most(375);
+      });
+  });
 
   it("fits the new token form", () => {
     openNew();

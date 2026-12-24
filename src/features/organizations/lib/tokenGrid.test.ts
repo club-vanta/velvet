@@ -4,7 +4,6 @@ import type { ApiTokenPermission } from "./apiTokens";
 import {
   canGrant,
   effectivePermissions,
-  impliedBy,
   levelOf,
   levelsOf,
   normalizePermissions,
@@ -159,12 +158,6 @@ describe("effective permissions", () => {
     expect(
       effectivePermissions(set("contact:edit", "guests:edit"), catalog),
     ).toEqual(["guests:read", "guests:edit", "contact:read", "contact:edit"]);
-  });
-
-  it("says which stored key implies a read", () => {
-    const selected = set("guests:edit");
-    expect(impliedBy("guests:read", selected, catalog)).toBe("guests:edit");
-    expect(impliedBy("guests:edit", selected, catalog)).toBeNull();
   });
 
   it("normalizes a list: an edit drops its read", () => {
