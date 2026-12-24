@@ -17,6 +17,7 @@ import { ApiTokenSecretDialog } from "./components/ApiTokenSecretDialog";
 import { DiscardChangesDialog } from "./components/DiscardChangesDialog";
 import { OrgItemNotFound } from "./components/OrgItemNotFound";
 import { SubPageHeader } from "./components/SubPageHeader";
+import { TokenActions } from "./components/TokenActions";
 import { TokenPermissionGrid } from "./components/TokenPermissionGrid";
 import { TokenRestrictions } from "./components/TokenRestrictions";
 import { TokenTemplateSelect } from "./components/TokenTemplateSelect";
@@ -215,7 +216,13 @@ function OrgToken({
           </section>
 
           <TokenWarnings warnings={draft.warnings} />
-          {/* The actions of an existing token (roll, disable, delete) go here. */}
+          {token && (
+            <TokenActions
+              orgId={orgId}
+              token={token}
+              onDeleted={() => draft.leave(listPath)}
+            />
+          )}
         </div>
       )}
 

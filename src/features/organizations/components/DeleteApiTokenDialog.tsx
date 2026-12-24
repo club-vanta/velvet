@@ -18,10 +18,14 @@ export function DeleteApiTokenDialog({
   orgId,
   token,
   onClose,
+  onDeleted,
 }: {
   orgId: string;
   token: ApiToken;
+  /** Cancel or dismiss. */
   onClose: () => void;
+  /** Only after the delete succeeded. */
+  onDeleted: () => void;
 }) {
   const { t } = useLanguage();
   const remove = useDeleteApiToken(orgId);
@@ -45,7 +49,7 @@ export function DeleteApiTokenDialog({
             variant="destructive"
             data-cy="api-token-delete-confirm"
             disabled={remove.isPending}
-            onClick={() => remove.mutate(token.id, { onSuccess: onClose })}
+            onClick={() => remove.mutate(token.id, { onSuccess: onDeleted })}
           >
             {remove.isPending ? t("deletingApiToken") : t("deleteApiToken")}
           </Button>

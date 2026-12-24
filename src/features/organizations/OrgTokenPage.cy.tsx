@@ -402,6 +402,77 @@ describe("<OrgTokenPage /> existing token", () => {
   });
 });
 
+describe("<OrgTokenPage /> actions", () => {
+  beforeEach(() => cy.viewport(1280, 900));
+
+  it("keeps unsaved changes after disabling the token", () => {
+    const disabled = { ...puerta, status: "disabled" as const };
+    cy.stubApi("PATCH", ONE, {
+      body: disabled,
+      params: { org_id: ORG_ID, token_id: puerta.id },
+    }).as("update");
+    openToken();
+    cy.getBySel("api-token-state").should("have.text", "Active");
+    typeName("Otro nombre");
+    stubApiTokens([disabled]);
+    cy.getBySel("api-token-toggle").should("have.text", "Disable").click();
+    cy.wait("@update").its("request.body").should("deep.equal", {
+      status: "disabled",
+    });
+    cy.wait("@getApiTokens");
+    cy.getBySel("api-token-state").should("have.text", "Disabled");
+    cy.getBySel("api-token-toggle").should("have.text", "Enable");
+    nameInput().should("have.value", "Otro nombre");
+    cy.getBySel("token-unsaved-bar").should("be.visible");
+  });
+
+  it("keeps unsaved changes after rolling the token", () => {
+    const rolled = makeApiTokenCreated(puerta);
+    cy.stubApi("POST", `${ONE}/roll`, {
+      body: rolled,
+      params: { org_id: ORG_ID, token_id: puerta.id },
+    }).as("roll");
+    openToken();
+    typeName("Otro nombre");
+    cy.getBySel("api-token-roll").click();
+    cy.getBySel("api-token-roll-submit").click();
+    cy.wait("@roll");
+    cy.getBySel("api-token-secret").should("have.value", rolled.secret);
+    cy.getBySel("api-token-secret-close").click();
+    nameInput().should("have.value", "Otro nombre");
+    cy.getBySel("token-unsaved-bar").should("be.visible");
+  });
+
+  it("deletes the token and leaves to the list even with unsaved changes", () => {
+    cy.stubApi("DELETE", ONE, {
+      body: undefined,
+      statusCode: 204,
+      params: { org_id: ORG_ID, token_id: puerta.id },
+    }).as("delete");
+    openToken();
+    typeName("Otro nombre");
+    cy.getBySel("api-token-delete").click();
+    stubApiTokens([]);
+    cy.getBySel("api-token-delete-confirm").click();
+    cy.wait("@delete");
+    cy.getBySel("token-discard-dialog").should("not.exist");
+    cy.getBySel("api-tokens-empty").should("be.visible");
+  });
+
+  it("stays on the screen when the delete is cancelled", () => {
+    openToken();
+    cy.getBySel("api-token-delete").click();
+    cy.contains("button", "Cancel").click();
+    cy.getBySel("api-token-delete-dialog").should("not.exist");
+    nameInput().should("have.value", "Puerta");
+  });
+
+  it("has no actions on a new token", () => {
+    openNew();
+    cy.getBySel("api-token-actions").should("not.exist");
+  });
+});
+
 describe("<OrgTokenPage /> on a phone", () => {
   beforeEach(() => cy.viewport(375, 812));
 
