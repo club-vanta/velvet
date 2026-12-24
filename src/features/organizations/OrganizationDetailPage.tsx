@@ -8,9 +8,10 @@ import { EditOrgDialog } from "./components/EditOrgDialog";
 import { OrgHeader } from "./components/OrgHeader";
 import { OrgItemNotFound } from "./components/OrgItemNotFound";
 import { OrgSettingsMenu } from "./components/OrgSettingsMenu";
-import { RolesSection } from "./components/RolesSection";
 import { SubPageHeader } from "./components/SubPageHeader";
 import { OrgMembersPage } from "./OrgMembersPage";
+import { OrgRolePage } from "./OrgRolePage";
+import { OrgRolesPage } from "./OrgRolesPage";
 
 /**
  * The route element for /organizations/:orgId/*. React Router keeps it
@@ -87,18 +88,16 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
           <OrgMembersPage orgId={orgId} />
         ))}
       />
-      {/* Until the role screens exist, both paths show the whole section. */}
       <Route
-        path="roles/*"
+        path="roles"
         element={section(show.roles, () => (
-          <div className="space-y-6">
-            <SubPageHeader
-              title={t("roles")}
-              backTo={menuPath}
-              backLabel={t("backToOrgSettings")}
-            />
-            <RolesSection orgId={orgId} />
-          </div>
+          <OrgRolesPage orgId={orgId} />
+        ))}
+      />
+      <Route
+        path="roles/:roleId"
+        element={section(show.roles, () => (
+          <OrgRolePage orgId={orgId} />
         ))}
       />
       {/* Without the permission the screen itself says so. */}

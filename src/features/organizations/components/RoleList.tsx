@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -5,33 +6,32 @@ import { RoleMemberCount } from "./RoleMemberCount";
 
 type OrgRole = components["schemas"]["OrgRolePublic"];
 
-/** The org's roles as a list to pick from (desktop). */
+/** The org's roles, each a link to its screen. `selectedId` is the open one. */
 export function RoleList({
+  orgId,
   roles,
   selectedId,
-  onSelect,
   className,
 }: {
+  orgId: string;
   roles: readonly OrgRole[];
-  selectedId: string | undefined;
-  onSelect: (roleId: string) => void;
+  selectedId?: string;
   className?: string;
 }) {
   const { t } = useLanguage();
   return (
-    <div role="group" aria-label={t("roles")} className={className}>
+    <nav aria-label={t("roles")} className={className}>
       <ul className="space-y-1" data-cy="role-list">
         {roles.map((role) => {
           const selected = role.id === selectedId;
           return (
             <li key={role.id}>
-              <button
-                type="button"
-                aria-current={selected ? "true" : undefined}
+              <Link
+                to={`/organizations/${orgId}/roles/${role.id}`}
+                aria-current={selected ? "page" : undefined}
                 data-cy={`role-list-item-${role.id}`}
-                onClick={() => onSelect(role.id)}
                 className={cn(
-                  "w-full rounded-md px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "block rounded-md px-3 py-2 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   selected
                     ? "bg-secondary font-medium text-foreground"
                     : "text-muted-foreground hover:bg-secondary/50",
@@ -39,11 +39,11 @@ export function RoleList({
               >
                 <span className="block truncate">{role.name}</span>
                 <RoleMemberCount count={role.member_count} />
-              </button>
+              </Link>
             </li>
           );
         })}
       </ul>
-    </div>
+    </nav>
   );
 }

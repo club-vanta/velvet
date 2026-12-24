@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useBlocker } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useBlocker, useNavigate } from "react-router-dom";
 import type { components } from "@/api/types";
 import type { OrgPermission } from "@/domain/session";
 import { samePermissions, setPermission } from "../lib/rolePermissions";
@@ -19,7 +19,8 @@ export type DependencyNote = {
  * the draft is the role's permissions with the switches the viewer moved.
  * While it differs from the saved role, leaving the page asks first
  * (`blocker` for links inside the app, the browser's own prompt for a reload
- * or a closed tab).
+ * or a closed tab). `leave` navigates on purpose (after a create or a
+ * delete) without asking.
  */
 export function useRoleDraft(
   role: OrgRole | undefined,
@@ -38,10 +39,16 @@ export function useRoleDraft(
     own ?? new Set(role?.permissions);
   const dirty = !!own && !!role && !samePermissions(own, role.permissions);
 
-  // Only leaving the page: a search or hash change keeps the section mounted.
+  const navigate = useNavigate();
+  // The predicate reads the last render's `dirty`, so a discard in the same
+  // handler as a navigate would still be blocked: `leave` sets this first.
+  const leavingRef = useRef(false);
+  // Only leaving the page: a search or hash change keeps the screen mounted.
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      !leavingRef.current &&
+      dirty &&
+      currentLocation.pathname !== nextLocation.pathname,
   );
   useEffect(() => {
     if (!dirty) return;
@@ -72,6 +79,11 @@ export function useRoleDraft(
     setNote(null);
   }
 
+  function leave(to: string, opts?: { replace?: boolean }) {
+    leavingRef.current = true;
+    navigate(to, opts);
+  }
+
   return {
     permissions,
     dirty,
@@ -79,6 +91,7 @@ export function useRoleDraft(
     note: role && note?.roleId === role.id ? note : null,
     toggle,
     discard,
+    leave,
     blocker,
   };
 }

@@ -37,7 +37,6 @@ export function PermissionGroup({
   group,
   permissions,
   granted,
-  isAdmin,
   disabled,
   note,
   onToggle,
@@ -45,8 +44,6 @@ export function PermissionGroup({
   group: PermissionGroupKey;
   permissions: readonly PermissionInfo[];
   granted: ReadonlySet<OrgPermission>;
-  /** The Admin role: every switch on and locked. */
-  isAdmin: boolean;
   /** Nothing can change right now (a save is in flight). */
   disabled: boolean;
   note: DependencyNote | null;
@@ -58,26 +55,25 @@ export function PermissionGroup({
 
   return (
     <section aria-labelledby={headingId} data-cy={`role-group-${group}`}>
-      <h4
+      <h2
         id={headingId}
         className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2"
       >
         {t(PERMISSION_GROUP_LABEL[group])}
-      </h4>
+      </h2>
       <ul className="divide-y divide-border rounded-md border">
         {permissions.map((p) => {
-          const reserved = p.reserved_for_admin && !isAdmin;
+          const reserved = p.reserved_for_admin;
           const noteHere = note?.key === p.key ? note : null;
           return (
             <PermissionRow
               key={p.key}
               permission={p.key}
-              checked={isAdmin || (!reserved && granted.has(p.key))}
-              locked={isAdmin || reserved || disabled}
+              checked={!reserved && granted.has(p.key)}
+              locked={reserved || disabled}
               hints={[
                 reserved && t("roleReservedForAdmin"),
-                !isAdmin &&
-                  p.requires.length > 0 &&
+                p.requires.length > 0 &&
                   t("roleRequires").replace("{0}", list(p.requires)),
               ]}
               note={
