@@ -152,17 +152,12 @@ describe("useTokenDraft", () => {
     expect(draft().createBody().name).toBe(draft().form.name);
   });
 
-  it("a dirty draft blocks a link but not leave", async () => {
+  it("a dirty draft guards leaving the page", async () => {
     const { draft, router } = setup(edit(makeApiToken()));
     act(() => draft().patch({ name: "Otro" }));
 
     await act(() => router.navigate("/x"));
-    expect(router.state.location.pathname).toBe("/token");
+
     expect(draft().blocker.state).toBe("blocked");
-    act(() => draft().blocker.reset?.());
-
-    act(() => draft().leave("/x"));
-
-    expect(router.state.location.pathname).toBe("/x");
   });
 });

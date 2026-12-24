@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { useBlocker, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import type { components } from "@/api/types";
 import type { OrgPermission } from "@/domain/session";
 import { samePermissions, setPermission } from "../lib/rolePermissions";
+import { useLeaveGuard } from "./useLeaveGuard";
 
 type OrgRole = components["schemas"]["OrgRolePublic"];
 type PermissionInfo = components["schemas"]["OrgPermissionInfo"];
@@ -17,10 +17,7 @@ export type DependencyNote = {
 /**
  * The unsaved permissions of `role`. Nothing is sent until the caller saves:
  * the draft is the role's permissions with the switches the viewer moved.
- * While it differs from the saved role, leaving the page asks first
- * (`blocker` for links inside the app, the browser's own prompt for a reload
- * or a closed tab). `leave` navigates on purpose (after a create or a
- * delete) without asking.
+ * While it differs from the saved one, `useLeaveGuard` asks before leaving.
  */
 export function useRoleDraft(
   role: OrgRole | undefined,
@@ -39,27 +36,7 @@ export function useRoleDraft(
     own ?? new Set(role?.permissions);
   const dirty = !!own && !!role && !samePermissions(own, role.permissions);
 
-  const navigate = useNavigate();
-  // The predicate reads the last render's `dirty`, so a discard in the same
-  // handler as a navigate would still be blocked: `leave` sets this first.
-  const leavingRef = useRef(false);
-  // Only leaving the page: a search or hash change keeps the screen mounted.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      !leavingRef.current &&
-      dirty &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      // Older Safari and Firefox prompt only with returnValue set.
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const { blocker, leave } = useLeaveGuard(dirty);
 
   function toggle(key: OrgPermission, on: boolean) {
     if (!role) return;
@@ -77,11 +54,6 @@ export function useRoleDraft(
   function discard() {
     setDraft(null);
     setNote(null);
-  }
-
-  function leave(to: string, opts?: { replace?: boolean }) {
-    leavingRef.current = true;
-    navigate(to, opts);
   }
 
   return {

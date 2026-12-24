@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { useBlocker, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import type { components } from "@/api/types";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import {
@@ -13,6 +12,7 @@ import {
   type TokenForm,
 } from "../lib/tokenForm";
 import { TOKEN_TEMPLATE_TEXT, type TemplateText } from "../lib/tokenText";
+import { useLeaveGuard } from "./useLeaveGuard";
 
 type ApiToken = components["schemas"]["ApiToken"];
 type ApiTokenTemplate = components["schemas"]["ApiTokenTemplate"];
@@ -41,10 +41,7 @@ const fresh = (key: string, initial: TokenForm): Draft => ({
  * backend would refuse (`problems`, `saveBlocker`) and the request bodies.
  * An edit starts from the token once per id: a refetch of the same token
  * keeps the changes.
- * While the form differs from the saved one, leaving the page asks first
- * (`blocker` for links inside the app, the browser's own prompt for a reload
- * or a closed tab). `leave` navigates on purpose (after a create or a
- * delete) without asking.
+ * While it differs from the saved one, `useLeaveGuard` asks before leaving.
  */
 export function useTokenDraft({
   mode,
@@ -81,27 +78,7 @@ export function useTokenDraft({
     ? "tokenNameRequired"
     : (problems[0]?.message ?? null);
 
-  const navigate = useNavigate();
-  // The predicate reads the last render's `dirty`, so a discard in the same
-  // handler as a navigate would still be blocked: `leave` sets this first.
-  const leavingRef = useRef(false);
-  // Only leaving the page: a search or hash change keeps the screen mounted.
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      !leavingRef.current &&
-      dirty &&
-      currentLocation.pathname !== nextLocation.pathname,
-  );
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      // Older Safari and Firefox prompt only with returnValue set.
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const { blocker, leave } = useLeaveGuard(dirty);
 
   function change(next: (d: Draft) => Draft) {
     setStored((d) => (d ? next(d) : d));
@@ -126,18 +103,16 @@ export function useTokenDraft({
     }));
   }
 
-  /** After a successful PATCH: the returned token is the new saved form. */
+  /**
+   * Edit mode only: after a successful PATCH the returned token is the new saved form.
+   * After a create the screen calls `leave` instead.
+   */
   function saved(updated: ApiToken) {
     setStored(fresh(updated.id, formFromToken(updated)));
   }
 
   function discard() {
     change((d) => fresh(d.key, d.initial));
-  }
-
-  function leave(to: string, opts?: { replace?: boolean }) {
-    leavingRef.current = true;
-    navigate(to, opts);
   }
 
   return {
