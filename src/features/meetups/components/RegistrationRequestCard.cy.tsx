@@ -159,6 +159,28 @@ describe("<RegistrationRequestCard />", () => {
     );
   });
 
+  it("names the API token that decided and wrote", () => {
+    mountCard({
+      request: {
+        ...approved,
+        decided_by_id: null,
+        decided_by: null,
+        decided_by_token: { id: "tok-1", name: "Bot" },
+        contacted_at: "2026-09-26T21:30:00Z",
+        contacted_by: null,
+        contacted_by_token: { id: "tok-1", name: "Bot" },
+      },
+    });
+    cy.getBySel("request-decided").should(
+      "have.text",
+      "Approved by Bot (API token)",
+    );
+    cy.getBySel("request-contacted").should(
+      "contain.text",
+      "Bot (API token) wrote to them",
+    );
+  });
+
   it("finalized meetup is read-only", () => {
     mountCard({ readOnly: true });
     cy.getBySel("request-approve").should("not.exist");

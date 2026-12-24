@@ -1,4 +1,5 @@
 import type { components } from "@/api/types";
+import { actorName } from "@/domain/actor";
 import { GUEST_TYPE_LABEL, isGuestType } from "@/domain/guest";
 import type { TranslationKey } from "@/lib/i18n";
 
@@ -116,10 +117,7 @@ export function eventBadgeVariant(type: string): EventBadgeVariant {
  * marker when a token acted. Null when nobody is recorded.
  */
 export function eventActorLabel(event: EventLog, t: Translate): string | null {
-  if (event.actor) return event.actor.username;
-  if (event.actor_token)
-    return t("eventActorToken").replace("{0}", event.actor_token.name);
-  return null;
+  return actorName(event.actor?.username, event.actor_token?.name, t);
 }
 
 const GUEST_TYPE_CHANGE_REASON = /^Changed guest_type from (\w+) to (\w+)$/;

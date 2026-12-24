@@ -134,7 +134,7 @@ export interface paths {
     };
     /**
      * Get a single organization
-     * @description Get an organization. Available to members and SITE_ADMIN.
+     * @description Get an organization. Available to members, SITE_ADMIN and API tokens with organization:read.
      */
     get: operations["get_organization_organizations__org_id__get"];
     put?: never;
@@ -268,7 +268,7 @@ export interface paths {
     head?: never;
     /**
      * Ban a guest in this organization (org admin only)
-     * @description Ban a guest in this organization. Records the admin who performed the ban and the reason.
+     * @description Ban a guest in this organization. Records who banned (a user, or an API token with bans:edit) and the reason.
      *
      *     Returns 404 if the guest isn't in this organization.
      *     Returns 409 if the guest is already banned in this organization.
@@ -985,7 +985,7 @@ export interface paths {
      *
      *     Use this when a guest was checked in by mistake. Requires a reason
      *     for the audit trail. Clears has_arrived, arrival_time, arrival_order,
-     *     and checked_in_by_id.
+     *     and checked_in_by_id or checked_in_by_token_id.
      *
      *     Returns 404 if guest not RSVPed to this meetup.
      *     Returns 409 if guest is not currently checked in.
@@ -1012,7 +1012,7 @@ export interface paths {
      *
      *     INVITED, VENDOR, and STAFF guests are exempt from the payment check-in
      *     gate regardless of has_paid - see checkin_guest(). This does not touch
-     *     has_paid, paid_at, or paid_by_id.
+     *     has_paid, paid_at, paid_by_id or paid_by_token_id.
      *
      *     Returns 404 if the guest is not RSVPed to this meetup.
      *     Returns 409 if the meetup is finalized.
@@ -1066,7 +1066,7 @@ export interface paths {
      * @description Undo a payment mark for a guest at this meetup.
      *
      *     Use this when a payment was marked by mistake. Requires a reason for
-     *     the audit trail. Clears has_paid, paid_at, and paid_by_id.
+     *     the audit trail. Clears has_paid, paid_at, paid_by_id and paid_by_token_id.
      *
      *     Returns 404 if guest not RSVPed to this meetup.
      *     Returns 409 if the guest is not currently marked as paid.
@@ -1325,6 +1325,7 @@ export interface paths {
      *     Authorization:
      *       - Any org member: only BAN/UNBAN events (need to know who's banned)
      *       - With events:view_all (org admin, SITE_ADMIN): all events for this guest in this org
+     *       - An API token with events:read: all events, but the ones hidden from tokens
      */
     get: operations["list_guest_events_organizations__org_id__events_guests__guest_id__get"];
     put?: never;
@@ -1349,6 +1350,8 @@ export interface paths {
      *     Authorization:
      *       - Any org member: only their own events (staff_id must match current user)
      *       - With events:view_all (org admin, SITE_ADMIN): any staff member's events in this org
+     *       - An API token with events:read: any member's events. A user who is not a member of
+     *         this org is 404 like a missing one, so a token cannot probe other orgs' users.
      */
     get: operations["list_staff_events_organizations__org_id__events_staff__staff_id__get"];
     put?: never;
@@ -1607,12 +1610,36 @@ export interface paths {
     put?: never;
     /**
      * Create an API token of the organization
-     * @description Create a token with the given permissions and optional expiry.
+     * @description Create a token with the given permissions, optional validity window and optional IP filter.
      *
-     *     The response carries the secret: the only time it is shown. Only its
-     *     SHA-256 is stored. Writes EventLog(API_TOKEN_CREATED) in the same commit.
+     *     The response carries the secret: the only time it is shown. Only its SHA-256 is stored.
+     *     422 if the permissions or restrictions break a rule, 403 if the caller cannot grant a
+     *     permission, 409 past the token limit of the org. Writes EventLog(API_TOKEN_CREATED) in
+     *     the same commit.
      */
     post: operations["create_api_token_organizations__org_id__api_tokens_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{org_id}/api-tokens/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the API token permission catalog, templates and limits
+     * @description What the create and edit forms offer: every permission in catalog order with what it implies
+     *     and requires, the templates and the limits. grantable is false for a permission the caller
+     *     cannot give (the creator cap); today ADMIN and SITE_ADMIN can give every one.
+     */
+    get: operations["get_api_token_catalog_organizations__org_id__api_tokens_catalog_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1630,7 +1657,7 @@ export interface paths {
     put?: never;
     /**
      * Roll an API token's secret, with a grace period for the old one
-     * @description Give the token a new secret, same permissions.
+     * @description Give the token a new secret, same permissions and restrictions.
      *
      *     The current secret keeps working for grace_seconds (0 kills it at once).
      *     Only one previous secret is kept: rolling again during a grace period
@@ -1663,10 +1690,10 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Rename, disable or enable an API token, or change its expiry
-     * @description Change only the fields sent. name and status cannot be null; expires_at
-     *     null removes the expiry. Writes EventLog(API_TOKEN_UPDATED) naming the
-     *     fields that really changed, if any did.
+     * Change an API token: name, status, permissions, validity window or IP filter
+     * @description Change only the fields sent. permissions is the whole new list; ip_filter replaces both
+     *     lists; expires_at and not_before null remove them. The rules are checked on the token as
+     *     it would be stored. Writes EventLog(API_TOKEN_UPDATED) naming what really changed, if anything did.
      */
     patch: operations["update_api_token_organizations__org_id__api_tokens__token_id__patch"];
     trace?: never;
@@ -1680,7 +1707,9 @@ export interface paths {
     };
     /**
      * Check that the calling API token is valid
-     * @description Answer 200 if the Authorization: Bearer API token is valid, 401 if not.
+     * @description Answer 200 if the Authorization: Bearer API token is valid and inside its validity
+     *     window, 401 if not, 429 over its own verify quota. Like Cloudflare's, it ignores the
+     *     token's IP filter, and it does not record a use (last_used_at).
      *
      *     Says nothing else about the token or its org: the Worker uses it only to
      *     check its own configuration.
@@ -1991,8 +2020,11 @@ export interface components {
       /** Permissions */
       permissions: components["schemas"]["ApiTokenPermission"][];
       status: components["schemas"]["ApiTokenStatus"];
+      /** Not Before */
+      not_before: string | null;
       /** Expires At */
       expires_at: string | null;
+      ip_filter: components["schemas"]["ApiTokenIpFilter"];
       /**
        * Created At
        * Format: date-time
@@ -2006,6 +2038,17 @@ export interface components {
       prev_expires_at: string | null;
     };
     /**
+     * ApiTokenCatalog
+     * @description What the create and edit forms offer: every key in catalog order, the templates and the limits.
+     */
+    ApiTokenCatalog: {
+      /** Permissions */
+      permissions: components["schemas"]["ApiTokenPermissionInfo"][];
+      /** Templates */
+      templates: components["schemas"]["ApiTokenTemplate"][];
+      limits: components["schemas"]["ApiTokenLimits"];
+    };
+    /**
      * ApiTokenCreateRequest
      * @description Body of POST /organizations/{org_id}/api-tokens.
      */
@@ -2014,8 +2057,11 @@ export interface components {
       name: string;
       /** Permissions */
       permissions: components["schemas"]["ApiTokenPermission"][];
+      /** Not Before */
+      not_before?: string | null;
       /** Expires At */
       expires_at?: string | null;
+      ip_filter?: components["schemas"]["ApiTokenIpFilterRequest"] | null;
     };
     /**
      * ApiTokenCreated
@@ -2032,8 +2078,11 @@ export interface components {
       /** Permissions */
       permissions: components["schemas"]["ApiTokenPermission"][];
       status: components["schemas"]["ApiTokenStatus"];
+      /** Not Before */
+      not_before: string | null;
       /** Expires At */
       expires_at: string | null;
+      ip_filter: components["schemas"]["ApiTokenIpFilter"];
       /**
        * Created At
        * Format: date-time
@@ -2049,11 +2098,77 @@ export interface components {
       secret: string;
     };
     /**
+     * ApiTokenIpFilter
+     * @description The IP filter of a token, like Cloudflare's: in empty allows any IP; not_in always wins.
+     *
+     *     `in` is a Python keyword, so the field is in_ with the alias "in" on both sides.
+     */
+    ApiTokenIpFilter: {
+      /** In */
+      in: string[];
+      /** Not In */
+      not_in: string[];
+    };
+    /**
+     * ApiTokenIpFilterRequest
+     * @description An IP filter as sent: CIDR ranges (a single IP as /32 or /128), at most MAX_IP_ENTRIES per list.
+     */
+    ApiTokenIpFilterRequest: {
+      /** In */
+      in: string[];
+      /** Not In */
+      not_in: string[];
+    };
+    /** ApiTokenLimits */
+    ApiTokenLimits: {
+      /** Max Ip Entries */
+      max_ip_entries: number;
+      /** Contact Max Days */
+      contact_max_days: number;
+    };
+    /**
      * ApiTokenPermission
-     * @description What an org API token may do. One permission per real integration need.
+     * @description What an org API token may do, as resource:level. The order is the order of the catalog.
      * @enum {string}
      */
-    ApiTokenPermission: "registrations:create";
+    ApiTokenPermission:
+      | "organization:read"
+      | "meetups:read"
+      | "meetups:edit"
+      | "rsvps:read"
+      | "rsvps:edit"
+      | "payments:edit"
+      | "guests:read"
+      | "guests:edit"
+      | "merges:edit"
+      | "contact:read"
+      | "contact:edit"
+      | "bans:read"
+      | "bans:edit"
+      | "registrations:read"
+      | "registrations:edit"
+      | "registrations:create"
+      | "events:read"
+      | "stats:read"
+      | "weather:read"
+      | "weather:edit"
+      | "sync:edit"
+      | "members:read";
+    /**
+     * ApiTokenPermissionInfo
+     * @description One key of the catalog, with its rules. grantable: the caller may give it (the creator cap).
+     */
+    ApiTokenPermissionInfo: {
+      key: components["schemas"]["ApiTokenPermission"];
+      resource: components["schemas"]["TokenResource"];
+      level: components["schemas"]["TokenLevel"];
+      /** Implies */
+      implies: components["schemas"]["ApiTokenPermission"][];
+      /** Requires */
+      requires: components["schemas"]["ApiTokenPermission"][];
+      /** Grantable */
+      grantable: boolean;
+    };
     /**
      * ApiTokenRollRequest
      * @description Body of POST .../api-tokens/{token_id}/roll: how long the old secret keeps working.
@@ -2069,19 +2184,40 @@ export interface components {
      */
     ApiTokenStatus: "active" | "disabled" | "deleted";
     /**
+     * ApiTokenTemplate
+     * @description A starting point for the create form. Velvet holds its name and description.
+     */
+    ApiTokenTemplate: {
+      /** Key */
+      key: string;
+      /** Permissions */
+      permissions: components["schemas"]["ApiTokenPermission"][];
+    };
+    /**
      * ApiTokenUpdateRequest
      * @description Body of PATCH .../api-tokens/{token_id}: partial, by model_fields_set.
      *
      *     status can only toggle between active and disabled; deleting is DELETE.
-     *     expires_at sent as null removes the expiry.
+     *     expires_at and not_before sent as null remove them. name, status,
+     *     permissions and ip_filter cannot be null (422): to remove the IP filter,
+     *     send {"in": [], "not_in": []}. permissions is the whole new list.
      */
     ApiTokenUpdateRequest: {
       /** Name */
-      name?: string | null;
-      /** Status */
-      status?: ("active" | "disabled") | null;
+      name?: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status?: "active" | "disabled";
+      /** Permissions */
+      permissions?: components["schemas"]["ApiTokenPermission"][];
+      /** Not Before */
+      not_before?: string | null;
       /** Expires At */
       expires_at?: string | null;
+      /** Ip Filter */
+      ip_filter?: components["schemas"]["ApiTokenIpFilterRequest"];
     };
     /**
      * ApiTokenVerifyResponse
@@ -2226,6 +2362,7 @@ export interface components {
     /**
      * BanRowPublic
      * @description A ban logged in scope. reason and actor_username are null when not recorded or the actor was deleted.
+     *     actor_token_id and actor_token_name name the API token that banned, when no user did.
      */
     BanRowPublic: {
       /**
@@ -2244,6 +2381,10 @@ export interface components {
       timestamp: string;
       /** Actor Username */
       actor_username: string | null;
+      /** Actor Token Id */
+      actor_token_id: string | null;
+      /** Actor Token Name */
+      actor_token_name: string | null;
     };
     /**
      * BannedGuestListResponse
@@ -2287,6 +2428,7 @@ export interface components {
       /** Banned By Id */
       banned_by_id: number | null;
       banned_by: components["schemas"]["CheckedInByPublic"] | null;
+      banned_by_token: components["schemas"]["EventActorTokenPublic"] | null;
     };
     /** Body_login_auth_token_post */
     Body_login_auth_token_post: {
@@ -2341,7 +2483,7 @@ export interface components {
     };
     /**
      * CheckInResponse
-     * @description Response after successfully checking in a guest.
+     * @description Response after successfully checking in a guest. One of checked_in_by and checked_in_by_token is set.
      */
     CheckInResponse: {
       guest: components["schemas"]["GuestPublic"];
@@ -2352,7 +2494,9 @@ export interface components {
        * Format: date-time
        */
       arrival_time: string;
-      checked_in_by: components["schemas"]["CheckedInByPublic"];
+      checked_in_by: components["schemas"]["CheckedInByPublic"] | null;
+      checked_in_by_token:
+        components["schemas"]["EventActorTokenPublic"] | null;
     };
     /**
      * CheckedInByPublic
@@ -2680,8 +2824,9 @@ export interface components {
      * @description One entry in a guest's displayname history.
      *
      *     A full timeline (one row per value the displayname ever had,
-     *     including the first), not before/after pairs. actor is None for
-     *     SYNC and BACKFILL entries - no human triggered them.
+     *     including the first), not before/after pairs. actor and actor_token
+     *     are None for SYNC and BACKFILL entries - no human triggered them;
+     *     actor_token names the API token that made the change, when no user did.
      */
     GuestDisplaynameHistoryPublic: {
       /** Displayname */
@@ -2694,6 +2839,7 @@ export interface components {
        */
       recorded_at: string;
       actor?: components["schemas"]["EventActorPublic"] | null;
+      actor_token: components["schemas"]["EventActorTokenPublic"] | null;
     };
     /**
      * GuestListResponse
@@ -3655,7 +3801,7 @@ export interface components {
     };
     /**
      * PaymentResponse
-     * @description Response after successfully marking a guest's entrance as paid.
+     * @description Response after successfully marking a guest's entrance as paid. One of paid_by and paid_by_token is set.
      */
     PaymentResponse: {
       guest: components["schemas"]["GuestPublic"];
@@ -3664,7 +3810,8 @@ export interface components {
        * Format: date-time
        */
       paid_at: string;
-      paid_by: components["schemas"]["CheckedInByPublic"];
+      paid_by: components["schemas"]["CheckedInByPublic"] | null;
+      paid_by_token: components["schemas"]["EventActorTokenPublic"] | null;
     };
     /**
      * PaymentStats
@@ -3846,9 +3993,11 @@ export interface components {
       /** Decided By Id */
       decided_by_id: number | null;
       decided_by: components["schemas"]["CheckedInByPublic"] | null;
+      decided_by_token: components["schemas"]["EventActorTokenPublic"] | null;
       /** Contacted At */
       contacted_at: string | null;
       contacted_by: components["schemas"]["CheckedInByPublic"] | null;
+      contacted_by_token: components["schemas"]["EventActorTokenPublic"] | null;
       /** Guest Id */
       guest_id: string | null;
       signals: components["schemas"]["RegistrationSignalsPublic"];
@@ -4212,13 +4361,18 @@ export interface components {
     ServiceStatus: "healthy" | "unhealthy" | "degraded";
     /**
      * StaffCheckinsPublic
-     * @description Check-ins by one staff user. user_id and username are null for check-ins with no recorded checker.
+     * @description Check-ins by one staff user, or by one API token (token_id and token_name, with user_id null).
+     *     user_id, username, token_id and token_name are all null for check-ins with no recorded checker.
      */
     StaffCheckinsPublic: {
       /** User Id */
       user_id: number | null;
       /** Username */
       username: string | null;
+      /** Token Id */
+      token_id: string | null;
+      /** Token Name */
+      token_name: string | null;
       /** Checkins */
       checkins: number;
     };
@@ -4363,6 +4517,32 @@ export interface components {
       /** No Show Rate */
       no_show_rate: number | null;
     };
+    /**
+     * TokenLevel
+     * @description read views; edit changes and includes read; create is only the website's registration form.
+     * @enum {string}
+     */
+    TokenLevel: "read" | "edit" | "create";
+    /**
+     * TokenResource
+     * @description What a token permission is about: always inside the token's own organization.
+     * @enum {string}
+     */
+    TokenResource:
+      | "organization"
+      | "meetups"
+      | "rsvps"
+      | "payments"
+      | "guests"
+      | "merges"
+      | "contact"
+      | "bans"
+      | "registrations"
+      | "events"
+      | "stats"
+      | "weather"
+      | "sync"
+      | "members";
     /**
      * TokenResponse
      * @description Response returned after successful authentication.
@@ -4980,6 +5160,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   update_organization_organizations__org_id__patch: {
@@ -5107,6 +5296,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -5377,6 +5575,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   list_guest_meetups_organizations__org_id__guests__guest_id__meetups_get: {
@@ -5434,6 +5641,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -5501,6 +5717,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -5576,6 +5801,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   geocode_address_organizations__org_id__geocode_get: {
@@ -5630,6 +5864,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -6840,6 +7083,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   create_meetup_organizations__org_id__meetups__post: {
@@ -6895,6 +7147,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -6979,6 +7240,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   sync_meetup_guests_organizations__org_id__meetups__meetup_id__sync_post: {
@@ -7045,6 +7315,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Mazmo API error */
@@ -7124,6 +7403,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_meetup_stats_organizations__org_id__meetups__meetup_id__stats_get: {
@@ -7181,6 +7469,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -7252,6 +7549,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   checkin_guest_organizations__org_id__meetups__meetup_id__guests__guest_id__checkin_post: {
@@ -7321,6 +7627,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   undo_checkin_guest_organizations__org_id__meetups__meetup_id__guests__guest_id__undo_checkin_patch: {
@@ -7387,6 +7702,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -7467,6 +7791,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   mark_guest_paid_organizations__org_id__meetups__meetup_id__guests__guest_id__payment_patch: {
@@ -7534,6 +7867,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -7609,6 +7951,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   enable_payment_requirement_organizations__org_id__meetups__meetup_id__enable_payment_patch: {
@@ -7677,6 +8028,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   update_meetup_location_organizations__org_id__meetups__meetup_id__location_patch: {
@@ -7733,6 +8093,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -7808,6 +8177,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   finalize_meetup_organizations__org_id__meetups__meetup_id__finalize_patch: {
@@ -7874,6 +8252,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -7944,6 +8331,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_meetup_weather_organizations__org_id__meetups__meetup_id__weather_get: {
@@ -8001,6 +8397,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -8069,6 +8474,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Weather provider error */
@@ -8164,6 +8578,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   list_meetup_events_organizations__org_id__events_meetups__meetup_id__get: {
@@ -8241,6 +8664,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -8322,6 +8754,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -8407,6 +8848,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_attendance_stats_organizations__org_id__stats_attendance_get: {
@@ -8465,6 +8915,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -8537,6 +8996,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_no_show_stats_organizations__org_id__stats_no_shows_get: {
@@ -8595,6 +9063,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -8667,6 +9144,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_retention_stats_organizations__org_id__stats_retention_get: {
@@ -8725,6 +9211,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -8797,6 +9292,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   get_weather_stats_organizations__org_id__stats_weather_get: {
@@ -8855,6 +9359,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -8924,6 +9437,15 @@ export interface operations {
       };
       /** @description Validation error */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -9170,6 +9692,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Token limit of the organization */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
       /** @description Validation error */
       422: {
         headers: {
@@ -9177,6 +9708,64 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+    };
+  };
+  get_api_token_catalog_organizations__org_id__api_tokens_catalog_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        org_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The catalog, in the order of the grid */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiTokenCatalog"];
+        };
+      };
+      /** @description Invalid or missing credentials */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Not a member, or the role lacks the permission */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Organization not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -9384,6 +9973,15 @@ export interface operations {
       };
       /** @description Invalid API token */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -9689,7 +10287,7 @@ export interface operations {
           "application/json": unknown;
         };
       };
-      /** @description Token without permission */
+      /** @description The API token cannot do this */
       403: {
         headers: {
           [name: string]: unknown;
@@ -9709,6 +10307,15 @@ export interface operations {
       };
       /** @description Invalid field */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -9750,6 +10357,15 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description The API token cannot do this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
       /** @description Meetup or request not found in this organization */
       404: {
         headers: {
@@ -9766,6 +10382,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -9837,6 +10462,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   reject_registration_request_organizations__org_id__meetups__meetup_id__registration_requests__request_id__reject_post: {
@@ -9906,6 +10540,15 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
     };
   };
   mark_registration_request_contacted_organizations__org_id__meetups__meetup_id__registration_requests__request_id__contacted_post: {
@@ -9973,6 +10616,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Quota of the API token used up */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
         };
       };
     };

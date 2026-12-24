@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
+import { actorName } from "@/domain/actor";
 import { formatFullDateTime } from "@/lib/format";
-import { useLanguage, type TranslationKey } from "@/lib/i18n";
+import { fillPlaceholders, useLanguage, type TranslationKey } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { TimelineItem } from "./ProfileSection";
 
@@ -25,11 +26,10 @@ export function NameHistoryItem({
   const sourceKey = Object.hasOwn(SOURCE_LABEL, entry.source)
     ? SOURCE_LABEL[entry.source]
     : undefined;
+  const actor = actorName(entry.actor?.username, entry.actor_token?.name, t);
   const meta = [
     sourceKey ? t(sourceKey) : entry.source,
-    entry.actor
-      ? t("historyByActor").replace("{0}", entry.actor.username)
-      : null,
+    actor ? fillPlaceholders(t("historyByActor"), [actor]) : null,
     formatFullDateTime(entry.recorded_at),
   ].filter(Boolean);
 

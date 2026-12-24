@@ -33,6 +33,22 @@ describe("<BanReason />", () => {
     cy.checkA11yAA('[data-cy="wrap"]');
   });
 
+  it("names the API token that vanted the guest", () => {
+    respond([
+      {
+        ...BAN,
+        banned_by_id: null,
+        banned_by: null,
+        banned_by_token: { id: "tok-1", name: "Puerta" },
+      },
+    ]);
+    mount();
+    cy.getBySel("ban-reason-author").should(
+      "have.text",
+      "– Vanted by Puerta (API token)",
+    );
+  });
+
   it("leaves the author out when the ban has none", () => {
     respond([{ ...BAN, banned_by_id: null, banned_by: null }]);
     mount();

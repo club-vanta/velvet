@@ -82,6 +82,25 @@ describe("<NameHistory />", () => {
       );
   });
 
+  it("names an API token that changed the name", () => {
+    stubHistory(
+      makeNameHistory([
+        makeNameHistoryEntry({
+          displayname: "Juan",
+          source: "MANUAL_EDIT",
+          recorded_at: "2026-10-11T03:00:00Z",
+          actor: null,
+          actor_token: { id: "tok-1", name: "Puerta" },
+        }),
+      ]),
+    );
+    mount();
+    cy.getBySel("history-meta").should(
+      "have.text",
+      `Manual · by Puerta (API token) · ${formatFullDateTime("2026-10-11T03:00:00Z")}`,
+    );
+  });
+
   it("uses Spanish source labels", () => {
     stubHistory();
     mount("es");

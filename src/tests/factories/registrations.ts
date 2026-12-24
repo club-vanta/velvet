@@ -17,8 +17,10 @@ export function makeRegistrationRequest(
     decided_at: null,
     decided_by_id: null,
     decided_by: null,
+    decided_by_token: null,
     contacted_at: null,
     contacted_by: null,
+    contacted_by_token: null,
     guest_id: null,
     signals: {
       guest_id: null,

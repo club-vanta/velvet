@@ -41,6 +41,16 @@ describe("<VantedRow />", () => {
     cy.get("@onUnban").should("have.been.calledOnceWith", ZOE);
   });
 
+  it("names the API token that vanted", () => {
+    mount(false, false, {
+      ...ZOE,
+      banned_by_id: null,
+      banned_by: null,
+      banned_by_token: { id: "tok-1", name: "Puerta" },
+    });
+    cy.getBySel("vanted-by").should("have.text", "Puerta (API token)");
+  });
+
   it("leaves out who vanted when the author isn't recorded", () => {
     mount(false, false, { ...ZOE, banned_by_id: null, banned_by: null });
     cy.getBySel("vanted-at").should("exist");

@@ -18,6 +18,7 @@ export function makeCheckInResponse(
     arrival_order: 1,
     arrival_time: "2026-10-01T23:15:00Z",
     checked_in_by: DOOR_USER,
+    checked_in_by_token: null,
     ...overrides,
   };
 }
@@ -29,6 +30,7 @@ export function makePaymentResponse(
     guest: makeGuest(),
     paid_at: "2026-10-01T23:10:00Z",
     paid_by: DOOR_USER,
+    paid_by_token: null,
     ...overrides,
   };
 }

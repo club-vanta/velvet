@@ -47,6 +47,7 @@ export function makeBannedGuest(
     banned_reason: "Harassed another guest",
     banned_by_id: 2,
     banned_by: { id: 2, username: "owner" },
+    banned_by_token: null,
     ...overrides,
   };
 }

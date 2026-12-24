@@ -4,7 +4,9 @@ import {
   ORG_ID,
   makeOperationsStats,
   makeOperationsSummary,
+  makeBanRow,
   makePaymentStats,
+  makeStaffCheckins,
 } from "@/tests/factories";
 import {
   LAST_3_MONTHS,
@@ -300,6 +302,44 @@ describe("<OperationsTab />", () => {
       "Sin registro",
     ]);
     shouldListParts(rows, "stats-staff-count", ["200", "70", "30"]);
+  });
+
+  it("gives each API token its own row, named as a token", () => {
+    stubOperations(
+      makeOperationsStats({
+        staff: [
+          makeStaffCheckins(),
+          makeStaffCheckins({
+            user_id: null,
+            username: null,
+            token_id: "tok-1",
+            token_name: "Puerta",
+            checkins: 40,
+          }),
+          makeStaffCheckins({ user_id: null, username: null, checkins: 30 }),
+        ],
+        ban_list: [
+          makeBanRow({
+            actor_username: null,
+            actor_token_id: "tok-1",
+            actor_token_name: "Puerta",
+          }),
+        ],
+      }),
+    );
+    mountTab();
+    const rows = [
+      "stats-staff-1",
+      "stats-staff-token-tok-1",
+      "stats-staff-none",
+    ];
+    shouldListParts(rows, "stats-staff-name", [
+      "door",
+      "Puerta (token de API)",
+      "Sin registro",
+    ]);
+    shouldListParts(rows, "stats-staff-count", ["200", "40", "30"]);
+    cy.getBySel("stats-ban-actor").should("have.text", "Puerta (token de API)");
   });
 
   it("lists the bans linked to the guest, with dashes for a missing reason or actor", () => {

@@ -1,5 +1,6 @@
 import {
   VANTA,
+  stubApiTokenCatalog,
   stubApiTokens,
   stubOrganizationDetail,
 } from "../../support/routes/organizations";
@@ -19,7 +20,7 @@ describe("Organization API tokens", () => {
     cy.wait(["@getOrg", "@getMembers", "@getApiTokens"]);
   });
 
-  it("creates, rolls, disables and deletes a token", () => {
+  it("creates, edits, rolls, disables and deletes a token", () => {
     cy.getBySel("api-tokens-empty").should("be.visible");
 
     // Create: the secret shows once, then the list has the token.
@@ -29,16 +30,46 @@ describe("Organization API tokens", () => {
       params: { org_id: VANTA.id },
     }).as("createToken");
     stubApiTokens([token], { orgId: VANTA.id });
+    stubApiTokenCatalog({ orgId: VANTA.id });
     cy.getBySel("api-token-new").click();
-    cy.getBySel("api-token-name").type("Sitio");
-    cy.getBySel("api-token-perm-registrations:create").click();
-    cy.getBySel("api-token-create-submit").click();
-    cy.wait("@createToken");
+    cy.wait("@getApiTokenCatalog");
+    cy.getBySel("token-template-website_registrations").click();
+    cy.getBySel("api-token-name-input").clear();
+    cy.getBySel("api-token-name-input").type("Sitio");
+    cy.getBySel("api-token-next").click();
+    cy.getBySel("token-worker-note").should("be.visible");
+    cy.getBySel("api-token-next").click();
+    cy.getBySel("api-token-submit").click();
+    cy.wait("@createToken")
+      .its("request.body")
+      .should("deep.equal", {
+        name: "Sitio",
+        permissions: ["registrations:create"],
+        not_before: null,
+        expires_at: null,
+        ip_filter: { in: [], not_in: [] },
+      });
     cy.getBySel("api-token-secret").should("have.value", created.secret);
     cy.getBySel("api-token-secret-close").click();
     cy.wait("@getApiTokens");
     cy.getBySel("api-token-row-tok-1").should("be.visible");
     cy.contains(created.secret).should("not.exist");
+
+    // Edit: only the new name is sent.
+    cy.stubApi("PATCH", "/organizations/{org_id}/api-tokens/{token_id}", {
+      body: { ...token, name: "Sitio web" },
+      params: { org_id: VANTA.id, token_id: "tok-1" },
+    }).as("editToken");
+    cy.getBySel("api-token-edit").click();
+    cy.getBySel("api-token-name-input").clear();
+    cy.getBySel("api-token-name-input").type("Sitio web");
+    cy.getBySel("api-token-next").click();
+    cy.getBySel("api-token-next").click();
+    cy.getBySel("api-token-submit").click();
+    cy.wait("@editToken")
+      .its("request.body")
+      .should("deep.equal", { name: "Sitio web" });
+    cy.getBySel("api-token-dialog").should("not.exist");
 
     // Roll with a week of grace.
     const rolled = makeApiTokenCreated({

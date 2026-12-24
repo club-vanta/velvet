@@ -22,6 +22,23 @@ describe("<VantAlert />", () => {
     cy.checkA11yAA();
   });
 
+  it("names the API token that vanted", () => {
+    cy.mount(
+      <VantAlert
+        ban={{
+          ...BAN,
+          banned_by_id: null,
+          banned_by: null,
+          banned_by_token: { id: "tok-1", name: "Puerta" },
+        }}
+      />,
+    );
+    cy.getBySel("guest-vant-since").should(
+      "have.text",
+      `Since ${formatFullDateTime("2026-08-22T03:00:00Z")}, by Puerta (API token)`,
+    );
+  });
+
   it("leaves out who vanted when the author isn't recorded", () => {
     cy.mount(
       <VantAlert ban={{ ...BAN, banned_by_id: null, banned_by: null }} />,

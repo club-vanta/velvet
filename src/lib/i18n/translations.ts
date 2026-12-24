@@ -1,3 +1,4 @@
+import * as apiTokens from "./messages/apiTokens";
 import * as auth from "./messages/auth";
 import * as common from "./messages/common";
 import * as dashboard from "./messages/dashboard";
@@ -34,6 +35,7 @@ export const messageModules = {
   mazmo,
   staff,
   organizations,
+  apiTokens,
   roles,
   stats,
   statsSegment,
@@ -54,6 +56,7 @@ export const translations = {
     ...mazmo.en,
     ...staff.en,
     ...organizations.en,
+    ...apiTokens.en,
     ...roles.en,
     ...stats.en,
     ...statsSegment.en,
@@ -72,6 +75,7 @@ export const translations = {
     ...mazmo.es,
     ...staff.es,
     ...organizations.es,
+    ...apiTokens.es,
     ...roles.es,
     ...stats.es,
     ...statsSegment.es,

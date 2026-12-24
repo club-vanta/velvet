@@ -11,6 +11,7 @@ export function makeNameHistoryEntry(
     source: "SYNC",
     recorded_at: "2026-09-01T00:00:00Z",
     actor: null,
+    actor_token: null,
     ...overrides,
   };
 }

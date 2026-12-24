@@ -3,13 +3,7 @@ import type { TranslationKey } from "@/lib/i18n";
 
 type ApiToken = components["schemas"]["ApiToken"];
 export type ApiTokenPermission = components["schemas"]["ApiTokenPermission"];
-export type ApiTokenState = "active" | "disabled" | "expired";
-
-/** Every permission a token can get, with its label. */
-export const API_TOKEN_PERMISSIONS: readonly {
-  value: ApiTokenPermission;
-  label: TranslationKey;
-}[] = [{ value: "registrations:create", label: "permRegistrationsCreate" }];
+export type ApiTokenState = "active" | "pending" | "disabled" | "expired";
 
 /** How long the previous secret keeps working after a roll. */
 export const GRACE_OPTIONS: readonly {
@@ -27,19 +21,13 @@ export const GRACE_OPTIONS: readonly {
 export const DEFAULT_GRACE_SECONDS = 86400;
 
 /**
- * The expiry for a date input's value: the end of that day in local time, so
- * a token "until March 1st" works all of March 1st. No date, no expiry.
+ * What the token does now: a disabled token says so even once expired, and
+ * one before its `not_before` is not valid yet (the backend answers 401).
  */
-export function expiresAtFromDate(date: string): string | null {
-  if (!date) return null;
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day, 23, 59, 59).toISOString();
-}
-
-/** What the token does now: a disabled token says so even once expired. */
 export function apiTokenState(token: ApiToken, now: Date): ApiTokenState {
   if (token.status === "disabled") return "disabled";
   if (token.expires_at && new Date(token.expires_at) <= now) return "expired";
+  if (token.not_before && new Date(token.not_before) > now) return "pending";
   return "active";
 }
 
