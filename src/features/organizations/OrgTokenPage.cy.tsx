@@ -126,6 +126,28 @@ describe("<OrgTokenPage /> new token", () => {
     cy.contains(created.secret).should("not.exist");
   });
 
+  it("stays while the create runs, then shows the secret", () => {
+    const created = makeApiTokenCreated({ id: "tok-bot", name: "Bot" });
+    cy.stubApi("POST", LIST, {
+      body: created,
+      statusCode: 201,
+      delay: 1500,
+    }).as("create");
+    openNew();
+    nameInput().type("Bot");
+    pickLevel("sync", "edit");
+    cy.getBySel("token-save").click();
+    cy.getBySel("sub-page-back").click();
+    cy.getBySel("token-discard-dialog")
+      .findBySel("dialog-confirm")
+      .should("be.disabled");
+    cy.getBySel("sub-page-title").should("have.text", "New API token");
+    cy.wait("@create");
+    cy.getBySel("api-token-secret").should("have.value", created.secret);
+    cy.getBySel("token-discard-dialog").should("not.exist");
+    cy.getBySel("sub-page-title").should("have.text", "New API token");
+  });
+
   it("keeps a typed name when picking a template", () => {
     openNew();
     typeName("Mi puerta");
@@ -260,9 +282,15 @@ describe("<OrgTokenPage /> loading and access", () => {
       "contain.text",
       "Failed to load the permissions",
     );
-    stubApiTokenCatalog();
-    cy.getBySel("api-token-error").contains("button", "Retry").click();
-    cy.wait("@getApiTokenCatalog");
+    cy.stubApi("GET", CATALOG, {
+      body: makeApiTokenCatalog(),
+      delay: 800,
+    }).as("getCatalog");
+    cy.getBySel("api-token-retry").should("have.text", "Retry").click();
+    // A query with no data goes back to loading: the skeleton is the feedback.
+    cy.getBySel("api-token-error").should("not.exist");
+    cy.getBySel("api-token-loading").should("be.visible");
+    cy.wait("@getCatalog");
     nameInput().should("be.visible");
   });
 
@@ -275,9 +303,13 @@ describe("<OrgTokenPage /> loading and access", () => {
   });
 
   it("shows the forbidden line without the permission, asking nothing", () => {
+    stubApiTokens([puerta]);
+    stubApiTokenCatalog();
     mountTokens(`${listPath}/new`, false);
     cy.getBySel("api-tokens-forbidden").should("be.visible");
     nameInput().should("not.exist");
+    cy.get("@getApiTokens.all").should("have.length", 0);
+    cy.get("@getApiTokenCatalog.all").should("have.length", 0);
   });
 
   it("shows not found for an unknown token id", () => {

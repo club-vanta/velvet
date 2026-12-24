@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useParams } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -76,6 +76,8 @@ function OrgToken({
     mode: tokenId ? "edit" : "new",
     token,
     catalog,
+    // The secret is showing: closing it leaves to the token on purpose.
+    guard: !created,
   });
   const nameId = useId();
   const reasonId = useId();
@@ -94,6 +96,12 @@ function OrgToken({
   // After a create the bar goes away while the secret shows.
   const showBar = showForm && draft.dirty && !created;
   const blocker = draft.saveBlocker;
+
+  // A create that resolves while the discard dialog asks keeps the viewer here.
+  const { blocker: leaveBlocker } = draft;
+  useEffect(() => {
+    if (created && leaveBlocker.state === "blocked") leaveBlocker.reset();
+  }, [created, leaveBlocker]);
 
   function onSave() {
     if (blocker) return;
@@ -133,7 +141,14 @@ function OrgToken({
             {tokensQ.isError
               ? t("failedLoadApiTokens")
               : t("failedLoadTokenCatalog")}
-            <Button variant="ghost" size="sm" onClick={retry}>
+            {/* A query with data keeps its error while it refetches: no second click. */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={retry}
+              disabled={tokensQ.isFetching || catalogQ.isFetching}
+              data-cy="api-token-retry"
+            >
               {t("retry")}
             </Button>
           </AlertDescription>
@@ -234,7 +249,7 @@ function OrgToken({
           }
         />
       )}
-      {draft.blocker.state === "blocked" && (
+      {draft.blocker.state === "blocked" && !created && (
         <DiscardChangesDialog
           title={t("tokenDiscardTitle")}
           onKeepEditing={() => draft.blocker.reset?.()}
@@ -242,6 +257,8 @@ function OrgToken({
             draft.discard();
             draft.blocker.proceed?.();
           }}
+          // Leaving now would lose the secret the create returns.
+          pending={create.isPending}
           data-cy="token-discard-dialog"
         />
       )}

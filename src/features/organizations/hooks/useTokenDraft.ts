@@ -54,10 +54,13 @@ export function useTokenDraft({
   mode,
   token,
   catalog,
+  guard = true,
 }: {
   mode: "new" | "edit";
   token: ApiToken | undefined;
   catalog: Catalog | undefined;
+  /** False stops asking before leaving, for example once a create succeeded. */
+  guard?: boolean;
 }) {
   const { t } = useLanguage();
   const key = mode === "new" ? NEW : token?.id;
@@ -87,7 +90,7 @@ export function useTokenDraft({
     ? { message: "tokenNameRequired", values: [] }
     : (problems[0] ?? null);
 
-  const { blocker, leave } = useLeaveGuard(dirty);
+  const { blocker, leave } = useLeaveGuard(dirty && guard);
 
   function change(next: (d: Draft) => Draft) {
     setStored((d) => (d ? next(d) : d));

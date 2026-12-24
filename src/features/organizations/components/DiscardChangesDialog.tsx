@@ -6,11 +6,14 @@ export function DiscardChangesDialog({
   title,
   onDiscard,
   onKeepEditing,
+  pending = false,
   "data-cy": dataCy,
 }: {
   title: string;
   onDiscard: () => void;
   onKeepEditing: () => void;
+  /** Discard is off while a save that must not be abandoned runs. */
+  pending?: boolean;
   "data-cy": string;
 }) {
   const { t } = useLanguage();
@@ -21,7 +24,7 @@ export function DiscardChangesDialog({
       confirmLabel={t("roleDiscard")}
       cancelLabel={t("roleKeepEditing")}
       destructive
-      isPending={false}
+      isPending={pending}
       onConfirm={onDiscard}
       onClose={onKeepEditing}
       data-cy={dataCy}
