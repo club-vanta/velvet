@@ -39,15 +39,15 @@ The owner wants it to work like Discord's settings: a short menu, one screen per
 All under the existing `OrganizationDetailPage`, which stays keyed by `orgId`.
 Nested routes in `app/App.tsx`:
 
-| Path | Screen |
-|------|--------|
-| `/organizations/:orgId` | Header (name, slug, edit org for site admins) and the menu |
-| `/organizations/:orgId/members` | `MembersSection` as it is today |
-| `/organizations/:orgId/roles` | Role list |
-| `/organizations/:orgId/roles/:roleId` | One role |
-| `/organizations/:orgId/tokens` | Token list |
-| `/organizations/:orgId/tokens/new` | New token |
-| `/organizations/:orgId/tokens/:tokenId` | One token |
+| Path                                    | Screen                                                     |
+| --------------------------------------- | ---------------------------------------------------------- |
+| `/organizations/:orgId`                 | Header (name, slug, edit org for site admins) and the menu |
+| `/organizations/:orgId/members`         | `MembersSection` as it is today                            |
+| `/organizations/:orgId/roles`           | Role list                                                  |
+| `/organizations/:orgId/roles/:roleId`   | One role                                                   |
+| `/organizations/:orgId/tokens`          | Token list                                                 |
+| `/organizations/:orgId/tokens/new`      | New token                                                  |
+| `/organizations/:orgId/tokens/:tokenId` | One token                                                  |
 
 The route gate stays as it is: the whole `/organizations/:orgId/*` tree is behind `members:manage` in the active org (`app/App.tsx:76-81`, `app/access.ts`). The nested routes go under that same gate, either as child routes with an `<Outlet>` in `OrganizationDetailPage` or as `/:orgId/*` with child `<Routes>`; `key={orgId}` stays on the parent.
 Every sub-screen has a back arrow to its fixed parent path (not history back: a deep link would leave the app) and a heading (h1) with the section or item name. The menu keeps today's arrow to `/organizations`; `OrgHeader` gets the back target and label as props.

@@ -43,6 +43,7 @@
 ### Task 1: Menu, nested routes, members screen
 
 **Files:**
+
 - Modify: `src/app/App.tsx` (route path `/organizations/:orgId/*`, same `members:manage` gate)
 - Modify: `src/features/organizations/OrganizationDetailPage.tsx` (header + child `<Routes>`; index route renders the menu)
 - Create: `src/features/organizations/components/OrgSettingsMenu.tsx`
@@ -52,6 +53,7 @@
 - Test: `src/features/organizations/components/OrgSettingsMenu.cy.tsx`, update `cypress/e2e/organizations/organization-detail.cy.ts`, `organization-members.cy.ts`, `add-member.cy.ts`, `organizations-list.cy.ts` (it waits for `@getMembers` after opening an org), `organization-roles.cy.ts` and `api-tokens.cy.ts` (visit `/roles` and `/tokens`)
 
 **Interfaces:**
+
 - Produces:
   - `OrgSettingsMenu({ orgId, show }: { orgId: string; show: { members: boolean; roles: boolean; tokens: boolean } })`: a `<nav>` with a list of `<Link>` rows to `members`, `roles`, `tokens`, chevron at the right, `data-cy="org-menu-<members|roles|tokens>"`.
   - `SubPageHeader({ title, backTo, backLabel, action }: { title: string; backTo: string; backLabel: string; action?: ReactNode })`: back arrow link (`aria-label={backLabel}`), `<h1>` title, optional action at the right.
@@ -69,6 +71,7 @@
 ### Task 2: Role list and role screens
 
 **Files:**
+
 - Create: `src/features/organizations/OrgRolesPage.tsx` (`/roles`: `SubPageHeader` with "Nuevo rol" action, `RoleList` as links, loading/error/empty)
 - Create: `src/features/organizations/OrgRolePage.tsx` (`/roles/:roleId`: list at the left on `md`, `RoleDetail`, `UnsavedChangesBar`, dialogs; rendered with `key={roleId}`)
 - Modify: `src/features/organizations/OrganizationDetailPage.tsx` (wire both role routes)
@@ -79,6 +82,7 @@
 - Test: `src/features/organizations/OrgRolePage.cy.tsx`, `OrgRolesPage.cy.tsx`, `src/features/organizations/OrganizationDetailPage.cy.tsx`, update `cypress/e2e/organizations/organization-roles.cy.ts`. Every case of `RolesSection.cy.tsx` (switch toggles, dependency notes, reserved permissions, save, discard, create, delete, errors) moves to the new page tests; none is dropped.
 
 **Interfaces:**
+
 - Consumes: `SubPageHeader`, `OrgItemNotFound` (Task 1); `useOrgRoles`, `useUpdateOrgRolePermissions`, `useRoleDraft`, `CreateRoleDialog`, `DeleteRoleDialog`, `DiscardChangesDialog`, `UnsavedChangesBar` as they are.
 - Produces: `UnsavedChangesBar` gains `label?: string` (default `t("roleUnsaved")`), `cy?: string` (default `"role-unsaved-bar"`), and `blockedReason?: { id: string; text: string }` (when set: Save disabled, the text shown in the bar, Save has `aria-describedby={id}`). Task 5 uses these.
 
@@ -98,11 +102,13 @@
 ### Task 3: Token form logic
 
 **Files:**
+
 - Modify: `src/features/organizations/lib/tokenForm.ts`
 - Create: `src/features/organizations/hooks/useTokenDraft.ts`
 - Test: `src/features/organizations/lib/tokenForm.test.ts`, `src/features/organizations/hooks/useTokenDraft.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `applyTemplate(form: TokenForm, permissions: readonly ApiTokenPermission[], catalog: Catalog, opts: { name: string; expiresInDays?: number; now: Date }): TokenForm`: replaces `permissions` (normalized as `formFromTemplate` does) and `expires` (`NO_DATE` when no `expiresInDays`), sets `name` only when `form.name.trim() === ""`, keeps `ipIn`, `ipNotIn`, `notBefore`. `formFromTemplate` stays until Task 5 deletes it with `ApiTokenDialog`.
   - `templateWouldOverwrite(form: TokenForm): boolean`: true when `form.permissions.length > 0` or `form.expires.date !== ""`.
@@ -135,6 +141,7 @@
 ### Task 4: Token list screen
 
 **Files:**
+
 - Create: `src/features/organizations/OrgTokensPage.tsx` (`SubPageHeader` with "Nuevo token" linking to `tokens/new`, rows, loading/error with retry/empty/forbidden)
 - Create: `src/features/organizations/components/ApiTokenListItem.tsx` (one `<Link>` row: name; status, then last use or expiry; `data-cy="api-token-row-<id>"`)
 - Modify: `src/features/organizations/OrganizationDetailPage.tsx` (`tokens` renders `OrgTokensPage`; `tokens/new` and `tokens/:tokenId` still redirect to `tokens` until Task 5)
@@ -144,6 +151,7 @@
 - Test: `src/features/organizations/OrgTokensPage.cy.tsx`
 
 **Interfaces:**
+
 - Consumes: `useApiTokens`, `ApiTokensForbiddenError`, `SubPageHeader`.
 - Produces: nothing new for later tasks.
 
@@ -155,6 +163,7 @@
 ### Task 5: Token screen, create and edit
 
 **Files:**
+
 - Create: `src/features/organizations/OrgTokenPage.tsx` (both `tokens/new` and `tokens/:tokenId`; keyed by token id or `"new"`)
 - Create: `src/features/organizations/components/TokenTemplateSelect.tsx` (shadcn `Select` of catalog templates by `TOKEN_TEMPLATE_TEXT` label; asks with the existing token discard `ConfirmDialog` copy when `templateWouldOverwrite(form)`)
 - Create: `src/features/organizations/components/TokenWarnings.tsx` (the `tokenWarnings` list, as the summary renders it today)
@@ -166,6 +175,7 @@
 - Test: `src/features/organizations/OrgTokenPage.cy.tsx`
 
 **Interfaces:**
+
 - Consumes: `useTokenDraft`, `applyTemplate` (Task 3), `UnsavedChangesBar` props `label`, `cy`, `blockedReason` (Task 2), `SubPageHeader`, `OrgItemNotFound` (Task 1), `TokenPermissionGrid`, `ApiTokenSecretDialog`.
 - Produces: `OrgTokenPage` leaves a slot after `TokenWarnings` for the actions of Task 6.
 
@@ -190,12 +200,14 @@
 ### Task 6: Token actions on the token screen
 
 **Files:**
+
 - Create: `src/features/organizations/components/TokenActions.tsx` (Rotar, Desactivar/Activar, Borrar; `data-cy` `api-token-roll`, `api-token-toggle`, `api-token-delete`)
 - Modify: `components/DeleteApiTokenDialog.tsx` (add `onDeleted: () => void`, called only on success; `onClose` stays for cancel)
 - Modify: `OrgTokenPage.tsx` (render `TokenActions` for an existing token; delete navigates to `tokens`)
 - Test: `components/TokenActions.cy.tsx`, `DeleteApiTokenDialog.cy.tsx`, rewrite `cypress/e2e/organizations/api-tokens.cy.ts` (remove every `it.skip` Task 4 left)
 
 **Interfaces:**
+
 - Consumes: `useUpdateApiToken` (toggle with `{ status: token.status === "disabled" ? "active" : "disabled" }`, as the deleted `ApiTokensSection.tsx:139-147` did), `RollApiTokenDialog`, `DeleteApiTokenDialog`, `draft.leave` (delete success leaves to the list even with unsaved changes).
 - Produces: `TokenActions({ orgId, token, onDeleted }: { orgId: string; token: ApiToken; onDeleted: () => void })`.
 
@@ -210,6 +222,7 @@
 ### Task 7: Cleanup and full verification
 
 **Files:**
+
 - Modify: `src/lib/i18n/messages/apiTokens.ts`, `roles.ts`, `organizations.ts` (delete keys used nowhere: `tokenStep*`, `tokenStepOf`, summary keys, `tokenTplFromScratch*`, and others found by grep)
 - Modify: `cypress/support/routes/organizations.ts` if stubs changed
 
