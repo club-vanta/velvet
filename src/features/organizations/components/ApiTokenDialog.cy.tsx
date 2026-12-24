@@ -101,7 +101,7 @@ describe("<ApiTokenDialog /> creating", () => {
     }).as("create");
     mountDialog();
     cy.getBySel("token-template-door_app").click();
-    cy.getBySel("api-token-name").should("have.value", "Door app");
+    cy.getBySel("api-token-name-input").should("have.value", "Door app");
     cy.checkA11yAA();
     cy.getBySel("api-token-next").click();
     // The template's 90 days are filled in.
@@ -149,7 +149,7 @@ describe("<ApiTokenDialog /> creating", () => {
       "have.text",
       "Give the token a name.",
     );
-    cy.getBySel("api-token-name").type("Bot");
+    cy.getBySel("api-token-name-input").type("Bot");
     cy.getBySel("api-token-blocked").should(
       "have.text",
       "Pick at least one permission.",
@@ -199,7 +199,7 @@ describe("<ApiTokenDialog /> creating", () => {
   it("asks a token with contact details to expire, and warns in the summary", () => {
     mountDialog();
     cy.getBySel("token-template-scratch").click();
-    cy.getBySel("api-token-name").type("Bot");
+    cy.getBySel("api-token-name-input").type("Bot");
     pickLevel("contact", "read");
     cy.getBySel("api-token-next").click();
     cy.getBySel("token-expires")
@@ -220,7 +220,7 @@ describe("<ApiTokenDialog /> creating", () => {
   it("warns about no expiry and Edit from any IP", () => {
     mountDialog();
     cy.getBySel("token-template-scratch").click();
-    cy.getBySel("api-token-name").type("Puerta");
+    cy.getBySel("api-token-name-input").type("Puerta");
     pickLevel("rsvps", "edit");
     cy.getBySel("api-token-next").click();
     cy.getBySel("api-token-next").click();
@@ -235,7 +235,7 @@ describe("<ApiTokenDialog /> creating", () => {
   it("refuses a range with host bits and suggests the network", () => {
     mountDialog();
     cy.getBySel("token-template-scratch").click();
-    cy.getBySel("api-token-name").type("Cron");
+    cy.getBySel("api-token-name-input").type("Cron");
     pickLevel("sync", "edit");
     cy.getBySel("api-token-next").click();
     cy.getBySel("token-ip-not-in").findBySel("ip-input").type("10.0.0.5/24");
@@ -252,7 +252,7 @@ describe("<ApiTokenDialog /> creating", () => {
   it("refuses a valid-from after the expiry", () => {
     mountDialog();
     cy.getBySel("token-template-scratch").click();
-    cy.getBySel("api-token-name").type("Cron");
+    cy.getBySel("api-token-name-input").type("Cron");
     pickLevel("sync", "edit");
     cy.getBySel("api-token-next").click();
     cy.getBySel("token-not-before").findBySel("window-date").type("2027-02-01");
@@ -301,7 +301,7 @@ describe("<ApiTokenDialog /> editing", () => {
       "have.text",
       "Step 1 of 3 · Permissions",
     );
-    cy.getBySel("api-token-name").should("have.value", "Puerta");
+    cy.getBySel("api-token-name-input").should("have.value", "Puerta");
     level("rsvps", "edit").should("be.checked");
     cy.getBySel("api-token-next").click();
     cy.getBySel("token-expires")
@@ -342,8 +342,8 @@ describe("<ApiTokenDialog /> editing", () => {
     });
     cy.stubApi("PATCH", ONE, { body: expired }).as("update");
     mountDialog({ token: expired });
-    cy.getBySel("api-token-name").clear();
-    cy.getBySel("api-token-name").type("Vieja 2");
+    cy.getBySel("api-token-name-input").clear();
+    cy.getBySel("api-token-name-input").type("Vieja 2");
     cy.getBySel("api-token-next").click();
     cy.getBySel("api-token-next").click();
     cy.getBySel("api-token-submit").click();

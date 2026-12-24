@@ -201,7 +201,7 @@ export function ApiTokenDialog({
                       value={form.name}
                       maxLength={100}
                       onChange={(e) => patch({ name: e.target.value })}
-                      data-cy="api-token-name"
+                      data-cy="api-token-name-input"
                     />
                   </div>
                   <TokenPermissionGrid
