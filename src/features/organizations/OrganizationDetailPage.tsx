@@ -11,6 +11,7 @@ import { SubPageHeader } from "./components/SubPageHeader";
 import { OrgMembersPage } from "./OrgMembersPage";
 import { OrgRolePage } from "./OrgRolePage";
 import { OrgRolesPage } from "./OrgRolesPage";
+import { OrgTokenPage } from "./OrgTokenPage";
 import { OrgTokensPage } from "./OrgTokensPage";
 
 /**
@@ -100,15 +101,18 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
           <OrgRolePage orgId={orgId} />
         ))}
       />
-      {/* Without the permission the screen itself says so. */}
+      {/* Without the permission the token screens themselves say so. */}
       <Route
         path="tokens"
         element={<OrgTokensPage orgId={orgId} canManage={show.tokens} />}
       />
-      {/* Until the token screens exist, they fall back to the list. */}
       <Route
-        path="tokens/*"
-        element={<Navigate to={`${menuPath}/tokens`} replace />}
+        path="tokens/new"
+        element={<OrgTokenPage orgId={orgId} canManage={show.tokens} />}
+      />
+      <Route
+        path="tokens/:tokenId"
+        element={<OrgTokenPage orgId={orgId} canManage={show.tokens} />}
       />
       <Route path="*" element={<Navigate to={menuPath} replace />} />
     </Routes>

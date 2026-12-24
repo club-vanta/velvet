@@ -5,8 +5,8 @@ import type { TemplateText } from "../lib/tokenText";
 import { IpListField } from "./IpListField";
 import { TokenDateTimeField } from "./TokenDateTimeField";
 
-/** Step 3: the IP filter and the validity window, with the template's suggestions. */
-export function TokenRestrictionsStep({
+/** The IP filter and the validity window, with the suggestions of the picked template. */
+export function TokenRestrictions({
   form,
   problems,
   maxIpEntries,
@@ -16,7 +16,7 @@ export function TokenRestrictionsStep({
   form: TokenForm;
   problems: readonly FormProblem[];
   maxIpEntries: number;
-  /** The template the form started from, for its suggestions. */
+  /** The template picked last, for its suggestions. */
   template: TemplateText | null;
   onChange: (patch: Partial<TokenForm>) => void;
 }) {

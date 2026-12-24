@@ -53,12 +53,12 @@ describe("useTokenDraft", () => {
     const { draft } = setup({ mode: "new", token: undefined, catalog });
     expect(draft().ready).toBe(true);
     expect(draft().dirty).toBe(false);
-    expect(draft().saveBlocker).toBe("tokenNameRequired");
+    expect(draft().saveBlocker?.message).toBe("tokenNameRequired");
 
     act(() => draft().patch({ name: "x" }));
 
     expect(draft().dirty).toBe(true);
-    expect(draft().saveBlocker).toBe("tokenNoPermissions");
+    expect(draft().saveBlocker?.message).toBe("tokenNoPermissions");
   });
 
   it("a new token with only a name has the no-permissions problem", () => {
@@ -134,6 +134,16 @@ describe("useTokenDraft", () => {
     expect(draft().saveBlocker).toBeNull();
   });
 
+  it("the save blocker carries the values of its text", () => {
+    const { draft } = setup({ mode: "new", token: undefined, catalog });
+    act(() => draft().patch({ name: "Bot", permissions: ["contact:read"] }));
+    expect(draft().saveBlocker).toEqual({
+      field: "expires",
+      message: "tokenContactExpiry",
+      values: ["365"],
+    });
+  });
+
   it("a template keeps the typed name and brings its permissions", () => {
     const { draft } = setup({ mode: "new", token: undefined, catalog });
     act(() => draft().patch({ name: "Mi puerta" }));
@@ -142,6 +152,7 @@ describe("useTokenDraft", () => {
 
     expect(draft().form.name).toBe("Mi puerta");
     expect(draft().form.permissions.length).toBeGreaterThan(0);
+    expect(draft().templateKey).toBe("door_app");
     expect(draft().template?.label).toBe("tokenTplDoor");
   });
 

@@ -1,5 +1,5 @@
 // API token permissions, templates and restrictions (organization page: the
-// create and edit dialog and the token list). The catalog itself comes from
+// token screen and the token list). The catalog itself comes from
 // the backend; only its human text lives here.
 // Every key needs an English and a Spanish string; `es` is typed against `en`
 // so a missing translation fails the typecheck.
@@ -62,7 +62,7 @@ export const en = {
   tokenExclusiveOff:
     "Turned off {0}: the website form's permission cannot be combined with others.",
 
-  // Permissions, as chips and in the summary
+  // Permissions
   tokenPermOrganizationRead: "Organization: read",
   tokenPermMeetupsRead: "Meetups: read",
   tokenPermMeetupsEdit: "Meetups: edit",
@@ -85,7 +85,6 @@ export const en = {
   tokenPermWeatherEdit: "Weather: edit",
   tokenPermSyncEdit: "Mazmo sync: edit",
   tokenPermMembersRead: "Members: read",
-  tokenPermMore: "+{0}",
 
   // Templates
   tokenTplWebsite: "Website sign-up form",
@@ -105,29 +104,22 @@ export const en = {
   tokenTplSyncHint: "A scheduled job that syncs meetups.",
   tokenTplRegistrationsBot: "Sign-up review bot",
   tokenTplRegistrationsBotHint: "A bot that approves or rejects requests.",
-  tokenTplFromScratch: "Start from scratch",
-  tokenTplFromScratchHint: "Pick every permission yourself.",
   tokenTplExpiresSuggestion: "Suggested: expire in {0} days. It is filled in.",
   tokenTplFixedIpSuggestion: "Suggested: allow only the job's fixed IP.",
 
-  // Steps
-  tokenStepOf: "Step {0} of {1}",
-  tokenStepStart: "Starting point",
-  tokenStepPermissions: "Permissions",
-  tokenStepRestrictions: "Restrictions",
-  tokenStepSummary: "Summary",
-  editApiTokenTitle: "Edit {0}",
-  tokenNext: "Next",
-  tokenBack: "Back",
-  tokenCreate: "Create token",
-  tokenSave: "Save",
-  tokenSaving: "Saving…",
+  // Token screen
   failedLoadTokenCatalog: "Failed to load the permissions",
   tokenNoPermissions: "Pick at least one permission.",
   tokenNotGrantable: "Remove the permissions you cannot grant.",
   tokenNameRequired: "Give the token a name.",
-  tokenNoChanges: "Nothing changed.",
   tokenDiscardTitle: "Discard this token's changes?",
+  tokenUnsaved: "This token has unsaved changes",
+  tokenTemplate: "Start from a template",
+  tokenTemplatePlaceholder: "Pick a template (optional)",
+  tokenPermissionsHeading: "Permissions",
+  tokenRestrictionsHeading: "Restrictions",
+  apiTokenNotFound: "This token does not exist.",
+  backToApiTokens: "Back to API tokens",
 
   // Restrictions
   tokenIpAllow: "Allow from",
@@ -156,16 +148,8 @@ export const en = {
     "A token with contact details must expire within {0} days.",
   tokenWindowReversed: "Valid from must be before the expiry.",
 
-  // Summary
-  tokenSummaryName: "Name",
-  tokenSummaryPermissions: "Permissions",
-  tokenSummaryRestrictions: "Restrictions",
-  tokenIncludedByEdit: "included by Edit",
-  tokenAnyIp: "Any IP address",
-  tokenNoValidFrom: "No start date",
-  tokenValidFromValue: "Valid from {0}",
+  // Expiry and warnings
   tokenExpiresValue: "Expires {0}",
-  tokenNeverExpires: "Never expires",
   tokenWarnContact:
     "This token can see the phone numbers and Instagram of every guest.",
   tokenWarnNoExpiry: "This token never expires.",
@@ -240,7 +224,7 @@ export const es: Record<keyof typeof en, string> = {
   tokenExclusiveOff:
     "Se apagó lo que no se combina con el permiso del formulario del sitio: {0}.",
 
-  // Permissions, as chips and in the summary
+  // Permissions
   tokenPermOrganizationRead: "Organización: leer",
   tokenPermMeetupsRead: "Meetups: leer",
   tokenPermMeetupsEdit: "Meetups: editar",
@@ -263,7 +247,6 @@ export const es: Record<keyof typeof en, string> = {
   tokenPermWeatherEdit: "Clima: editar",
   tokenPermSyncEdit: "Sincronización con Mazmo: editar",
   tokenPermMembersRead: "Miembros: leer",
-  tokenPermMore: "+{0}",
 
   // Templates
   tokenTplWebsite: "Formulario del sitio",
@@ -283,30 +266,23 @@ export const es: Record<keyof typeof en, string> = {
   tokenTplSyncHint: "Una tarea programada que sincroniza meetups con Mazmo.",
   tokenTplRegistrationsBot: "Bot de solicitudes",
   tokenTplRegistrationsBotHint: "Un bot que aprueba o rechaza solicitudes.",
-  tokenTplFromScratch: "Empezar de cero",
-  tokenTplFromScratchHint: "Elegís cada permiso.",
   tokenTplExpiresSuggestion:
     "Sugerido: que venza en {0} días. Ya está completado.",
   tokenTplFixedIpSuggestion: "Sugerido: permitir solo la IP fija de la tarea.",
 
-  // Steps
-  tokenStepOf: "Paso {0} de {1}",
-  tokenStepStart: "Punto de partida",
-  tokenStepPermissions: "Permisos",
-  tokenStepRestrictions: "Restricciones",
-  tokenStepSummary: "Resumen",
-  editApiTokenTitle: "Editar {0}",
-  tokenNext: "Siguiente",
-  tokenBack: "Volver",
-  tokenCreate: "Crear token",
-  tokenSave: "Guardar",
-  tokenSaving: "Guardando…",
+  // Token screen
   failedLoadTokenCatalog: "Error al cargar los permisos",
   tokenNoPermissions: "Elegí al menos un permiso.",
   tokenNotGrantable: "Sacá los permisos que no podés dar.",
   tokenNameRequired: "Ponele un nombre al token.",
-  tokenNoChanges: "No cambió nada.",
   tokenDiscardTitle: "¿Descartar los cambios de este token?",
+  tokenUnsaved: "Este token tiene cambios sin guardar",
+  tokenTemplate: "Empezar desde una plantilla",
+  tokenTemplatePlaceholder: "Elegí una plantilla (opcional)",
+  tokenPermissionsHeading: "Permisos",
+  tokenRestrictionsHeading: "Restricciones",
+  apiTokenNotFound: "Este token no existe.",
+  backToApiTokens: "Volver a tokens de API",
 
   // Restrictions
   tokenIpAllow: "Permitir desde",
@@ -335,16 +311,8 @@ export const es: Record<keyof typeof en, string> = {
     "Un token con datos de contacto tiene que vencer en {0} días o menos.",
   tokenWindowReversed: "Válido desde tiene que ser antes del vencimiento.",
 
-  // Summary
-  tokenSummaryName: "Nombre",
-  tokenSummaryPermissions: "Permisos",
-  tokenSummaryRestrictions: "Restricciones",
-  tokenIncludedByEdit: "incluido por Editar",
-  tokenAnyIp: "Cualquier IP",
-  tokenNoValidFrom: "Sin fecha de inicio",
-  tokenValidFromValue: "Válido desde el {0}",
+  // Expiry and warnings
   tokenExpiresValue: "Vence el {0}",
-  tokenNeverExpires: "No vence",
   tokenWarnContact:
     "Este token puede ver teléfonos e Instagram de todos los invitados.",
   tokenWarnNoExpiry: "Este token no vence.",

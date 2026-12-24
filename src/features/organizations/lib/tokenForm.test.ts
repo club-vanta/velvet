@@ -4,7 +4,6 @@ import {
   EMPTY_TOKEN_FORM,
   applyTemplate,
   createBody,
-  formFromTemplate,
   formFromToken,
   formProblems,
   templateWouldOverwrite,
@@ -62,9 +61,12 @@ describe("the window inputs", () => {
   });
 });
 
-describe("formFromTemplate", () => {
+describe("applyTemplate", () => {
+  const door = ["meetups:read", "rsvps:edit"] as const;
+
   it("fills the normalized keys and the suggested expiry", () => {
-    const result = formFromTemplate(
+    const result = applyTemplate(
+      EMPTY_TOKEN_FORM,
       ["guests:read", "guests:edit", "meetups:read"],
       catalog,
       { name: "Puerta", expiresInDays: 90, now: NOW },
@@ -73,10 +75,6 @@ describe("formFromTemplate", () => {
     expect(result.expires).toEqual({ date: "2027-03-24", time: "" });
     expect(result.name).toBe("Puerta");
   });
-});
-
-describe("applyTemplate", () => {
-  const door = ["meetups:read", "rsvps:edit"] as const;
 
   it("applyTemplate keeps a typed name", () => {
     const result = applyTemplate(form({ name: "Mi caja" }), door, catalog, {

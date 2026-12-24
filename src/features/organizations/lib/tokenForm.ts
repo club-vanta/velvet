@@ -42,17 +42,8 @@ export const EMPTY_TOKEN_FORM: TokenForm = {
   expires: NO_DATE,
 };
 
-/** A template only fills the form; `expiresInDays` is its suggested expiry. */
-export function formFromTemplate(
-  permissions: readonly ApiTokenPermission[],
-  catalog: Catalog,
-  opts: { name: string; expiresInDays?: number; now: Date },
-): TokenForm {
-  return applyTemplate(EMPTY_TOKEN_FORM, permissions, catalog, opts);
-}
-
 /**
- * A template picked on a form already filled in: it replaces the permissions
+ * A template picked on the form: it replaces the permissions
  * and the expiry (none when it suggests none), names the token only when it
  * has no name yet, and keeps the IP filter and the start.
  */
@@ -209,7 +200,7 @@ export function formProblems(
   return problems;
 }
 
-/** What the summary warns about (spec 14.2). */
+/** What the token screen warns about (spec 14.2). */
 export function tokenWarnings(
   form: TokenForm,
   catalog: readonly Catalog["permissions"][number][],

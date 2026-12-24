@@ -47,6 +47,8 @@ function OrgRole({ orgId, roleId }: { orgId: string; roleId: string }) {
   const draft = useRoleDraft(role, catalog);
   const listPath = `/organizations/${orgId}/roles`;
   const close = () => setDialog(null);
+  const discardTitle = (name: string) =>
+    t("roleDiscardTitle").replace("{0}", name);
 
   function onSave() {
     if (!role) return;
@@ -138,22 +140,24 @@ function OrgRole({ orgId, roleId }: { orgId: string; roleId: string }) {
       )}
       {dialog?.kind === "discardThenCreate" && role && (
         <DiscardChangesDialog
-          roleName={role.name}
+          title={discardTitle(role.name)}
           onKeepEditing={close}
           onDiscard={() => {
             draft.discard();
             setDialog({ kind: "create" });
           }}
+          data-cy="role-discard-dialog"
         />
       )}
       {draft.blocker.state === "blocked" && role && (
         <DiscardChangesDialog
-          roleName={role.name}
+          title={discardTitle(role.name)}
           onKeepEditing={() => draft.blocker.reset?.()}
           onDiscard={() => {
             draft.discard();
             draft.blocker.proceed?.();
           }}
+          data-cy="role-discard-dialog"
         />
       )}
     </div>

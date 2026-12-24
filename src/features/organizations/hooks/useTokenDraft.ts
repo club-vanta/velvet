@@ -11,12 +11,18 @@ import {
   updateBody,
   type TokenForm,
 } from "../lib/tokenForm";
-import { TOKEN_TEMPLATE_TEXT, type TemplateText } from "../lib/tokenText";
+import { TOKEN_TEMPLATE_TEXT } from "../lib/tokenText";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 type ApiToken = components["schemas"]["ApiToken"];
 type ApiTokenTemplate = components["schemas"]["ApiTokenTemplate"];
 type Catalog = components["schemas"]["ApiTokenCatalog"];
+
+/** Why Save cannot run yet: a text and the values of its placeholders. */
+interface SaveBlocker {
+  message: TranslationKey;
+  values: string[];
+}
 
 const NEW = "new";
 
@@ -26,14 +32,15 @@ interface Draft {
   key: string;
   initial: TokenForm;
   form: TokenForm;
-  template: TemplateText | null;
+  /** The catalog key of the last template picked, if any. */
+  templateKey: string | null;
 }
 
 const fresh = (key: string, initial: TokenForm): Draft => ({
   key,
   initial,
   form: initial,
-  template: null,
+  templateKey: null,
 });
 
 /**
@@ -62,6 +69,7 @@ export function useTokenDraft({
     setStored(draft);
   }
 
+  const templateKey = draft?.templateKey ?? null;
   const ready = draft !== null && catalog !== undefined;
   const form = draft?.form ?? EMPTY_TOKEN_FORM;
   const initial = draft?.initial ?? EMPTY_TOKEN_FORM;
@@ -74,9 +82,10 @@ export function useTokenDraft({
     ? tokenWarnings(form, catalog.permissions, checkedAgainst)
     : [];
   const dirty = Object.keys(updateBody(initial, form)).length > 0;
-  const saveBlocker: TranslationKey | null = !form.name.trim()
-    ? "tokenNameRequired"
-    : (problems[0]?.message ?? null);
+  // Why Save is off, with the values its text needs.
+  const saveBlocker: SaveBlocker | null = !form.name.trim()
+    ? { message: "tokenNameRequired", values: [] }
+    : (problems[0] ?? null);
 
   const { blocker, leave } = useLeaveGuard(dirty);
 
@@ -90,11 +99,11 @@ export function useTokenDraft({
 
   function pickTemplate(picked: ApiTokenTemplate) {
     if (!catalog) return;
-    const text = TOKEN_TEMPLATE_TEXT[picked.key] ?? null;
+    const text = TOKEN_TEMPLATE_TEXT[picked.key];
     const now = new Date();
     change((d) => ({
       ...d,
-      template: text,
+      templateKey: picked.key,
       form: applyTemplate(d.form, picked.permissions, catalog, {
         name: text ? t(text.label) : picked.key,
         expiresInDays: text?.expiresInDays,
@@ -120,7 +129,8 @@ export function useTokenDraft({
     form,
     patch,
     pickTemplate,
-    template: draft?.template ?? null,
+    templateKey,
+    template: (templateKey && TOKEN_TEMPLATE_TEXT[templateKey]) || null,
     dirty,
     problems,
     saveBlocker,
