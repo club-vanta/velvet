@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { makeApiToken, makeApiTokenCatalog } from "@/tests/factories";
 import {
   EMPTY_TOKEN_FORM,
+  applyTemplate,
   createBody,
   formFromTemplate,
   formFromToken,
   formProblems,
+  templateWouldOverwrite,
   tokenWarnings,
   updateBody,
   type TokenForm,
@@ -70,6 +72,78 @@ describe("formFromTemplate", () => {
     expect(result.permissions).toEqual(["meetups:read", "guests:edit"]);
     expect(result.expires).toEqual({ date: "2027-03-24", time: "" });
     expect(result.name).toBe("Puerta");
+  });
+});
+
+describe("applyTemplate", () => {
+  const door = ["meetups:read", "rsvps:edit"] as const;
+
+  it("applyTemplate keeps a typed name", () => {
+    const result = applyTemplate(form({ name: "Mi caja" }), door, catalog, {
+      name: "Puerta",
+      now: NOW,
+    });
+    expect(result.name).toBe("Mi caja");
+    expect(result.permissions).toEqual(["meetups:read", "rsvps:edit"]);
+  });
+
+  it("applyTemplate fills an empty name", () => {
+    const result = applyTemplate(form({ name: "  " }), door, catalog, {
+      name: "Puerta",
+      now: NOW,
+    });
+    expect(result.name).toBe("Puerta");
+  });
+
+  it("applyTemplate keeps the IP filter", () => {
+    const notBefore = { date: "2027-01-01", time: "" };
+    const result = applyTemplate(
+      form({ ipIn: ["1.2.3.4"], ipNotIn: ["5.6.7.8"], notBefore }),
+      door,
+      catalog,
+      { name: "Puerta", now: NOW },
+    );
+    expect(result.ipIn).toEqual(["1.2.3.4"]);
+    expect(result.ipNotIn).toEqual(["5.6.7.8"]);
+    expect(result.notBefore).toEqual(notBefore);
+  });
+
+  it("applyTemplate sets the expiry from expiresInDays", () => {
+    const result = applyTemplate(EMPTY_TOKEN_FORM, door, catalog, {
+      name: "Puerta",
+      expiresInDays: 30,
+      now: NOW,
+    });
+    expect(result.expires).toEqual({ date: "2027-01-23", time: "" });
+  });
+
+  it("applyTemplate clears the expiry when the template has none", () => {
+    const result = applyTemplate(
+      form({ expires: { date: "2027-05-01", time: "12:00" } }),
+      door,
+      catalog,
+      { name: "Puerta", now: NOW },
+    );
+    expect(result.expires).toEqual({ date: "", time: "" });
+  });
+});
+
+describe("templateWouldOverwrite", () => {
+  it("is true when the form has permissions", () => {
+    expect(templateWouldOverwrite(form({}))).toBe(true);
+  });
+
+  it("is true when the form has an expiry", () => {
+    const expires = { date: "2027-05-01", time: "" };
+    expect(templateWouldOverwrite(form({ permissions: [], expires }))).toBe(
+      true,
+    );
+  });
+
+  it("is false for an empty form with a name", () => {
+    expect(templateWouldOverwrite({ ...EMPTY_TOKEN_FORM, name: "Caja" })).toBe(
+      false,
+    );
   });
 });
 

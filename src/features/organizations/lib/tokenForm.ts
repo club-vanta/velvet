@@ -46,6 +46,20 @@ export const EMPTY_TOKEN_FORM: TokenForm = {
 export function formFromTemplate(
   permissions: readonly ApiTokenPermission[],
   catalog: Catalog,
+  opts: { name: string; expiresInDays?: number; now: Date },
+): TokenForm {
+  return applyTemplate(EMPTY_TOKEN_FORM, permissions, catalog, opts);
+}
+
+/**
+ * A template picked on a form already filled in: it replaces the permissions
+ * and the expiry (none when it suggests none), names the token only when it
+ * has no name yet, and keeps the IP filter and the start.
+ */
+export function applyTemplate(
+  form: TokenForm,
+  permissions: readonly ApiTokenPermission[],
+  catalog: Catalog,
   {
     name,
     expiresInDays,
@@ -53,13 +67,18 @@ export function formFromTemplate(
   }: { name: string; expiresInDays?: number; now: Date },
 ): TokenForm {
   return {
-    ...EMPTY_TOKEN_FORM,
-    name,
+    ...form,
+    name: form.name.trim() === "" ? name : form.name,
     permissions: normalizePermissions(permissions, catalog.permissions),
     expires: expiresInDays
       ? { date: daysFrom(now, expiresInDays), time: "" }
       : NO_DATE,
   };
+}
+
+/** Whether picking a template would replace something the viewer set. */
+export function templateWouldOverwrite(form: TokenForm): boolean {
+  return form.permissions.length > 0 || form.expires.date !== "";
 }
 
 /** An existing token in the form. The IP entries stay as the API sent them. */
