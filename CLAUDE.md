@@ -123,6 +123,8 @@ Each item below was a real finding in an earlier PR. Check for them before askin
 
 ### Cypress
 
+- `AddMemberDialog.cy.tsx` "selects a result with the keyboard" fails on a cold first run, on `main` too: rerun it alone before treating it as a regression.
+- On the NixOS hosts Cypress exits 1 with no message unless it runs with the X11 and library workaround of the global `shell-hygiene` rule; pass `VELVET_BROWSER=chromium` to the npm scripts.
 - Run one Cypress suite at a time. `test:ct` and `test:e2e` both serve on port 5200, and two runs at once make unrelated specs fail at random (unstubbed requests to `organizations//...`, missing elements). Wait for one run to finish before starting the next, even in the background.
 - The app and `cy.mount` use a data router (`createBrowserRouter`, `createMemoryRouter`) so a page can call `useBlocker`. A test helper that renders with `<MemoryRouter>` cannot mount a component that blocks navigation (the roles section).
 - A request still pending when a test ends is caught by the next test's `cy.intercept` on the same route, so that test's `cy.wait("@alias")` reads the stale request. A test that stubs a `delay` and ends while the request is in flight must `cy.wait` for it before it ends.
