@@ -156,6 +156,8 @@ describe("Organization detail", () => {
     });
 
     cy.getBySel("org-add-member-dialog").should("not.exist");
+    cy.getBySelLike("org-member-row-").should("have.length", 3);
+    cy.getBySel("org-add-member").should("be.visible");
   });
 
   context("as an org admin", () => {

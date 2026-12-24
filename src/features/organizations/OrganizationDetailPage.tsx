@@ -45,11 +45,18 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
     return allowed ? (
       screen()
     ) : (
-      <OrgItemNotFound
-        text={t("orgSectionNoAccess")}
-        backTo={menuPath}
-        backLabel={t("backToOrgSettings")}
-      />
+      <div className="space-y-6">
+        <SubPageHeader
+          title={t("orgSettings")}
+          backTo={menuPath}
+          backLabel={t("backToOrgSettings")}
+        />
+        <OrgItemNotFound
+          text={t("orgSectionNoAccess")}
+          backTo={menuPath}
+          backLabel={t("backToOrgSettings")}
+        />
+      </div>
     );
   }
 
@@ -65,7 +72,9 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
               isError={orgQ.isError}
               onEdit={isSiteAdmin ? () => setEditOpen(true) : undefined}
             />
-            <OrgSettingsMenu orgId={orgId} show={show} />
+            {(show.members || show.roles || show.tokens) && (
+              <OrgSettingsMenu orgId={orgId} show={show} />
+            )}
             {isSiteAdmin && org && editOpen && (
               <EditOrgDialog org={org} onClose={() => setEditOpen(false)} />
             )}
