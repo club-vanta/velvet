@@ -1,15 +1,19 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { useAuth, useOrgPermissions } from "@/domain/session";
+import { useLanguage } from "@/lib/i18n";
 import { useOrganization } from "./api/useOrganizations";
 import { ApiTokensSection } from "./components/ApiTokensSection";
 import { EditOrgDialog } from "./components/EditOrgDialog";
-import { MembersSection } from "./components/MembersSection";
 import { OrgHeader } from "./components/OrgHeader";
+import { OrgItemNotFound } from "./components/OrgItemNotFound";
+import { OrgSettingsMenu } from "./components/OrgSettingsMenu";
 import { RolesSection } from "./components/RolesSection";
+import { SubPageHeader } from "./components/SubPageHeader";
+import { OrgMembersPage } from "./OrgMembersPage";
 
 /**
- * The route element for /organizations/:orgId. React Router keeps it
+ * The route element for /organizations/:orgId/*. React Router keeps it
  * mounted when only the id changes (back/forward, a link to another org),
  * so the page is keyed by the id: open dialogs and a typed search never
  * carry over to the next org.
@@ -20,6 +24,7 @@ export function OrganizationDetailPage() {
 }
 
 function OrganizationDetail({ orgId }: { orgId: string }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const isSiteAdmin = user?.role.name === "SITE_ADMIN";
@@ -27,30 +32,86 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
   const can = useOrgPermissions(orgId);
   const orgQ = useOrganization(orgId);
   const org = orgQ.data;
+  // Without a permission the section's list would answer 403.
+  const show = {
+    members: can.has("members:manage"),
+    roles: can.has("roles:manage"),
+    tokens: can.has("api_tokens:manage"),
+  };
+  const menuPath = `/organizations/${orgId}`;
+
+  /** A section's screen, or the "no access" line when the viewer lacks it. */
+  function section(allowed: boolean, screen: () => ReactNode) {
+    return allowed ? (
+      screen()
+    ) : (
+      <OrgItemNotFound
+        text={t("orgSectionNoAccess")}
+        backTo={menuPath}
+        backLabel={t("backToOrgSettings")}
+      />
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <OrgHeader
-        org={org}
-        isLoading={orgQ.isLoading}
-        isError={orgQ.isError}
-        onEdit={isSiteAdmin ? () => setEditOpen(true) : undefined}
+    <Routes>
+      <Route
+        index
+        element={
+          <div className="space-y-6">
+            <OrgHeader
+              org={org}
+              isLoading={orgQ.isLoading}
+              isError={orgQ.isError}
+              onEdit={isSiteAdmin ? () => setEditOpen(true) : undefined}
+            />
+            <OrgSettingsMenu orgId={orgId} show={show} />
+            {isSiteAdmin && org && editOpen && (
+              <EditOrgDialog org={org} onClose={() => setEditOpen(false)} />
+            )}
+          </div>
+        }
       />
-
-      {/* Without the permission the members list would answer 403. */}
-      {can.has("members:manage") && <MembersSection orgId={orgId} />}
-
-      {/* Without the permission the roles list would answer 403. */}
-      {can.has("roles:manage") && <RolesSection orgId={orgId} />}
-
-      <ApiTokensSection
-        orgId={orgId}
-        canManage={can.has("api_tokens:manage")}
+      <Route
+        path="members"
+        element={section(show.members, () => (
+          <OrgMembersPage orgId={orgId} />
+        ))}
       />
-
-      {isSiteAdmin && org && editOpen && (
-        <EditOrgDialog org={org} onClose={() => setEditOpen(false)} />
-      )}
-    </div>
+      {/* Until the role screens exist, both paths show the whole section. */}
+      <Route
+        path="roles/*"
+        element={section(show.roles, () => (
+          <div className="space-y-6">
+            <SubPageHeader
+              title={t("roles")}
+              backTo={menuPath}
+              backLabel={t("backToOrgSettings")}
+            />
+            <RolesSection orgId={orgId} />
+          </div>
+        ))}
+      />
+      {/* Without the permission the screen itself says so. */}
+      <Route
+        path="tokens"
+        element={
+          <div className="space-y-6">
+            <SubPageHeader
+              title={t("apiTokens")}
+              backTo={menuPath}
+              backLabel={t("backToOrgSettings")}
+            />
+            <ApiTokensSection orgId={orgId} canManage={show.tokens} />
+          </div>
+        }
+      />
+      {/* Until the token screens exist, they fall back to the list. */}
+      <Route
+        path="tokens/*"
+        element={<Navigate to={`${menuPath}/tokens`} replace />}
+      />
+      <Route path="*" element={<Navigate to={menuPath} replace />} />
+    </Routes>
   );
 }

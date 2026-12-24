@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+
+/** The heading of an org sub-screen: a way back to a fixed parent, the title, and an optional action. */
+export function SubPageHeader({
+  title,
+  backTo,
+  backLabel,
+  action,
+}: {
+  title: string;
+  backTo: string;
+  backLabel: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <Link
+        to={backTo}
+        aria-label={backLabel}
+        data-cy="sub-page-back"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-accent"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      </Link>
+      <h1
+        data-cy="sub-page-title"
+        className="flex-1 min-w-0 truncate text-2xl font-semibold"
+      >
+        {title}
+      </h1>
+      {action}
+    </div>
+  );
+}

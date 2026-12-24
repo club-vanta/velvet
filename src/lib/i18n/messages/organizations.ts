@@ -7,6 +7,9 @@ export const en = {
   createdAt: "Created",
   navOrganizations: "Organizations",
   backToOrgs: "Back to organizations",
+  backToOrgSettings: "Back to settings",
+  orgSettings: "Organization settings",
+  orgSectionNoAccess: "You do not have access to this section.",
   failedSearchUsers: "Failed to search accounts",
 
   // API tokens
@@ -64,6 +67,9 @@ export const es: Record<keyof typeof en, string> = {
   createdAt: "Creado",
   navOrganizations: "Organizaciones",
   backToOrgs: "Volver a organizaciones",
+  backToOrgSettings: "Volver a ajustes",
+  orgSettings: "Ajustes de la organización",
+  orgSectionNoAccess: "No tenés acceso a esta sección.",
   failedSearchUsers: "Error al buscar cuentas",
 
   // API tokens

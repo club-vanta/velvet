@@ -16,8 +16,8 @@ describe("Organization API tokens", () => {
   beforeEach(() => {
     cy.loginAs("orgAdmin");
     stubOrganizationDetail();
-    cy.visit(`/organizations/${VANTA.id}`);
-    cy.wait(["@getOrg", "@getMembers", "@getApiTokens"]);
+    cy.visit(`/organizations/${VANTA.id}/tokens`);
+    cy.wait("@getApiTokens");
   });
 
   it("creates, edits, rolls, disables and deletes a token", () => {

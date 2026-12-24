@@ -34,10 +34,7 @@ export function MembersSection({ orgId }: { orgId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-          {t("orgMembers")}
-        </h2>
+      <div className="flex justify-end">
         <Button
           size="sm"
           data-cy="org-add-member"

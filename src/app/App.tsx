@@ -75,7 +75,7 @@ function AuthenticatedRoutes() {
         )}
         {can({ permission: "members:manage" }) && (
           <Route
-            path="/organizations/:orgId"
+            path="/organizations/:orgId/*"
             element={<OrganizationDetailPage />}
           />
         )}

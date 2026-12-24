@@ -31,8 +31,14 @@ describe("Organization members", () => {
   context("with members loaded", () => {
     beforeEach(() => {
       stubOrganizationDetail();
-      cy.visit(`/organizations/${VANTA.id}`);
-      cy.wait(["@getOrg", "@getMembers"]);
+      cy.visit(`/organizations/${VANTA.id}/members`);
+      cy.wait("@getMembers");
+    });
+
+    it("goes back from members to the menu", () => {
+      cy.getByRole("link", { name: "Back to settings" }).click();
+      cy.location("pathname").should("eq", `/organizations/${VANTA.id}`);
+      cy.getBySel("org-menu-members").should("be.visible");
     });
 
     it("lists the members with their roles, and locks the viewer's own row", () => {
@@ -159,7 +165,7 @@ describe("Organization members", () => {
 
   it("says so when the organization has no members", () => {
     stubOrganizationDetail(VANTA, []);
-    cy.visit(`/organizations/${VANTA.id}`);
+    cy.visit(`/organizations/${VANTA.id}/members`);
     cy.wait("@getMembers");
 
     cy.getBySel("org-members-empty").should("have.text", "No staff accounts.");
@@ -170,7 +176,7 @@ describe("Organization members", () => {
     stubApiTokens();
     stubOrgRoles();
     stubMembers(MEMBERS, { delay: 1000 });
-    cy.visit(`/organizations/${VANTA.id}`);
+    cy.visit(`/organizations/${VANTA.id}/members`);
 
     cy.getBySel("org-member-row-loading").should("have.length", 3);
     cy.wait("@getMembers");
@@ -185,7 +191,7 @@ describe("Organization members", () => {
     cy.stubApiError("GET", "/organizations/{org_id}/members", {
       statusCode: 500,
     }).as("getMembers");
-    cy.visit(`/organizations/${VANTA.id}`);
+    cy.visit(`/organizations/${VANTA.id}/members`);
     cy.wait("@getMembers");
 
     cy.getBySel("org-members-error").should("be.visible");
