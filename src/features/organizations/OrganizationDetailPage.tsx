@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { useAuth, useOrgPermissions } from "@/domain/session";
 import { useLanguage } from "@/lib/i18n";
 import { useOrganization } from "./api/useOrganizations";
-import { ApiTokensSection } from "./components/ApiTokensSection";
 import { EditOrgDialog } from "./components/EditOrgDialog";
 import { OrgHeader } from "./components/OrgHeader";
 import { OrgItemNotFound } from "./components/OrgItemNotFound";
@@ -12,6 +11,7 @@ import { SubPageHeader } from "./components/SubPageHeader";
 import { OrgMembersPage } from "./OrgMembersPage";
 import { OrgRolePage } from "./OrgRolePage";
 import { OrgRolesPage } from "./OrgRolesPage";
+import { OrgTokensPage } from "./OrgTokensPage";
 
 /**
  * The route element for /organizations/:orgId/*. React Router keeps it
@@ -103,16 +103,7 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
       {/* Without the permission the screen itself says so. */}
       <Route
         path="tokens"
-        element={
-          <div className="space-y-6">
-            <SubPageHeader
-              title={t("apiTokens")}
-              backTo={menuPath}
-              backLabel={t("backToOrgSettings")}
-            />
-            <ApiTokensSection orgId={orgId} canManage={show.tokens} />
-          </div>
-        }
+        element={<OrgTokensPage orgId={orgId} canManage={show.tokens} />}
       />
       {/* Until the token screens exist, they fall back to the list. */}
       <Route

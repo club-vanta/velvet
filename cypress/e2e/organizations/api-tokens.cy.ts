@@ -20,7 +20,23 @@ describe("Organization API tokens", () => {
     cy.wait("@getApiTokens");
   });
 
-  it("creates, edits, rolls, disables and deletes a token", () => {
+  it("lists the tokens as links to their screens", () => {
+    cy.getBySel("api-tokens-empty").should("be.visible");
+    stubApiTokens([token], { orgId: VANTA.id });
+    cy.reload();
+    cy.wait("@getApiTokens");
+    cy.getBySel("api-token-row-tok-1")
+      .should("contain.text", "Sitio")
+      .and("have.attr", "href", `/organizations/${VANTA.id}/tokens/tok-1`);
+    cy.getBySel("api-token-new").should(
+      "have.attr",
+      "href",
+      `/organizations/${VANTA.id}/tokens/new`,
+    );
+  });
+
+  // The create and edit flow moves to the token screens: Task 6 rewrites it.
+  it.skip("creates, edits, rolls, disables and deletes a token", () => {
     cy.getBySel("api-tokens-empty").should("be.visible");
 
     // Create: the secret shows once, then the list has the token.
