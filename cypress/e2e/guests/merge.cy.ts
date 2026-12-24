@@ -92,7 +92,7 @@ describe("Merging two guests", () => {
     cy.visit("/guests/guest-web/merge?with=guest-mazmo");
     cy.getBySel("merge-admin-only").should(
       "have.text",
-      "Only an admin of this organization can merge guests.",
+      "Your role cannot merge guests.",
     );
     cy.getBySel("merge-picker").should("not.exist");
     cy.getBySel("merge-confirm").should("not.exist");

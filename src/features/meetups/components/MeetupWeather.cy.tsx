@@ -135,7 +135,7 @@ describe("<MeetupWeather />", () => {
     mount(false);
     card().should(
       "contain.text",
-      "An admin can set the location to see the weather",
+      "Someone with permission to manage meetups can set the location to see the weather",
     );
   });
 

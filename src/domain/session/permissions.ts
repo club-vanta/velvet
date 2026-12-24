@@ -1,29 +1,81 @@
 import type { components } from "@/api/types";
+import type { TranslationKey } from "@/lib/i18n";
 
 export type OrgPermission = components["schemas"]["OrgPermission"];
+export type OrgPermissionGroup = components["schemas"]["OrgPermissionGroup"];
 type User = components["schemas"]["UserPublic"];
 type Membership = components["schemas"]["OrgMembershipPublic"];
 
-// The generated types have the union only, so the values live here.
-// `satisfies` makes a permission added in the backend fail the typecheck
-// until it is listed.
+// The generated types have the union only, so the values live here, each
+// with its name and description in the roles settings. Which group a
+// permission is in, what it requires and whether only Admin has it come from
+// the backend (GET roles), never from here. `satisfies` makes a permission
+// added in the backend fail the typecheck until it is listed.
 const CATALOG = {
-  "door:checkin": true,
-  "guests:edit": true,
-  "meetups:import": true,
-  "door:guest_type": true,
-  "payments:manage": true,
-  "meetups:manage": true,
-  "guests:ban": true,
-  "guests:merge": true,
-  "guests:contact": true,
-  "registrations:review": true,
-  "events:view_all": true,
-  "stats:view": true,
-  "api_tokens:manage": true,
-  "members:manage": true,
-  "roles:manage": true,
-} satisfies Record<OrgPermission, true>;
+  "door:checkin": {
+    label: "rolePermDoorCheckin",
+    description: "rolePermDoorCheckinHint",
+  },
+  "guests:edit": {
+    label: "rolePermGuestsEdit",
+    description: "rolePermGuestsEditHint",
+  },
+  "meetups:import": {
+    label: "rolePermMeetupsImport",
+    description: "rolePermMeetupsImportHint",
+  },
+  "door:guest_type": {
+    label: "rolePermDoorGuestType",
+    description: "rolePermDoorGuestTypeHint",
+  },
+  "payments:manage": {
+    label: "rolePermPaymentsManage",
+    description: "rolePermPaymentsManageHint",
+  },
+  "meetups:manage": {
+    label: "rolePermMeetupsManage",
+    description: "rolePermMeetupsManageHint",
+  },
+  "guests:ban": {
+    label: "rolePermGuestsBan",
+    description: "rolePermGuestsBanHint",
+  },
+  "guests:merge": {
+    label: "rolePermGuestsMerge",
+    description: "rolePermGuestsMergeHint",
+  },
+  "guests:contact": {
+    label: "rolePermGuestsContact",
+    description: "rolePermGuestsContactHint",
+  },
+  "registrations:review": {
+    label: "rolePermRegistrationsReview",
+    description: "rolePermRegistrationsReviewHint",
+  },
+  "events:view_all": {
+    label: "rolePermEventsViewAll",
+    description: "rolePermEventsViewAllHint",
+  },
+  "stats:view": {
+    label: "rolePermStatsView",
+    description: "rolePermStatsViewHint",
+  },
+  "api_tokens:manage": {
+    label: "rolePermApiTokensManage",
+    description: "rolePermApiTokensManageHint",
+  },
+  "members:manage": {
+    label: "rolePermMembersManage",
+    description: "rolePermMembersManageHint",
+  },
+  "roles:manage": {
+    label: "rolePermRolesManage",
+    description: "rolePermRolesManageHint",
+  },
+} as const satisfies Record<
+  OrgPermission,
+  { label: TranslationKey; description: TranslationKey }
+>;
 
 /**
  * A membership as any backend sends it: `permissions` is missing from one
@@ -76,3 +128,22 @@ export function orgPermissions(
   const membership = user?.org_memberships.find((m) => m.org_id === orgId);
   return membership ? membershipPermissions(membership) : new Set();
 }
+
+/** A permission's name and one-line description in the roles settings. */
+export function permissionText(permission: OrgPermission): {
+  label: TranslationKey;
+  description: TranslationKey;
+} {
+  return CATALOG[permission];
+}
+
+/** The heading of each group of the roles settings. */
+export const PERMISSION_GROUP_LABEL = {
+  door: "rolePermGroupDoor",
+  guests: "rolePermGroupGuests",
+  meetups: "rolePermGroupMeetups",
+  registrations: "rolePermGroupRegistrations",
+  audit: "rolePermGroupAudit",
+  stats: "rolePermGroupStats",
+  admin: "rolePermGroupAdmin",
+} as const satisfies Record<OrgPermissionGroup, TranslationKey>;

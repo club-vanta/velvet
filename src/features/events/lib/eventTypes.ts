@@ -65,6 +65,15 @@ const EVENT_TYPES = {
     label: "eventRegistrationContacted",
     variant: "outline",
   },
+  ORG_ROLE_CREATED: { label: "eventOrgRoleCreated", variant: "outline" },
+  ORG_ROLE_UPDATED: { label: "eventOrgRoleUpdated", variant: "outline" },
+  ORG_ROLE_DELETED: { label: "eventOrgRoleDeleted", variant: "secondary" },
+  ORG_MEMBER_ADDED: { label: "eventOrgMemberAdded", variant: "outline" },
+  ORG_MEMBER_ROLE_CHANGED: {
+    label: "eventOrgMemberRoleChanged",
+    variant: "outline",
+  },
+  ORG_MEMBER_REMOVED: { label: "eventOrgMemberRemoved", variant: "secondary" },
 } as const satisfies Record<
   string,
   { label: TranslationKey; variant: EventBadgeVariant }

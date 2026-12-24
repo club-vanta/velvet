@@ -112,7 +112,7 @@ describe("<RegistrationRequestCard />", () => {
     cy.getBySel("request-reject").should("not.exist");
     cy.getBySel("request-admin-decides").should(
       "have.text",
-      "An admin approves or rejects.",
+      "Someone with permission to review requests approves or rejects.",
     );
   });
 

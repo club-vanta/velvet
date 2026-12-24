@@ -3,6 +3,7 @@ import {
   VANTA,
   stubApiTokens,
   stubMembers,
+  stubOrgRoles,
   stubOrganization,
   stubOrganizationDetail,
 } from "../../support/routes/organizations";
@@ -14,7 +15,7 @@ function memberRow(userId: number) {
   return cy.getBySel(`org-member-row-${userId}`);
 }
 
-function chooseRole(username: string, role: "Staff" | "Admin") {
+function chooseRole(username: string, role: string) {
   cy.getByRole("combobox", {
     name: `Role of ${username}`,
     native: false,
@@ -39,7 +40,7 @@ describe("Organization members", () => {
       memberRow(luz.user_id).within(() => {
         cy.getBySel("org-member-username").should("have.text", "luz");
         cy.getBySel("org-member-role").should("be.enabled");
-        cy.getBySel("org-member-role-value").should("have.text", "STAFF");
+        cy.getBySel("org-member-role-value").should("have.text", "Staff");
         cy.getBySel("org-member-remove")
           .should("have.text", "Remove")
           .and("be.enabled");
@@ -52,22 +53,27 @@ describe("Organization members", () => {
     });
 
     it("promotes a member to admin", () => {
+      const promoted = makeOrgMember({
+        user_id: luz.user_id,
+        username: luz.username,
+        role: "ADMIN",
+      });
       cy.stubApi("PATCH", "/organizations/{org_id}/members/{user_id}", {
-        body: { ...luz, role: "ADMIN" },
+        body: promoted,
         params: { org_id: VANTA.id, user_id: String(luz.user_id) },
       }).as("setRole");
-      stubMembers([owner, { ...luz, role: "ADMIN" }, mar]);
+      stubMembers([owner, promoted, mar]);
 
       chooseRole("luz", "Admin");
 
       cy.wait("@setRole")
         .its("request.body")
-        .should("deep.equal", { role: "ADMIN" });
+        .should("deep.equal", { role_id: "role-admin" });
       cy.contains("[data-sonner-toast]", "Role updated").should("be.visible");
       cy.wait("@getMembers");
       memberRow(luz.user_id)
         .findBySel("org-member-role-value")
-        .should("have.text", "ADMIN");
+        .should("have.text", "Admin");
     });
 
     it("keeps the role and shows the reason when the change is refused", () => {
@@ -86,7 +92,7 @@ describe("Organization members", () => {
       );
       memberRow(luz.user_id)
         .findBySel("org-member-role-value")
-        .should("have.text", "STAFF");
+        .should("have.text", "Staff");
     });
 
     it("removes a member", () => {
@@ -162,6 +168,7 @@ describe("Organization members", () => {
   it("shows placeholders while the members load", () => {
     stubOrganization();
     stubApiTokens();
+    stubOrgRoles();
     stubMembers(MEMBERS, { delay: 1000 });
     cy.visit(`/organizations/${VANTA.id}`);
 
@@ -174,6 +181,7 @@ describe("Organization members", () => {
   it("shows an error with a retry when the members fail to load", () => {
     stubOrganization();
     stubApiTokens();
+    stubOrgRoles();
     cy.stubApiError("GET", "/organizations/{org_id}/members", {
       statusCode: 500,
     }).as("getMembers");

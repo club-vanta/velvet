@@ -117,6 +117,30 @@ export const organizationKey = (orgId: string) => ["org", orgId] as const;
 
 export const orgMembersKey = (orgId: string) => ["org-members", orgId] as const;
 
+// An org's roles and the permission catalog (GET roles, one request).
+export const orgRolesKey = (orgId: string) => ["org-roles", orgId] as const;
+
+/** A role change writes an audit event and changes the org's roles. */
+export function invalidateOrgRoles(
+  queryClient: QueryClient,
+  orgId: string,
+): void {
+  void queryClient.invalidateQueries({ queryKey: orgRolesKey(orgId) });
+  void queryClient.invalidateQueries({ queryKey: orgEventsRootKey(orgId) });
+}
+
+/**
+ * A member change writes an audit event and shows in the roles too (member
+ * counts), so all three are refreshed together.
+ */
+export function invalidateOrgMembers(
+  queryClient: QueryClient,
+  orgId: string,
+): void {
+  void queryClient.invalidateQueries({ queryKey: orgMembersKey(orgId) });
+  invalidateOrgRoles(queryClient, orgId);
+}
+
 // Whether web push is on at the backend and this user may turn it on.
 export const pushConfigKey = (userId: number) =>
   ["push-config", userId] as const;
@@ -144,8 +168,10 @@ export function invalidateApiTokens(
 export const userSearchKey = (q: string) => ["user-search", q] as const;
 
 // An org's audit log, one entry per type filter ("all" for none).
+export const orgEventsRootKey = (orgId: string) => ["events", orgId] as const;
+
 export const orgEventsKey = (orgId: string, type: string) =>
-  ["events", orgId, type] as const;
+  [...orgEventsRootKey(orgId), type] as const;
 
 /**
  * Anything that changes an RSVP (check-in, payment, guest type, walk-in,

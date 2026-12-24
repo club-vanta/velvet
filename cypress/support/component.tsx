@@ -6,7 +6,12 @@ import "../../src/index.css";
 import "./commands";
 import type { ReactNode } from "react";
 import { mount, type MountOptions, type MountReturn } from "cypress/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  createMemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "../../src/lib/i18n";
 import { AuthProvider, OrgProvider } from "../../src/domain/session";
@@ -81,15 +86,25 @@ Cypress.Commands.add(
     ) : (
       component
     );
+    // A data router like the app's (src/main.tsx), so useBlocker works.
+    const router = createMemoryRouter(
+      [
+        {
+          path: "*",
+          element: (
+            <LanguageProvider>
+              <AuthProvider>
+                <OrgProvider>{routed}</OrgProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          ),
+        },
+      ],
+      { initialEntries: [path] },
+    );
     return mount(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[path]}>
-          <LanguageProvider>
-            <AuthProvider>
-              <OrgProvider>{routed}</OrgProvider>
-            </AuthProvider>
-          </LanguageProvider>
-        </MemoryRouter>
+        <RouterProvider router={router} />
       </QueryClientProvider>,
       mountOptions,
     );

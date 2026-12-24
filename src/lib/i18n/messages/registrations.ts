@@ -23,7 +23,8 @@ export const en = {
   requestsFilterEmpty: "No requests in this list.",
   failedLoadRequests: "Failed to load the sign-up requests",
   requestsReadOnly: "The meetup is finalized: its requests are read only.",
-  requestAdminDecides: "An admin approves or rejects.",
+  requestAdminDecides:
+    "Someone with permission to review requests approves or rejects.",
   requestsToContact: "Not written to yet",
   requestsContacted: "Written to",
 
@@ -65,7 +66,7 @@ export const en = {
   telegramConflictContinue: "Continue",
 
   // Errors
-  requestAlreadyDecided: "Another admin already decided this request.",
+  requestAlreadyDecided: "Someone else already decided this request.",
   requestNotApproved: "This request is no longer approved.",
   requestMeetupFinalized:
     "The meetup is finalized: its requests can no longer change.",
@@ -98,7 +99,8 @@ export const es: Record<keyof typeof en, string> = {
   failedLoadRequests: "Error al cargar las solicitudes",
   requestsReadOnly:
     "El evento está finalizado: sus solicitudes son solo de lectura.",
-  requestAdminDecides: "Un admin aprueba o rechaza.",
+  requestAdminDecides:
+    "Quien tiene permiso para revisar solicitudes aprueba o rechaza.",
   requestsToContact: "Falta escribirles",
   requestsContacted: "Escritas",
 
@@ -140,7 +142,7 @@ export const es: Record<keyof typeof en, string> = {
   telegramConflictContinue: "Continuar",
 
   // Errors
-  requestAlreadyDecided: "Otro admin ya decidió esta solicitud.",
+  requestAlreadyDecided: "Alguien más ya decidió esta solicitud.",
   requestNotApproved: "Esta solicitud ya no está aprobada.",
   requestMeetupFinalized:
     "El evento está finalizado: sus solicitudes ya no cambian.",

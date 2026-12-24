@@ -4,6 +4,7 @@ import {
   USERS,
   makeOrg,
   makeOrgMember,
+  makeOrgRoleList,
   makeUserSearchResult,
 } from "../../../src/tests/factories";
 import type { Schema } from "../../../src/tests/factories";
@@ -77,13 +78,26 @@ export function stubApiTokens(
   }).as("getApiTokens");
 }
 
-/** The detail page of `org`: the org itself, its members and its tokens. */
+/** The org's roles and the permission catalog (`@getRoles`). */
+export function stubOrgRoles(
+  list: Schema<"OrgRoleListResponse"> = makeOrgRoleList(),
+  { orgId = ORG_ID, delay }: { orgId?: string; delay?: number } = {},
+): void {
+  cy.stubApi("GET", "/organizations/{org_id}/roles", {
+    body: list,
+    params: { org_id: orgId },
+    delay,
+  }).as("getRoles");
+}
+
+/** The detail page of `org`: the org, its members, roles and tokens. */
 export function stubOrganizationDetail(
   org: Org = VANTA,
   members: Member[] = MEMBERS,
 ): void {
   stubOrganization(org);
   stubMembers(members, { orgId: org.id });
+  stubOrgRoles(undefined, { orgId: org.id });
   stubApiTokens([], { orgId: org.id });
 }
 

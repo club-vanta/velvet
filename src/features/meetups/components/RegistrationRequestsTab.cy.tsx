@@ -258,7 +258,7 @@ describe("<RegistrationRequestsTab />", () => {
     cy.wait("@approve");
     cy.get("[data-sonner-toast][data-type='error'] [data-title]").should(
       "have.text",
-      "Another admin already decided this request.",
+      "Someone else already decided this request.",
     );
     cy.wait("@getRequests");
     cy.getBySel("request-filter-approved").click();

@@ -6,6 +6,7 @@ import { ApiTokensSection } from "./components/ApiTokensSection";
 import { EditOrgDialog } from "./components/EditOrgDialog";
 import { MembersSection } from "./components/MembersSection";
 import { OrgHeader } from "./components/OrgHeader";
+import { RolesSection } from "./components/RolesSection";
 
 /**
  * The route element for /organizations/:orgId. React Router keeps it
@@ -38,6 +39,9 @@ function OrganizationDetail({ orgId }: { orgId: string }) {
 
       {/* Without the permission the members list would answer 403. */}
       {can.has("members:manage") && <MembersSection orgId={orgId} />}
+
+      {/* Without the permission the roles list would answer 403. */}
+      {can.has("roles:manage") && <RolesSection orgId={orgId} />}
 
       <ApiTokensSection
         orgId={orgId}

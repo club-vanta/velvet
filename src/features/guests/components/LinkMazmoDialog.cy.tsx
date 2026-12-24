@@ -112,7 +112,7 @@ describe("<LinkMazmoDialog /> when the account is taken", () => {
     linkTakenAccount();
     cy.getBySel("guest-conflict-notice").should(
       "have.text",
-      "This Mazmo account already belongs to another guest of this organization. An admin can merge them.",
+      "This Mazmo account already belongs to another guest of this organization. Someone with permission to merge can do it.",
     );
     cy.getBySel("guest-conflict-merge").should("not.exist");
   });

@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 import { useMarkPaid } from "../api/useMarkPaid";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type MeetupGuest = components["schemas"]["MeetupGuestPublic"];
 

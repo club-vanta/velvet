@@ -8,6 +8,7 @@ export * from "./guests";
 export * from "./meetup";
 export * from "./meetups";
 export * from "./registrations";
+export * from "./roles";
 export * from "./schemas";
 export * from "./session";
 export * from "./stats";
