@@ -1,4 +1,9 @@
-import { ORG_ID, makeApiToken, makeApiTokenCreated } from "@/tests/factories";
+import {
+  ORG_ID,
+  makeApiToken,
+  makeApiTokenCatalog,
+  makeApiTokenCreated,
+} from "@/tests/factories";
 import { ApiTokenSecretDialog } from "./ApiTokenSecretDialog";
 import { ApiTokensSection } from "./ApiTokensSection";
 
@@ -28,12 +33,14 @@ describe("<ApiTokenSecretDialog />", () => {
     cy.stubApi("POST", LIST, { body: created, statusCode: 201 }).as(
       "createToken",
     );
+    cy.stubApi("GET", `${LIST}/catalog`, { body: makeApiTokenCatalog() });
     cy.mount(<ApiTokensSection canManage orgId={ORG_ID} />);
     cy.getBySel("api-token-new").click();
-    cy.getBySel("api-token-name").type("Sitio");
-    cy.getBySel("api-token-perm-registrations:create").click();
+    cy.getBySel("token-template-website_registrations").click();
+    cy.getBySel("api-token-next").click();
+    cy.getBySel("api-token-next").click();
     cy.stubApi("GET", LIST, { body: [makeApiToken()] });
-    cy.getBySel("api-token-create-submit").click();
+    cy.getBySel("api-token-submit").click();
     cy.wait("@createToken");
     cy.getBySel("api-token-secret").should("have.value", created.secret);
 
@@ -45,7 +52,7 @@ describe("<ApiTokenSecretDialog />", () => {
 
     // Opening the dialog again starts a new token, not the last secret.
     cy.getBySel("api-token-new").click();
-    cy.getBySel("api-token-name").should("have.value", "");
+    cy.getBySel("token-templates").should("be.visible");
     cy.getBySel("api-token-secret").should("not.exist");
   });
 });
