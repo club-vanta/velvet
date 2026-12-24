@@ -22,7 +22,7 @@ describe("<UnsavedChangesBar />", () => {
         onSave={() => {}}
         onDiscard={() => {}}
         label="Unsaved token"
-        cy="token-unsaved-bar"
+        cyPrefix="token"
         blockedReason={{ id: "why", text: "Pick a permission first." }}
       />,
     );
@@ -30,9 +30,9 @@ describe("<UnsavedChangesBar />", () => {
     cy.getBySel("unsaved-bar-blocked-reason")
       .should("have.text", "Pick a permission first.")
       .and("have.attr", "id", "why");
-    cy.getBySel("role-save")
+    cy.getBySel("token-save")
       .should("be.disabled")
       .and("have.attr", "aria-describedby", "why");
-    cy.getBySel("role-discard").should("be.enabled");
+    cy.getBySel("token-discard").should("be.enabled");
   });
 });

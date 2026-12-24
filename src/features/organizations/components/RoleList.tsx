@@ -11,16 +11,14 @@ export function RoleList({
   orgId,
   roles,
   selectedId,
-  className,
 }: {
   orgId: string;
   roles: readonly OrgRole[];
   selectedId?: string;
-  className?: string;
 }) {
   const { t } = useLanguage();
   return (
-    <nav aria-label={t("roles")} className={className}>
+    <nav aria-label={t("roles")}>
       <ul className="space-y-1" data-cy="role-list">
         {roles.map((role) => {
           const selected = role.id === selectedId;

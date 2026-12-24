@@ -1,6 +1,3 @@
-import { Route, Routes } from "react-router-dom";
-import { toast } from "sonner";
-import { Toaster } from "@/components/ui/sonner";
 import {
   ORG_ID,
   makeAdminRole,
@@ -9,8 +6,8 @@ import {
   makeStaffRole,
 } from "@/tests/factories";
 import type { Schema } from "@/tests/factories";
-import { OrgRolePage } from "./OrgRolePage";
-import { OrgRolesPage } from "./OrgRolesPage";
+import { mountRoleRoutes } from "../../../cypress/support/components/roleRoutes";
+import { stubOrgRoles } from "../../../cypress/support/routes/organizations";
 
 const caja = makeOrgRole({
   id: "role-caja",
@@ -21,32 +18,11 @@ const ROLES = [makeAdminRole(), makeStaffRole(), caja];
 const rolePath = (roleId: string) => `/organizations/${ORG_ID}/roles/${roleId}`;
 
 function stubRoles(roles: Schema<"OrgRolePublic">[] = ROLES, delay?: number) {
-  cy.stubApi("GET", "/organizations/{org_id}/roles", {
-    body: makeOrgRoleList(roles),
-    params: { org_id: ORG_ID },
-    delay,
-  }).as("getRoles");
+  stubOrgRoles(makeOrgRoleList(roles), { delay });
 }
 
-/** Both role routes, so links between them work as in the app. */
 function mountRole(roleId: string, lang: "en" | "es" = "en") {
-  toast.dismiss();
-  cy.mount(
-    <>
-      <Routes>
-        <Route
-          path="/organizations/:orgId/roles"
-          element={<OrgRolesPage orgId={ORG_ID} />}
-        />
-        <Route
-          path="/organizations/:orgId/roles/:roleId"
-          element={<OrgRolePage orgId={ORG_ID} />}
-        />
-      </Routes>
-      <Toaster />
-    </>,
-    { as: "orgAdmin", path: rolePath(roleId), lang },
-  );
+  mountRoleRoutes(rolePath(roleId), lang);
 }
 
 const permission = (key: string) => cy.getBySel(`role-permission-${key}`);

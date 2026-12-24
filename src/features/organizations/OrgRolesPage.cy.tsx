@@ -1,6 +1,3 @@
-import { Route, Routes } from "react-router-dom";
-import { toast } from "sonner";
-import { Toaster } from "@/components/ui/sonner";
 import {
   ORG_ID,
   makeAdminRole,
@@ -9,40 +6,18 @@ import {
   makeStaffRole,
 } from "@/tests/factories";
 import type { Schema } from "@/tests/factories";
-import { OrgRolePage } from "./OrgRolePage";
-import { OrgRolesPage } from "./OrgRolesPage";
+import { mountRoleRoutes } from "../../../cypress/support/components/roleRoutes";
+import { stubOrgRoles } from "../../../cypress/support/routes/organizations";
 
 const caja = makeOrgRole({ id: "role-caja", name: "Caja", member_count: 1 });
 const ROLES = [makeAdminRole(), makeStaffRole(), caja];
 const listPath = `/organizations/${ORG_ID}/roles`;
 
 function stubRoles(roles: Schema<"OrgRolePublic">[] = ROLES, delay?: number) {
-  cy.stubApi("GET", "/organizations/{org_id}/roles", {
-    body: makeOrgRoleList(roles),
-    params: { org_id: ORG_ID },
-    delay,
-  }).as("getRoles");
+  stubOrgRoles(makeOrgRoleList(roles), { delay });
 }
 
-function mountList() {
-  toast.dismiss();
-  cy.mount(
-    <>
-      <Routes>
-        <Route
-          path="/organizations/:orgId/roles"
-          element={<OrgRolesPage orgId={ORG_ID} />}
-        />
-        <Route
-          path="/organizations/:orgId/roles/:roleId"
-          element={<OrgRolePage orgId={ORG_ID} />}
-        />
-      </Routes>
-      <Toaster />
-    </>,
-    { as: "orgAdmin", path: listPath },
-  );
-}
+const mountList = () => mountRoleRoutes(listPath);
 
 describe("<OrgRolesPage />", () => {
   it("lists every role with its member count, as links to its screen", () => {

@@ -13,7 +13,7 @@ export function UnsavedChangesBar({
   onSave,
   onDiscard,
   label,
-  cy = "role-unsaved-bar",
+  cyPrefix = "role",
   blockedReason,
 }: {
   saving: boolean;
@@ -21,7 +21,8 @@ export function UnsavedChangesBar({
   onDiscard: () => void;
   /** Defaults to the roles' "You have unsaved changes". */
   label?: string;
-  cy?: string;
+  /** Prefix of the data-cy of the bar, Save and Discard. */
+  cyPrefix?: string;
   /** Why Save cannot run yet; `id` is what Save's `aria-describedby` points to. */
   blockedReason?: { id: string; text: string };
 }) {
@@ -29,7 +30,7 @@ export function UnsavedChangesBar({
   return (
     <div
       className="fixed inset-x-4 bottom-[calc(4rem+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-4 py-3 shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-[26rem]"
-      data-cy={cy}
+      data-cy={`${cyPrefix}-unsaved-bar`}
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-sm font-medium" aria-hidden="true">
@@ -51,7 +52,7 @@ export function UnsavedChangesBar({
           size="sm"
           onClick={onDiscard}
           disabled={saving}
-          data-cy="role-discard"
+          data-cy={`${cyPrefix}-discard`}
         >
           {t("roleDiscard")}
         </Button>
@@ -60,7 +61,7 @@ export function UnsavedChangesBar({
           onClick={onSave}
           disabled={saving || !!blockedReason}
           aria-describedby={blockedReason?.id}
-          data-cy="role-save"
+          data-cy={`${cyPrefix}-save`}
         >
           {saving ? t("roleSaving") : t("roleSave")}
         </Button>
