@@ -1,24 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { makeApiToken } from "@/tests/factories";
-import { apiTokenState, expiresAtFromDate, inGrace } from "./apiTokens";
+import { apiTokenState, inGrace } from "./apiTokens";
 
 const NOW = new Date("2026-12-11T12:00:00Z");
-
-describe("expiresAtFromDate", () => {
-  it("is null when no date is picked", () => {
-    expect(expiresAtFromDate("")).toBeNull();
-  });
-
-  it("is the end of the picked day in local time", () => {
-    const expires = new Date(expiresAtFromDate("2027-03-01")!);
-    expect(expires.getFullYear()).toBe(2027);
-    expect(expires.getMonth()).toBe(2);
-    expect(expires.getDate()).toBe(1);
-    expect(expires.getHours()).toBe(23);
-    expect(expires.getMinutes()).toBe(59);
-    expect(expires.getSeconds()).toBe(59);
-  });
-});
 
 describe("apiTokenState", () => {
   it("is disabled when disabled, even past its expiry", () => {
@@ -42,6 +26,16 @@ describe("apiTokenState", () => {
 
   it("is active before its expiry", () => {
     const token = makeApiToken({ expires_at: "2026-12-12T00:00:00Z" });
+    expect(apiTokenState(token, NOW)).toBe("active");
+  });
+
+  it("is pending before its not_before", () => {
+    const token = makeApiToken({ not_before: "2026-12-11T12:00:01Z" });
+    expect(apiTokenState(token, NOW)).toBe("pending");
+  });
+
+  it("is active once its not_before passed", () => {
+    const token = makeApiToken({ not_before: "2026-12-11T12:00:00Z" });
     expect(apiTokenState(token, NOW)).toBe("active");
   });
 });

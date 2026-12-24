@@ -18,7 +18,7 @@ import {
   useUpdateApiToken,
 } from "../api/useApiTokens";
 import { ApiTokenRow } from "./ApiTokenRow";
-import { CreateApiTokenDialog } from "./CreateApiTokenDialog";
+import { ApiTokenDialog } from "./ApiTokenDialog";
 import { DeleteApiTokenDialog } from "./DeleteApiTokenDialog";
 import { RollApiTokenDialog } from "./RollApiTokenDialog";
 
@@ -26,6 +26,7 @@ type ApiToken = components["schemas"]["ApiToken"];
 
 type OpenDialog =
   | { kind: "create" }
+  | { kind: "edit"; token: ApiToken }
   | { kind: "roll"; token: ApiToken }
   | { kind: "delete"; token: ApiToken };
 
@@ -133,6 +134,7 @@ export function ApiTokensSection({
                     toggling={
                       update.isPending && update.variables?.tokenId === token.id
                     }
+                    onEdit={() => setDialog({ kind: "edit", token })}
                     onRoll={() => setDialog({ kind: "roll", token })}
                     onToggle={() =>
                       update.mutate({
@@ -153,7 +155,10 @@ export function ApiTokensSection({
       )}
 
       {dialog?.kind === "create" && (
-        <CreateApiTokenDialog orgId={orgId} onClose={close} />
+        <ApiTokenDialog orgId={orgId} onClose={close} />
+      )}
+      {dialog?.kind === "edit" && (
+        <ApiTokenDialog orgId={orgId} token={dialog.token} onClose={close} />
       )}
       {dialog?.kind === "roll" && (
         <RollApiTokenDialog

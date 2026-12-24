@@ -157,6 +157,11 @@ export const pushBusyKey = (userId: number) => ["push-busy", userId] as const;
 // An org's API tokens, never with their secrets.
 export const apiTokensKey = (orgId: string) => ["api-tokens", orgId] as const;
 
+// What a token may get in an org, for the caller. Its own root, so a token
+// mutation (which invalidates apiTokensKey) does not refetch it.
+export const apiTokenCatalogKey = (orgId: string) =>
+  ["api-token-catalog", orgId] as const;
+
 export function invalidateApiTokens(
   queryClient: QueryClient,
   orgId: string,

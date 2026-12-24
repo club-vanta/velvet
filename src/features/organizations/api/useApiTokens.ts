@@ -2,7 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/api/client";
 import { extractApiError } from "@/api/errors";
-import { apiTokensKey, invalidateApiTokens } from "@/api/queryKeys";
+import {
+  apiTokenCatalogKey,
+  apiTokensKey,
+  invalidateApiTokens,
+} from "@/api/queryKeys";
 import type { components } from "@/api/types";
 import { useLanguage } from "@/lib/i18n";
 
@@ -35,6 +39,26 @@ export function useApiTokens(orgId: string, { enabled = true } = {}) {
     enabled: enabled && !!orgId,
     retry: (count, err) =>
       !(err instanceof ApiTokensForbiddenError) && count < 1,
+  });
+}
+
+/**
+ * The permissions, templates and limits the create and edit forms offer, for
+ * the caller (`grantable`). Asked only while a form is open.
+ */
+export function useApiTokenCatalog(orgId: string) {
+  const { t } = useLanguage();
+  return useQuery({
+    queryKey: apiTokenCatalogKey(orgId),
+    queryFn: async () => {
+      const { data, error } = await api.GET(
+        "/organizations/{org_id}/api-tokens/catalog",
+        { params: { path: { org_id: orgId } } },
+      );
+      if (error || !data) throw new Error(t("failedLoadTokenCatalog"));
+      return data;
+    },
+    enabled: !!orgId,
   });
 }
 

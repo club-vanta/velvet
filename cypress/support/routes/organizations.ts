@@ -2,6 +2,7 @@
 import {
   ORG_ID,
   USERS,
+  makeApiTokenCatalog,
   makeOrg,
   makeOrgMember,
   makeOrgRoleList,
@@ -64,6 +65,14 @@ export function stubMembers(
     params: { org_id: orgId },
     delay,
   }).as("getMembers");
+}
+
+/** What the token forms offer (`@getApiTokenCatalog`), asked when one opens. */
+export function stubApiTokenCatalog({ orgId = ORG_ID } = {}): void {
+  cy.stubApi("GET", "/organizations/{org_id}/api-tokens/catalog", {
+    body: makeApiTokenCatalog(),
+    params: { org_id: orgId },
+  }).as("getApiTokenCatalog");
 }
 
 /** The org's API tokens (`@getApiTokens`), never with their secrets. */
