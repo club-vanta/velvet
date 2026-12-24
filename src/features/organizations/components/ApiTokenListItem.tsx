@@ -31,7 +31,7 @@ export function ApiTokenListItem({
 }) {
   const { t } = useLanguage();
   const state = apiTokenState(token, new Date());
-  let when = t("apiTokenNeverUsed");
+  let when = t("apiTokenLastUsedNever");
   if (token.last_used_at) {
     when = fillPlaceholders(t("apiTokenLastUsedValue"), [
       formatDateTime(token.last_used_at),

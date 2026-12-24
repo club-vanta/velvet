@@ -52,13 +52,13 @@ describe("<OrgTokensPage />", () => {
       .should("have.attr", "href", `${listPath}/tok-site`)
       .and("contain.text", "Sitio")
       .and("contain.text", "Active")
-      .and("contain.text", "Last used");
+      .and("contain.text", "Last used: ");
     cy.getBySel("api-token-row-tok-off")
       .should("contain.text", "Disabled")
       .and("contain.text", "Expires");
     cy.getBySel("api-token-row-tok-new")
       .should("contain.text", "Active")
-      .and("contain.text", "Never used");
+      .and("contain.text", "Last used: never");
     cy.getBySel("api-token-row-tok-site").click();
     cy.getBySel("token-screen").should("be.visible");
   });
