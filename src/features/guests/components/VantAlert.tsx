@@ -2,7 +2,7 @@ import { ShieldBan } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { actorName } from "@/domain/actor";
 import { formatFullDateTime } from "@/lib/format";
-import { useLanguage } from "@/lib/i18n";
+import { fillPlaceholders, useLanguage } from "@/lib/i18n";
 import type { components } from "@/api/types";
 
 type BannedGuest = components["schemas"]["BannedGuestPublic"];
@@ -32,7 +32,7 @@ export function VantAlert({
         </p>
         <p className="text-xs" data-cy="guest-vant-since">
           {by
-            ? t("vantedSinceBy").replace("{0}", since).replace("{1}", by)
+            ? fillPlaceholders(t("vantedSinceBy"), [since, by])
             : t("vantedSince").replace("{0}", since)}
         </p>
       </AlertDescription>

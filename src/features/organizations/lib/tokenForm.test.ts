@@ -151,6 +151,22 @@ describe("formProblems", () => {
     expect(problems(form({ permissions: [] }))).toEqual(["tokenNoPermissions"]);
   });
 
+  it("refuses a new key the caller cannot grant, not a kept one", () => {
+    const capped = makeApiTokenCatalog({ notGrantable: ["bans:edit"] });
+    const kept = form({ permissions: ["bans:edit"] });
+    expect(
+      formProblems(form({ permissions: ["bans:edit"] }), capped, {
+        now: NOW,
+      }).map((p) => p.message),
+    ).toEqual(["tokenNotGrantable"]);
+    expect(
+      formProblems({ ...kept, ipIn: ["10.0.0.0/8"] }, capped, {
+        now: NOW,
+        initial: kept,
+      }),
+    ).toEqual([]);
+  });
+
   it("refuses an expiry in the past", () => {
     const expires = { date: "2026-12-24", time: "09:00" };
     expect(problems(form({ expires }))).toEqual(["tokenExpiresPast"]);

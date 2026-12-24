@@ -15,6 +15,8 @@ import type { ApiTokenPermission } from "../lib/apiTokens";
 
 type PermissionInfo = components["schemas"]["ApiTokenPermissionInfo"];
 
+const RANK: Record<GridLevel, number> = { none: 0, read: 1, edit: 2 };
+
 const LEVELS: readonly { level: GridLevel; label: TranslationKey }[] = [
   { level: "none", label: "tokenLevelNone" },
   { level: "read", label: "tokenLevelRead" },
@@ -87,8 +89,12 @@ export function TokenResourceRow({
         >
           {LEVELS.map(({ level, label }) => {
             const info = level === "none" ? undefined : levels[level];
+            // Lowering a level only takes access away, which the creator
+            // cap allows: only a level that adds access needs the grant.
+            const raises = RANK[level] > RANK[current];
             const disabled =
-              level !== "none" && (!info || !canGrant(info.key, catalog));
+              level !== "none" &&
+              (!info || (raises && !canGrant(info.key, catalog)));
             return (
               <label
                 key={level}

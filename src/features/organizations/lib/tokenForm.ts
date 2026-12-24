@@ -4,7 +4,11 @@
 import type { components } from "@/api/types";
 import type { TranslationKey } from "@/lib/i18n";
 import type { ApiTokenPermission } from "./apiTokens";
-import { effectivePermissions, normalizePermissions } from "./tokenGrid";
+import {
+  canGrant,
+  effectivePermissions,
+  normalizePermissions,
+} from "./tokenGrid";
 import {
   NO_DATE,
   daysFrom,
@@ -131,16 +135,28 @@ export function formProblems(
   { now, initial }: { now: Date; initial?: TokenForm },
 ): FormProblem[] {
   const problems: FormProblem[] = [];
+  if (initial) {
+    const changed = Object.keys(updateBody(initial, form));
+    if (changed.every((k) => k === "name")) return problems;
+  }
   if (form.permissions.length === 0)
     problems.push({
       field: "permissions",
       message: "tokenNoPermissions",
       values: [],
     });
-  if (initial) {
-    const changed = Object.keys(updateBody(initial, form));
-    if (changed.every((k) => k === "name")) return problems;
-  }
+  // A template can bring a key the caller may not give (the creator cap).
+  const kept = new Set(initial?.permissions);
+  if (
+    form.permissions.some(
+      (k) => !kept.has(k) && !canGrant(k, catalog.permissions),
+    )
+  )
+    problems.push({
+      field: "permissions",
+      message: "tokenNotGrantable",
+      values: [],
+    });
   const notBefore = notBeforeFromLocal(form.notBefore);
   const expires = expiresAtFromLocal(form.expires);
   const expiresSent = !initial || !sameDate(form.expires, initial.expires);

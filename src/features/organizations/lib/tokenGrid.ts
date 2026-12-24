@@ -156,10 +156,14 @@ function settle(
       if (!next.has(p.key)) continue;
       const missing = p.requires.filter((r) => !effective.has(r));
       if (missing.length === 0) continue;
-      if (raising.has(p.key)) {
+      // A requirement the grid cannot place (unknown, or the exclusive create
+      // key) drops the key instead, so the loop always ends.
+      const placeable = missing.every((r) =>
+        catalog.some((c) => c.key === r && c.level !== "create"),
+      );
+      if (raising.has(p.key) && placeable) {
         for (const r of missing) {
-          const info = catalog.find((c) => c.key === r);
-          if (!info || info.level === "create") continue;
+          const info = catalog.find((c) => c.key === r)!;
           const level = info.level as GridLevel;
           const current = levelOf(next, info.resource, catalog);
           const key = place(

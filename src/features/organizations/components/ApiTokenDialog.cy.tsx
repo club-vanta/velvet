@@ -147,8 +147,22 @@ describe("<ApiTokenDialog /> creating", () => {
     cy.getBySel("api-token-next").should("be.disabled");
     cy.getBySel("api-token-blocked").should(
       "have.text",
+      "Give the token a name.",
+    );
+    cy.getBySel("api-token-name").type("Bot");
+    cy.getBySel("api-token-blocked").should(
+      "have.text",
       "Pick at least one permission.",
     );
+    cy.getBySel("api-token-blocked")
+      .invoke("attr", "id")
+      .then((id) => {
+        cy.getBySel("api-token-next").should(
+          "have.attr",
+          "aria-describedby",
+          id,
+        );
+      });
     pickLevel("registrations", "edit");
     cy.getBySel("token-resource-registrations")
       .findBySel("token-resource-note")

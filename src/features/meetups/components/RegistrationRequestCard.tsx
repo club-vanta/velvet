@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { components } from "@/api/types";
 import { actorName } from "@/domain/actor";
 import { formatDateTime } from "@/lib/format";
-import { useLanguage } from "@/lib/i18n";
+import { fillPlaceholders, useLanguage } from "@/lib/i18n";
 import { approvalMessage } from "../lib/approvalMessage";
 import { ChatButton } from "./ChatButton";
 import { RegistrationSignals } from "./RegistrationSignals";
@@ -130,12 +130,12 @@ export function RegistrationRequestCard({
 
       {request.status === "approved" && decidedBy && (
         <p className="text-xs text-muted-foreground" data-cy="request-decided">
-          {t("approvedBy").replace("{0}", decidedBy)}
+          {fillPlaceholders(t("approvedBy"), [decidedBy])}
         </p>
       )}
       {request.status === "rejected" && decidedBy && (
         <p className="text-xs text-muted-foreground" data-cy="request-decided">
-          {t("rejectedBy").replace("{0}", decidedBy)}
+          {fillPlaceholders(t("rejectedBy"), [decidedBy])}
         </p>
       )}
       {request.contacted_at && contactedBy && (
@@ -143,9 +143,10 @@ export function RegistrationRequestCard({
           className="text-xs text-muted-foreground"
           data-cy="request-contacted"
         >
-          {t("contactedBy")
-            .replace("{0}", contactedBy)
-            .replace("{1}", formatDateTime(request.contacted_at))}
+          {fillPlaceholders(t("contactedBy"), [
+            contactedBy,
+            formatDateTime(request.contacted_at),
+          ])}
         </p>
       )}
 

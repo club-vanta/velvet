@@ -193,3 +193,15 @@ describe("canGrant", () => {
     expect(canGrant("registrations:edit", catalog)).toBe(true);
   });
 });
+
+describe("setLevel with a requirement the grid cannot place", () => {
+  it("drops the key instead of looping", () => {
+    const odd = catalog.map((p) =>
+      p.key === "sync:edit"
+        ? { ...p, requires: ["registrations:create" as const] }
+        : p,
+    );
+    const { next } = setLevel(set(), "sync", "edit", odd);
+    expect([...next]).toEqual([]);
+  });
+});

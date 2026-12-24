@@ -61,8 +61,11 @@ describe("Organization API tokens", () => {
       params: { org_id: VANTA.id, token_id: "tok-1" },
     }).as("editToken");
     cy.getBySel("api-token-edit").click();
-    cy.getBySel("api-token-name").clear();
-    cy.getBySel("api-token-name").type("Sitio web");
+    // The row has an api-token-name too.
+    cy.getBySel("api-token-dialog").findBySel("api-token-name").clear();
+    cy.getBySel("api-token-dialog")
+      .findBySel("api-token-name")
+      .type("Sitio web");
     cy.getBySel("api-token-next").click();
     cy.getBySel("api-token-next").click();
     cy.getBySel("api-token-submit").click();

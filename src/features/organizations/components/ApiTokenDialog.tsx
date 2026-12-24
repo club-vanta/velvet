@@ -74,6 +74,7 @@ export function ApiTokenDialog({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const nameId = useId();
   const formId = useId();
+  const reasonId = useId();
 
   if (create.data)
     return <ApiTokenSecretDialog token={create.data} onClose={onClose} />;
@@ -86,15 +87,24 @@ export function ApiTokenDialog({
   const dirty = initial ? !unchanged : step !== "start";
   const index = steps.indexOf(step);
   const pending = create.isPending || update.isPending;
+  const permissionsProblem = problems.find((p) => p.field === "permissions");
+  // Why Next is off on the permissions step, for the text it points to.
+  const reason: TranslationKey | null = !form.name.trim()
+    ? "tokenNameRequired"
+    : (permissionsProblem?.message ?? null);
   const blocked =
-    (step === "permissions" &&
-      (!form.name.trim() || problems.some((p) => p.field === "permissions"))) ||
+    (step === "permissions" && reason !== null) ||
     (step === "restrictions" && problems.length > 0) ||
     (step === "summary" && (problems.length > 0 || unchanged || pending));
 
   const patch = (next: Partial<TokenForm>) =>
     setForm((f) => ({ ...f, ...next }));
-  const requestClose = () => (dirty ? setConfirmDiscard(true) : onClose());
+  // Not while creating: the secret would come back to a closed dialog.
+  const requestClose = () => {
+    if (create.isPending) return;
+    if (dirty) setConfirmDiscard(true);
+    else onClose();
+  };
 
   function next() {
     if (blocked) return;
@@ -134,7 +144,7 @@ export function ApiTokenDialog({
                 ? fillPlaceholders(t("editApiTokenTitle"), [token.name])
                 : t("newApiTokenTitle")}
             </DialogTitle>
-            <DialogDescription data-cy="api-token-step">
+            <DialogDescription aria-live="polite" data-cy="api-token-step">
               {fillPlaceholders(t("tokenStepOf"), [
                 String(index + 1),
                 String(steps.length),
@@ -221,15 +231,15 @@ export function ApiTokenDialog({
           )}
 
           <DialogFooter className="items-center">
-            {step === "permissions" &&
-              problems.some((p) => p.field === "permissions") && (
-                <p
-                  className="mr-auto text-xs text-muted-foreground"
-                  data-cy="api-token-blocked"
-                >
-                  {t("tokenNoPermissions")}
-                </p>
-              )}
+            {step === "permissions" && reason && (
+              <p
+                id={reasonId}
+                className="mr-auto text-xs text-muted-foreground"
+                data-cy="api-token-blocked"
+              >
+                {t(reason)}
+              </p>
+            )}
             {step === "summary" && unchanged && (
               <p
                 className="mr-auto text-xs text-muted-foreground"
@@ -256,6 +266,9 @@ export function ApiTokenDialog({
                 type="submit"
                 form={formId}
                 disabled={blocked}
+                aria-describedby={
+                  step === "permissions" && reason ? reasonId : undefined
+                }
                 data-cy={
                   step === "summary" ? "api-token-submit" : "api-token-next"
                 }

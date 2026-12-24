@@ -124,6 +124,8 @@ export const en = {
   tokenSaving: "Saving…",
   failedLoadTokenCatalog: "Failed to load the permissions",
   tokenNoPermissions: "Pick at least one permission.",
+  tokenNotGrantable: "Remove the permissions you cannot grant.",
+  tokenNameRequired: "Give the token a name.",
   tokenNoChanges: "Nothing changed.",
   tokenDiscardTitle: "Discard this token's changes?",
 
@@ -160,7 +162,7 @@ export const en = {
   tokenSummaryRestrictions: "Restrictions",
   tokenIncludedByEdit: "included by Edit",
   tokenAnyIp: "Any IP address",
-  tokenNoValidFrom: "Valid from now",
+  tokenNoValidFrom: "No start date",
   tokenValidFromValue: "Valid from {0}",
   tokenExpiresValue: "Expires {0}",
   tokenNeverExpires: "Never expires",
@@ -233,10 +235,10 @@ export const es: Record<keyof typeof en, string> = {
   tokenCreateFromSite: "Crear desde el sitio",
   tokenCreateFromSiteHint:
     "Solo el formulario de registro del sitio. No se puede combinar con otros permisos.",
-  tokenAlsoOn: "También se prendió {0}, que esto necesita.",
-  tokenAlsoOff: "También se apagó {0}, que necesitaba esto.",
+  tokenAlsoOn: "También se prendió lo que esto necesita: {0}.",
+  tokenAlsoOff: "También se apagó lo que necesitaba esto: {0}.",
   tokenExclusiveOff:
-    "Se apagó {0}: el permiso del formulario del sitio no se combina con otros.",
+    "Se apagó lo que no se combina con el permiso del formulario del sitio: {0}.",
 
   // Permissions, as chips and in the summary
   tokenPermOrganizationRead: "Organización: leer",
@@ -301,6 +303,8 @@ export const es: Record<keyof typeof en, string> = {
   tokenSaving: "Guardando…",
   failedLoadTokenCatalog: "Error al cargar los permisos",
   tokenNoPermissions: "Elegí al menos un permiso.",
+  tokenNotGrantable: "Sacá los permisos que no podés dar.",
+  tokenNameRequired: "Ponele un nombre al token.",
   tokenNoChanges: "No cambió nada.",
   tokenDiscardTitle: "¿Descartar los cambios de este token?",
 
@@ -337,7 +341,7 @@ export const es: Record<keyof typeof en, string> = {
   tokenSummaryRestrictions: "Restricciones",
   tokenIncludedByEdit: "incluido por Editar",
   tokenAnyIp: "Cualquier IP",
-  tokenNoValidFrom: "Válido desde ya",
+  tokenNoValidFrom: "Sin fecha de inicio",
   tokenValidFromValue: "Válido desde el {0}",
   tokenExpiresValue: "Vence el {0}",
   tokenNeverExpires: "No vence",
