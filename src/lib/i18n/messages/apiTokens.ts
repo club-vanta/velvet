@@ -159,10 +159,7 @@ export const en = {
     "The website form's permission is removed: the site's form stops working with this token.",
 
   // List
-  tokenIpRangesOne: "IP: 1 range",
-  tokenIpRangesMany: "IP: {0} ranges",
   apiTokenPending: "Not valid yet",
-  editApiToken: "Edit",
 };
 
 export const es: Record<keyof typeof en, string> = {
@@ -322,8 +319,5 @@ export const es: Record<keyof typeof en, string> = {
     "Se saca el permiso del formulario del sitio: el formulario deja de andar con este token.",
 
   // List
-  tokenIpRangesOne: "IP: 1 rango",
-  tokenIpRangesMany: "IP: {0} rangos",
   apiTokenPending: "Todavía no vale",
-  editApiToken: "Editar",
 };
