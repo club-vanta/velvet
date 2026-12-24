@@ -84,7 +84,7 @@
 **Interfaces:**
 
 - Consumes: `SubPageHeader`, `OrgItemNotFound` (Task 1); `useOrgRoles`, `useUpdateOrgRolePermissions`, `useRoleDraft`, `CreateRoleDialog`, `DeleteRoleDialog`, `DiscardChangesDialog`, `UnsavedChangesBar` as they are.
-- Produces: `UnsavedChangesBar` gains `label?: string` (default `t("roleUnsaved")`), `cy?: string` (default `"role-unsaved-bar"`), and `blockedReason?: { id: string; text: string }` (when set: Save disabled, the text shown in the bar, Save has `aria-describedby={id}`). Task 5 uses these.
+- Produces: `UnsavedChangesBar` gains `label?: string` (default `t("roleUnsaved")`), `cy?: string` (replaced in review by `cyPrefix?: string`, default `"role"`), and `blockedReason?: { id: string; text: string }` (when set: Save disabled, the text shown in the bar, Save has `aria-describedby={id}`). Task 5 uses these.
 
 - [ ] **Step 1:** Write `OrgRolePage.cy.tsx` tests:
   - `it("shows only the all-permissions line for Admin")`: no `role-permission-switch` exists, `roleAdminHasAll` text visible.
@@ -194,7 +194,7 @@
   - `it("shows not found for an unknown token id")`.
   - `it("asks before leaving with unsaved changes")`: back arrow opens the discard dialog; Discard leaves; coming back shows the saved token.
 - [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement. Order on screen: Name, template select (new only), permission grid, restrictions, warnings. Bottom padding leaves room for the fixed bar (`pb-24` as roles do). The bar uses `label={t("tokenUnsaved")}` (new key), `cy="token-unsaved-bar"`, and `blockedReason` from `saveBlocker`. Add an sr-only `role="status"` line like the roles page. After create, closing the secret dialog calls `draft.leave` to `/organizations/${orgId}/tokens/${id}` with `{ replace: true }`. After a PATCH success call `draft.saved(response)`.
+- [ ] **Step 3:** Implement. Order on screen: Name, template select (new only), permission grid, restrictions, warnings. Bottom padding leaves room for the fixed bar (`pb-24` as roles do). The bar uses `label={t("tokenUnsaved")}` (new key), `cyPrefix="token"` (bar `token-unsaved-bar`, buttons `token-save` and `token-discard`), and `blockedReason` from `saveBlocker`. Add an sr-only `role="status"` line like the roles page. After create, closing the secret dialog calls `draft.leave` to `/organizations/${orgId}/tokens/${id}` with `{ replace: true }`. After a PATCH success call `draft.saved(response)`.
 - [ ] **Step 4:** Run. Expected: PASS. Commit `feat(tokens): edit a token in place on its own screen`.
 
 ### Task 6: Token actions on the token screen
