@@ -38,6 +38,9 @@ export const en = {
   failedDeleteRole: "Failed to delete the role",
   roleReassignOne: "Give its member another role first.",
   roleReassignMany: "Give its {0} members another role first.",
+  backToRoles: "Back to roles",
+  roleNotFound: "This role does not exist.",
+  rolesEmpty: "This organization has no roles yet.",
 
   // Permission groups
   rolePermGroupDoor: "Door",
@@ -122,6 +125,9 @@ export const es: Record<keyof typeof en, string> = {
   failedDeleteRole: "Error al borrar el rol",
   roleReassignOne: "Reasigná a su miembro primero.",
   roleReassignMany: "Reasigná a sus {0} miembros primero.",
+  backToRoles: "Volver a roles",
+  roleNotFound: "Este rol no existe.",
+  rolesEmpty: "Esta organización todavía no tiene roles.",
 
   // Permission groups
   rolePermGroupDoor: "Puerta",

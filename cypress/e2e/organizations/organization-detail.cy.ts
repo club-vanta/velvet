@@ -22,7 +22,7 @@ describe("Organization detail", () => {
       cy.loginAs("siteAdmin");
       stubOrganizationDetail();
       cy.visit(`/organizations/${VANTA.id}`);
-      cy.wait(["@getOrg", "@getMembers"]);
+      cy.wait("@getOrg");
     });
 
     it("shows the organization's name and slug", () => {
@@ -111,10 +111,25 @@ describe("Organization detail", () => {
     });
 
     it("has no accessibility violations, with and without the edit dialog", () => {
-      cy.getBySelLike("org-member-row-").should("have.length", 3);
+      cy.getBySelLike("org-menu-").should("have.length", 3);
       cy.checkA11yAA();
       openEditDialog();
       cy.checkA11yAA();
+    });
+
+    it("lists the sections in a menu and opens each one", () => {
+      cy.getBySel("org-menu-members").should("have.text", "Members");
+      cy.getBySel("org-menu-roles").should("have.text", "Roles");
+      cy.getBySel("org-menu-tokens").should("have.text", "API tokens");
+      cy.getBySel("org-menu-roles").click();
+      cy.location("pathname").should("eq", `/organizations/${VANTA.id}/roles`);
+      cy.getBySel("sub-page-title").should("have.text", "Roles");
+    });
+
+    it("sends an unknown sub-route back to the menu", () => {
+      cy.visit(`/organizations/${VANTA.id}/nope`);
+      cy.location("pathname").should("eq", `/organizations/${VANTA.id}`);
+      cy.getBySel("org-menu-members").should("be.visible");
     });
 
     it("goes back to the list", () => {
@@ -129,19 +144,20 @@ describe("Organization detail", () => {
     stubOrganizationDetail(VANTA);
     stubOrganizationDetail(NOCTURNA);
     cy.stubApi("GET", "/users/", { body: [] });
-    cy.visit(`/organizations/${VANTA.id}`);
-    cy.getByRole("heading", { name: "Club Vanta" }).should("be.visible");
+    cy.visit(`/organizations/${VANTA.id}/members`);
+    cy.getByRole("heading", { name: "Members" }).should("be.visible");
     cy.getBySel("org-add-member").click();
     cy.getBySel("org-member-search").type("sol");
 
     // Back/forward or a link to another org keeps the same route element.
     cy.window().then((win) => {
-      win.history.pushState({}, "", `/organizations/${NOCTURNA.id}`);
+      win.history.pushState({}, "", `/organizations/${NOCTURNA.id}/members`);
       win.dispatchEvent(new PopStateEvent("popstate"));
     });
 
-    cy.getByRole("heading", { name: "Nocturna" }).should("be.visible");
     cy.getBySel("org-add-member-dialog").should("not.exist");
+    cy.getBySelLike("org-member-row-").should("have.length", 3);
+    cy.getBySel("org-add-member").should("be.visible");
   });
 
   context("as an org admin", () => {
@@ -152,11 +168,19 @@ describe("Organization detail", () => {
     it("can see the organization but not edit it", () => {
       stubOrganizationDetail();
       cy.visit(`/organizations/${VANTA.id}`);
-      cy.wait(["@getOrg", "@getMembers"]);
+      cy.wait("@getOrg");
 
       cy.getByRole("heading", { name: "Club Vanta" }).should("be.visible");
       cy.getBySel("org-edit").should("not.exist");
-      cy.getBySel("org-add-member").should("be.visible");
+      cy.getBySelLike("org-menu-").should("have.length", 3);
+    });
+
+    it("says there is no access to a section of an org the viewer is not in", () => {
+      cy.visit("/organizations/org-other/roles");
+      cy.getBySel("org-item-not-found").should("be.visible");
+      cy.getBySel("org-item-not-found")
+        .contains("a", "Back to settings")
+        .should("have.attr", "href", "/organizations/org-other");
     });
 
     it("shows placeholders while the organization loads", () => {
@@ -187,10 +211,9 @@ describe("Organization detail", () => {
         "have.text",
         "Failed to load organizations",
       );
-      // Not a member: no members or tokens are asked for
+      // Not a member: no section is offered or asked for
       // (failOnUnstubbedApiRequests would fail the test).
-      cy.getBySel("org-members-error").should("not.exist");
-      cy.getBySel("api-tokens-forbidden").should("be.visible");
+      cy.getBySelLike("org-menu-").should("not.exist");
       cy.getBySel("org-edit").should("not.exist");
     });
   });

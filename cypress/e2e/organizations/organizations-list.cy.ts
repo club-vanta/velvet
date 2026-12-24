@@ -28,7 +28,7 @@ describe("Organizations list", () => {
 
       stubOrganizationDetail(NOCTURNA);
       cy.getBySel(`org-row-${NOCTURNA.id}`).click();
-      cy.wait(["@getOrg", "@getMembers"]);
+      cy.wait("@getOrg");
       cy.location("pathname").should("eq", `/organizations/${NOCTURNA.id}`);
       cy.getByRole("heading", { name: "Nocturna" }).should("be.visible");
     });

@@ -27,8 +27,8 @@ describe("Organization roles", () => {
     beforeEach(() => {
       cy.loginAs("orgAdmin");
       stubOrganizationDetail();
-      cy.visit(`/organizations/${VANTA.id}`);
-      cy.wait(["@getOrg", "@getMembers", "@getRoles"]);
+      cy.visit(`/organizations/${VANTA.id}/roles`);
+      cy.wait("@getRoles");
     });
 
     it("creates a role, gives it permissions and assigns it to a member", () => {
@@ -44,7 +44,11 @@ describe("Organization roles", () => {
       cy.getByRole("textbox", { name: "Name" }).type("Caja");
       cy.getBySel("role-create-submit").click();
       cy.wait(["@createRole", "@getRoles"]);
-      cy.getBySel("role-detail-name").should("have.text", "Caja");
+      cy.location("pathname").should(
+        "eq",
+        `/organizations/${VANTA.id}/roles/${caja.id}`,
+      );
+      cy.getBySel("sub-page-title").should("have.text", "Caja");
 
       toggle("door:checkin");
       toggle("door:guest_type");
@@ -84,6 +88,11 @@ describe("Organization roles", () => {
         body: luzCaja,
         params: { org_id: VANTA.id, user_id: String(luz.user_id) },
       }).as("setRole");
+      // The members screen is two steps back, through the role list and the menu.
+      cy.getBySel("sub-page-back").click();
+      cy.getBySel("sub-page-back").click();
+      cy.getBySel("org-menu-members").click();
+      cy.wait("@getMembers");
       stubMembers([owner, luzCaja, mar]);
       cy.getByRole("combobox", { name: "Role of luz", native: false }).click();
       cy.getByRole("option", { name: "Caja", native: false }).click();
@@ -102,12 +111,60 @@ describe("Organization roles", () => {
       cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
       cy.getBySel("role-discard-dialog").should("be.visible");
       cy.getBySel("role-discard-dialog").findBySel("dialog-cancel").click();
-      cy.location("pathname").should("eq", `/organizations/${VANTA.id}`);
+      cy.location("pathname").should(
+        "eq",
+        `/organizations/${VANTA.id}/roles/role-staff`,
+      );
       cy.getBySel("role-unsaved-bar").should("be.visible");
 
       cy.getBySel("shell-sidebar").contains("a", "Organizations").click();
       cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
       cy.location("pathname").should("eq", "/organizations");
+    });
+  });
+
+  context("on a phone", () => {
+    beforeEach(() => {
+      cy.viewport(375, 812);
+      cy.loginAs("orgAdmin");
+      stubOrganizationDetail();
+      cy.visit(`/organizations/${VANTA.id}`);
+    });
+
+    it("opens a role from the menu, asks before going back, and saves", () => {
+      cy.getBySel("org-menu-roles").click();
+      cy.wait("@getRoles");
+      cy.getBySel("role-list-item-role-staff").click();
+      cy.location("pathname").should(
+        "eq",
+        `/organizations/${VANTA.id}/roles/role-staff`,
+      );
+      cy.getBySel("sub-page-title").should("have.text", "Staff");
+      toggle("stats:view");
+
+      cy.getBySel("sub-page-back").click();
+      cy.getBySel("role-discard-dialog")
+        .should("contain.text", "Discard the changes to Staff?")
+        .findBySel("dialog-cancel")
+        .click();
+      cy.location("pathname").should(
+        "eq",
+        `/organizations/${VANTA.id}/roles/role-staff`,
+      );
+
+      const staff = makeStaffRole();
+      cy.stubApi("PATCH", "/organizations/{org_id}/roles/{role_id}", {
+        body: makeStaffRole({
+          permissions: [...staff.permissions, "stats:view"],
+        }),
+        params: { org_id: VANTA.id, role_id: staff.id },
+      }).as("saveRole");
+      cy.getBySel("role-save").click();
+      cy.wait("@saveRole");
+      cy.getBySel("role-unsaved-bar").should("not.exist");
+      cy.getBySel("sub-page-back").click();
+      cy.getBySel("role-discard-dialog").should("not.exist");
+      cy.location("pathname").should("eq", `/organizations/${VANTA.id}/roles`);
     });
   });
 
@@ -121,7 +178,7 @@ describe("Organization roles", () => {
       statusCode: 409,
       detail,
     }).as("setRole");
-    cy.visit(`/organizations/${VANTA.id}`);
+    cy.visit(`/organizations/${VANTA.id}/members`);
     cy.wait(["@getMembers", "@getRoles"]);
 
     cy.getByRole("combobox", { name: "Role of owner", native: false }).click();

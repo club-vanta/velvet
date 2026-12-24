@@ -1,13 +1,7 @@
-import {
-  ORG_ID,
-  makeApiToken,
-  makeApiTokenCatalog,
-  makeApiTokenCreated,
-} from "@/tests/factories";
+import { useState } from "react";
+import { makeApiTokenCreated } from "@/tests/factories";
 import { ApiTokenSecretDialog } from "./ApiTokenSecretDialog";
-import { ApiTokensSection } from "./ApiTokensSection";
 
-const LIST = "/organizations/{org_id}/api-tokens";
 const created = makeApiTokenCreated();
 
 describe("<ApiTokenSecretDialog />", () => {
@@ -29,30 +23,21 @@ describe("<ApiTokenSecretDialog />", () => {
   });
 
   it("forgets the secret when closed", () => {
-    cy.stubApi("GET", LIST, { body: [] });
-    cy.stubApi("POST", LIST, { body: created, statusCode: 201 }).as(
-      "createToken",
-    );
-    cy.stubApi("GET", `${LIST}/catalog`, { body: makeApiTokenCatalog() });
-    cy.mount(<ApiTokensSection canManage orgId={ORG_ID} />);
-    cy.getBySel("api-token-new").click();
-    cy.getBySel("token-template-website_registrations").click();
-    cy.getBySel("api-token-next").click();
-    cy.getBySel("api-token-next").click();
-    cy.stubApi("GET", LIST, { body: [makeApiToken()] });
-    cy.getBySel("api-token-submit").click();
-    cy.wait("@createToken");
+    function Host() {
+      const [secret, setSecret] = useState<typeof created | null>(created);
+      return secret ? (
+        <ApiTokenSecretDialog token={secret} onClose={() => setSecret(null)} />
+      ) : (
+        <p data-cy="after-close">closed</p>
+      );
+    }
+    cy.mount(<Host />);
     cy.getBySel("api-token-secret").should("have.value", created.secret);
 
     cy.getBySel("api-token-secret-close").click();
     cy.getBySel("api-token-secret-dialog").should("not.exist");
-    cy.getBySel("api-token-row-tok-1").should("be.visible");
+    cy.getBySel("after-close").should("be.visible");
     cy.contains(created.secret).should("not.exist");
-    cy.getBySel("api-token-secret").should("not.exist");
-
-    // Opening the dialog again starts a new token, not the last secret.
-    cy.getBySel("api-token-new").click();
-    cy.getBySel("token-templates").should("be.visible");
     cy.getBySel("api-token-secret").should("not.exist");
   });
 });

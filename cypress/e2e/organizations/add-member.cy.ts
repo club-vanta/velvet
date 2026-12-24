@@ -20,8 +20,8 @@ describe("Adding a member", () => {
     cy.loginAs("orgAdmin");
     stubOrganizationDetail();
     stubUserSearch();
-    cy.visit(`/organizations/${VANTA.id}`);
-    cy.wait(["@getOrg", "@getMembers"]);
+    cy.visit(`/organizations/${VANTA.id}/members`);
+    cy.wait("@getMembers");
   });
 
   it("finds an account by username and adds it as an admin", () => {

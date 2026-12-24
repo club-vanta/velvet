@@ -1,5 +1,3 @@
-import { toast } from "sonner";
-import { Toaster } from "@/components/ui/sonner";
 import {
   ORG_ID,
   makeAdminRole,
@@ -8,7 +6,8 @@ import {
   makeStaffRole,
 } from "@/tests/factories";
 import type { Schema } from "@/tests/factories";
-import { RolesSection } from "./RolesSection";
+import { mountRoleRoutes } from "../../../cypress/support/components/roleRoutes";
+import { stubOrgRoles } from "../../../cypress/support/routes/organizations";
 
 const caja = makeOrgRole({
   id: "role-caja",
@@ -16,24 +15,14 @@ const caja = makeOrgRole({
   permissions: ["door:checkin"],
 });
 const ROLES = [makeAdminRole(), makeStaffRole(), caja];
+const rolePath = (roleId: string) => `/organizations/${ORG_ID}/roles/${roleId}`;
 
 function stubRoles(roles: Schema<"OrgRolePublic">[] = ROLES, delay?: number) {
-  cy.stubApi("GET", "/organizations/{org_id}/roles", {
-    body: makeOrgRoleList(roles),
-    params: { org_id: ORG_ID },
-    delay,
-  }).as("getRoles");
+  stubOrgRoles(makeOrgRoleList(roles), { delay });
 }
 
-function mountSection() {
-  toast.dismiss();
-  cy.mount(
-    <>
-      <RolesSection orgId={ORG_ID} />
-      <Toaster />
-    </>,
-    { as: "orgAdmin" },
-  );
+function mountRole(roleId: string, lang: "en" | "es" = "en") {
+  mountRoleRoutes(rolePath(roleId), lang);
 }
 
 const permission = (key: string) => cy.getBySel(`role-permission-${key}`);
@@ -43,35 +32,56 @@ const isOn = (key: string, on = true) =>
   permission(key)
     .findBySel("role-permission-switch")
     .should("have.attr", "aria-checked", String(on));
+const title = (text: string) =>
+  cy.getBySel("sub-page-title").should("have.text", text);
 
 function pickInList(roleId: string) {
   cy.getBySel(`role-list-item-${roleId}`).click();
 }
 
-describe("<RolesSection />", () => {
+describe("<OrgRolePage />", () => {
   beforeEach(() => cy.viewport(1280, 800));
 
-  it("shows Admin with every permission on and locked", () => {
+  it("shows only the all-permissions line for Admin", () => {
     stubRoles();
-    mountSection();
+    mountRole("role-admin");
     cy.wait("@getRoles");
-    cy.getBySel("role-detail-name").should("have.text", "Admin");
+    title("Admin");
     cy.getBySel("role-admin-note").should(
       "have.text",
       "The Admin role always has every permission.",
     );
-    cy.getBySel("role-permission-switch").should("have.length", 15);
-    cy.getBySel("role-permission-switch").each(($s) => {
-      expect($s).to.have.attr("aria-checked", "true");
-      expect($s).to.have.attr("aria-disabled", "true");
-    });
+    cy.getBySel("role-permission-switch").should("not.exist");
     cy.getBySel("role-delete").should("not.exist");
+  });
+
+  it("links every role in the list and marks the open one", () => {
+    stubRoles();
+    mountRole("role-caja");
+    cy.getBySel("role-list-item-role-staff").should(
+      "have.attr",
+      "href",
+      rolePath("role-staff"),
+    );
+    cy.getBySel("role-list-item-role-caja").should(
+      "have.attr",
+      "aria-current",
+      "page",
+    );
+    cy.getBySel("role-list-item-role-staff").should(
+      "not.have.attr",
+      "aria-current",
+    );
+    cy.getBySel("sub-page-back").should(
+      "have.attr",
+      "href",
+      `/organizations/${ORG_ID}/roles`,
+    );
   });
 
   it("locks the Admin-only permissions on Staff and says why", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-staff");
+    mountRole("role-staff");
     for (const key of ["api_tokens:manage", "members:manage", "roles:manage"]) {
       isOn(key, false);
       permission(key)
@@ -87,8 +97,7 @@ describe("<RolesSection />", () => {
 
   it("turns on what a permission needs and turns off what needs it, saying so", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
 
     toggle("registrations:review");
     isOn("registrations:review");
@@ -118,8 +127,7 @@ describe("<RolesSection />", () => {
 
   it("saves the whole list in catalog order, then hides the bar", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     cy.getBySel("role-unsaved-bar").should("not.exist");
 
     toggle("stats:view");
@@ -164,8 +172,7 @@ describe("<RolesSection />", () => {
 
   it("puts the switches back on Discard, and hides the bar when undone by hand", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     toggle("stats:view");
     cy.getBySel("role-discard").click();
     isOn("stats:view", false);
@@ -178,8 +185,7 @@ describe("<RolesSection />", () => {
 
   it("takes fresh permissions from a refetch when nothing is unsaved", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     toggle("stats:view");
     toggle("stats:view");
     stubRoles([
@@ -196,13 +202,13 @@ describe("<RolesSection />", () => {
 
   it("makes the browser ask before a reload only while there are changes", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     const unload = (win: Window) => {
       const e = new Event("beforeunload", { cancelable: true });
       win.dispatchEvent(e);
       return e.defaultPrevented;
     };
+    isOn("stats:view", false);
     cy.window().then((win) => expect(unload(win)).to.equal(false));
     toggle("stats:view");
     cy.window().then((win) => expect(unload(win)).to.equal(true));
@@ -210,22 +216,9 @@ describe("<RolesSection />", () => {
     cy.window().then((win) => expect(unload(win)).to.equal(false));
   });
 
-  it("asks before a new role drops unsaved changes", () => {
-    stubRoles();
-    mountSection();
-    pickInList("role-caja");
-    toggle("stats:view");
-    cy.getBySel("role-new").click();
-    cy.getBySel("role-create-dialog").should("not.exist");
-    cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
-    cy.getBySel("role-create-dialog").should("be.visible");
-    cy.getBySel("role-unsaved-bar").should("not.exist");
-  });
-
   it("shows the backend's refusal and keeps the changes", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     toggle("stats:view");
     cy.stubApiError("PATCH", "/organizations/{org_id}/roles/{role_id}", {
       statusCode: 422,
@@ -243,28 +236,48 @@ describe("<RolesSection />", () => {
 
   it("asks before another role drops unsaved changes", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     toggle("stats:view");
 
     pickInList("role-staff");
     cy.getBySel("role-discard-dialog")
       .should("contain.text", "Discard the changes to Caja?")
       .within(() => cy.getBySel("dialog-cancel").click());
-    cy.getBySel("role-detail-name").should("have.text", "Caja");
+    title("Caja");
     isOn("stats:view");
+    cy.getBySel("role-unsaved-bar").should("be.visible");
+  });
+
+  it("does not bring back discarded changes", () => {
+    stubRoles();
+    mountRole("role-caja");
+    toggle("stats:view");
 
     pickInList("role-staff");
     cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
-    cy.getBySel("role-detail-name").should("have.text", "Staff");
+    title("Staff");
     cy.getBySel("role-unsaved-bar").should("not.exist");
+
     pickInList("role-caja");
+    title("Caja");
     isOn("stats:view", false);
+    cy.getBySel("role-unsaved-bar").should("not.exist");
   });
 
-  it("creates a role and opens it", () => {
+  it("asks before a new role drops unsaved changes", () => {
     stubRoles();
-    mountSection();
+    mountRole("role-caja");
+    toggle("stats:view");
+    cy.getBySel("role-new").click();
+    cy.getBySel("role-create-dialog").should("not.exist");
+    cy.getBySel("role-discard-dialog").findBySel("dialog-confirm").click();
+    cy.getBySel("role-create-dialog").should("be.visible");
+    cy.getBySel("role-unsaved-bar").should("not.exist");
+  });
+
+  it("navigates to the new role after creating it", () => {
+    stubRoles();
+    mountRole("role-caja");
     cy.wait("@getRoles");
     const created = makeOrgRole({ id: "role-new", name: "Barra" });
     cy.stubApi("POST", "/organizations/{org_id}/roles", {
@@ -282,18 +295,17 @@ describe("<RolesSection />", () => {
       .should("deep.equal", { name: "Barra", permissions: [] });
     cy.contains("[data-sonner-toast]", "Role created").should("be.visible");
     cy.getBySel("role-create-dialog").should("not.exist");
-    cy.getBySel("role-detail-name").should("have.text", "Barra");
+    title("Barra");
     cy.getBySel("role-list-item-role-new").should(
       "have.attr",
       "aria-current",
-      "true",
+      "page",
     );
   });
 
   it("will not delete a role that members have, and says what to do", () => {
     stubRoles([makeAdminRole(), makeStaffRole(), { ...caja, member_count: 3 }]);
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     cy.getBySel("role-delete").should("be.disabled");
     cy.getBySel("role-delete-reason").should(
       "have.text",
@@ -306,10 +318,10 @@ describe("<RolesSection />", () => {
       );
   });
 
-  it("deletes a role nobody has after confirming, and goes back to Admin", () => {
+  it("goes back to the list after deleting a role with unsaved changes", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
+    toggle("stats:view");
     cy.stubApi("DELETE", "/organizations/{org_id}/roles/{role_id}", {
       body: undefined,
       statusCode: 204,
@@ -322,35 +334,96 @@ describe("<RolesSection />", () => {
     cy.getBySel("role-delete-dialog").findBySel("dialog-confirm").click();
     cy.wait("@deleteRole");
     cy.contains("[data-sonner-toast]", "Role deleted").should("be.visible");
+    cy.getBySel("role-discard-dialog").should("not.exist");
+    title("Roles");
+    cy.getBySel("role-detail").should("not.exist");
     cy.getBySel("role-list-item-role-caja").should("not.exist");
-    cy.getBySel("role-detail-name").should("have.text", "Admin");
+    cy.getBySel("role-list-item-role-staff").should("be.visible");
   });
 
-  it("shows placeholders while loading and a retry when it fails", () => {
+  it("shows not found for an unknown role id", () => {
+    stubRoles();
+    mountRole("role-gone");
+    cy.wait("@getRoles");
+    cy.getBySel("org-item-not-found")
+      .should("contain.text", "This role does not exist.")
+      .find("a")
+      .should("have.attr", "href", `/organizations/${ORG_ID}/roles`)
+      .and("have.text", "Back to roles");
+    cy.getBySel("role-detail").should("not.exist");
+  });
+
+  it("shows a skeleton, not 'not found', while roles load", () => {
+    stubRoles(ROLES, 300);
+    mountRole("role-caja");
+    cy.getBySel("roles-loading").should("be.visible");
+    cy.getBySel("org-item-not-found").should("not.exist");
+    cy.wait("@getRoles");
+    cy.getBySel("roles-loading").should("not.exist");
+    title("Caja");
+  });
+
+  it("retries after a load error", () => {
     cy.stubApiError("GET", "/organizations/{org_id}/roles", {
       statusCode: 500,
     }).as("getRoles");
-    mountSection();
+    mountRole("role-caja");
     cy.wait("@getRoles");
     cy.getBySel("roles-error").should(
       "contain.text",
       "Failed to load the roles",
     );
-    cy.getBySel("role-new").should("not.exist");
+    cy.getBySel("org-item-not-found").should("not.exist");
     stubRoles(ROLES, 300);
     cy.getBySel("roles-error").within(() =>
       cy.getByRole("button", { name: "Retry" }).click(),
     );
     cy.getBySel("roles-loading").should("be.visible");
     cy.wait("@getRoles");
-    cy.getBySel("roles-loading").should("not.exist");
-    cy.getBySel("role-detail-name").should("have.text", "Admin");
+    title("Caja");
+  });
+
+  it("keeps the roles under the error when a refetch fails, and Retry waits for it", () => {
+    stubRoles();
+    mountRole("role-caja");
+    toggle("stats:view");
+    cy.stubApi("PATCH", "/organizations/{org_id}/roles/{role_id}", {
+      body: makeOrgRole({
+        ...caja,
+        permissions: ["door:checkin", "stats:view"],
+      }),
+      params: { org_id: ORG_ID, role_id: "role-caja" },
+    }).as("saveRole");
+    cy.stubApiError("GET", "/organizations/{org_id}/roles", {
+      statusCode: 500,
+    }).as("refetch");
+    cy.getBySel("role-save").click();
+    cy.wait("@saveRole");
+    cy.wait("@refetch");
+    cy.getBySel("roles-error").should("be.visible");
+    title("Caja");
+    isOn("stats:view");
+    cy.getBySel("sub-page-back").click();
+    // The list refetches its stale data on mount, and fails again.
+    cy.wait("@refetch");
+    cy.getBySel("roles-error").should("be.visible");
+    cy.getBySel("role-list-item-role-caja").should("be.visible");
+    cy.getBySel("role-new").should("be.visible");
+    stubRoles(ROLES, 800);
+    cy.getBySel("roles-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.enabled").click(),
+    );
+    cy.getBySel("roles-error").within(() =>
+      cy.getByRole("button", { name: "Retry" }).should("be.disabled"),
+    );
+    cy.wait("@getRoles");
+    cy.getBySel("roles-error").should("not.exist");
+    cy.getBySel("role-list-item-role-caja").should("be.visible");
   });
 
   it("speaks Spanish", () => {
     stubRoles();
-    toast.dismiss();
-    cy.mount(<RolesSection orgId={ORG_ID} />, { as: "orgAdmin", lang: "es" });
+    mountRole("role-admin", "es");
     cy.getBySel("role-admin-note").should(
       "have.text",
       "El rol Admin siempre tiene todos los permisos.",
@@ -376,14 +449,12 @@ describe("<RolesSection />", () => {
   context("on a phone", () => {
     beforeEach(() => cy.viewport(375, 812));
 
-    it("picks the role from a menu above its permissions", () => {
+    it("shows only the role, with the bar above the bottom nav", () => {
       stubRoles();
-      mountSection();
+      mountRole("role-caja");
+      title("Caja");
       cy.getBySel("role-list").should("not.be.visible");
-      cy.getBySel("role-picker-value").should("have.text", "Admin");
-      cy.getByRole("combobox", { name: "Roles", native: false }).click();
-      cy.getByRole("option", { name: "Caja", native: false }).click();
-      cy.getBySel("role-detail-name").should("have.text", "Caja");
+      cy.getBySel("role-new").should("not.be.visible");
       toggle("stats:view");
       cy.getBySel("role-unsaved-bar").should("be.visible");
       cy.checkA11yAA();
@@ -392,8 +463,7 @@ describe("<RolesSection />", () => {
 
   it("has no accessibility violations", () => {
     stubRoles();
-    mountSection();
-    pickInList("role-caja");
+    mountRole("role-caja");
     toggle("registrations:review");
     cy.getBySel("role-unsaved-bar").should("be.visible");
     cy.checkA11yAA();
